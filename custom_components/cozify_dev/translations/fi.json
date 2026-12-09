@@ -241,7 +241,8 @@
           "learning_menu": "Tämän mittarin laitteiden tunnistus",
           "hub_settings": "Asetukset: osoite, vain luku, entiteettien nimet",
           "hub_report": "Ilmoita ongelmasta: valmis sähköposti tukeen",
-          "names": "Entiteettien nimet: englanti tai Home Assistantin kieli"
+          "names": "Entiteettien nimet: englanti tai Home Assistantin kieli",
+          "dashboard": "Kojelauta: näin lisäät sen"
         }
       },
       "general": {
@@ -457,7 +458,7 @@
       },
       "hub_settings": {
         "title": "Cozify HUB",
-        "description": "Asetuksen muuttaminen lataa integraation uudelleen.",
+        "description": "Asetuksen muuttaminen lataa integraation uudelleen. Näyttääksesi kojelaudan lisää se kohdassa Asetukset, Kojelaudat, Lisää kojelauta, Cozify HUB.",
         "data": {
           "hub_host": "Keskittimen osoite (IP-osoite tai isäntänimi)",
           "read_only": "Vain luku (ei kirjoiteta koskaan keskittimeen)",
@@ -479,6 +480,10 @@
         "data_description": {
           "entity_names": "Antureiden, valintojen ja muiden entiteettien nimet. Entiteettien tunnisteet pysyvät englanninkielisinä ja samoina kummallakin valinnalla. Itse antamiasi nimiä ei koskaan muuteta."
         }
+      },
+      "dashboard": {
+        "title": "Kojelaudat",
+        "description": "Näyttääksesi kojelaudan avaa Asetukset, sitten Kojelaudat, valitse Lisää kojelauta ja yksi Cozify-kojelaudoista: Cozify HAN, Cozify HUB tai Cozify Energy. Nimeä se haluamallasi tavalla ja valitse Näytä sivupalkissa. Jokainen noudattaa Home Assistant -profiilisi kieltä."
       }
     },
     "error": {
@@ -867,6 +872,9 @@
       },
       "nilm_learning": {
         "name": "Laitteiden tunnistus"
+      },
+      "nilm_show_in_dashboard": {
+        "name": "Näytä kojelaudassa"
       }
     },
     "event": {
@@ -1064,6 +1072,9 @@
     },
     "nothing_to_contribute": {
       "message": "Ei vielä mitään jaettavaa: yhtäkään laitetta ei ole nimetty vähintään viisi kertaa jaettavalla tyypillä."
+    },
+    "hub_key_expired": {
+      "message": "Keskuksen avain on vanhentunut, eikä Cozify-pilvi ole vielä uusinut sitä."
     }
   },
   "issues": {
@@ -1098,6 +1109,10 @@
     "han_direct": {
       "title": "Lisää Cozify HAN {serial} suoraan",
       "description": "{hub} lukee Cozify HANia {serial}. Omana Cozify HANinaan lisättynä HAN antaa nopeammat ja tarkemmat lukemat suoraan verkostasi, ja sen laitteiden tunnistus toimii siinä. Se löytyy yleensä kohdasta Asetukset → Laitteet ja palvelut → Löydetyt; muuten lisää se kohdassa Lisää integraatio → Cozify → Cozify HAN sen IP-osoitteella. Kun se on lisätty, HUBin kopio piilotetaan ja tämä ilmoitus poistuu."
+    },
+    "meters_without_rooms": {
+      "title": "Valitse kunkin mittarin huoneet",
+      "description": "Kun mittareita on useita, jokainen seuraa laitteita kaikissa huoneissa: {meters}. Avaa Määritä → Huoneet kullekin mittarille ja valitse oman rakennuksensa huoneet, jotta yhden rakennuksen laite ei vaikuta toisen oppimiseen. Samassa kerroksessa olevat huoneet ehdotetaan."
     }
   },
   "selector": {

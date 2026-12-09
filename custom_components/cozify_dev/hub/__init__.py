@@ -171,7 +171,7 @@ async def _renew_session_first(hass: HomeAssistant, entry: ConfigEntry) -> None:
         _LOGGER.exception("Unexpected error renewing the Cozify sign-in at setup")
         result = FAILED
     if result == FAILED and hub_key_expired(entry):
-        raise ConfigEntryNotReady("The hub key has expired and the Cozify cloud did not renew it yet")
+        raise ConfigEntryNotReady(translation_domain=DOMAIN, translation_key="hub_key_expired")
 
 
 @callback
@@ -317,10 +317,16 @@ def _register_hub_device(hass: HomeAssistant, entry: ConfigEntry, api: CozifyHub
     if not hub_id:
         return None
     mac = hub_mac(hub_id)  # a hub's id carries its MAC address: the device shows as that network device
-    return dr.async_get(hass).async_get_or_create(
+    registry = dr.async_get(hass)
+    connection = (dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac)) if mac else None
+    if connection is not None:
+        holder = registry.async_get_device(connections={connection})
+        if holder is not None and (DOMAIN, hub_identifier(hub_id)) not in holder.identifiers:
+            connection = None  # another device (the old integration's, say) still holds this MAC: it keeps it
+    return registry.async_get_or_create(
         config_entry_id=entry.entry_id,
         identifiers={(DOMAIN, hub_identifier(hub_id))},
-        connections={(dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac))} if mac else set(),
+        connections={connection} if connection else set(),
         name=_dev.name(api.hub_info.get("name") or entry.data.get(CONF_HUB_NAME) or entry.title),
         manufacturer=MANUFACTURER,
         model="Cozify HUB",
@@ -328,11 +334,19 @@ def _register_hub_device(hass: HomeAssistant, entry: ConfigEntry, api: CozifyHub
     ).id
 
 
+def _is_scene_rule_or_alarm(unique_id: str, hub_id: str | None) -> bool:
+    """A scene, a rule or an alarm of the hub (what the current release makes of them; the older mirrors of a
+    rule's state are not these)."""
+    return (unique_id.startswith("hub_scene_")
+            or (f"hub_{hub_id}_rule_" in unique_id and "_rule_state_" not in unique_id)
+            or f"hub_{hub_id}_alarm" in unique_id)
+
+
 @callback
 def _remove_entities_no_longer_made(hass: HomeAssistant, entry: ConfigEntry, coordinator: CozifyHubCoordinator) -> None:
     """Remove the entities an older release made that this one does not (a light's colour temperature read as a
     temperature sensor, a thermostat's separate switch), for devices the hub still has. A device the hub does not
-    list right now keeps its entities. Generic entities (``hub_{device id}_x_{attribute}``) are never removed here."""
+    list right now keeps its entities, and scenes, rules and alarms are never removed here. Generic entities (``hub_{device id}_x_{attribute}``) are never removed here."""
     if is_read_only(entry):
         return  # the controlling entities are not made in this mode; they stay for when it ends
     ent_reg, dev_reg = er.async_get(hass), dr.async_get(hass)
@@ -349,6 +363,8 @@ def _remove_entities_no_longer_made(hass: HomeAssistant, entry: ConfigEntry, coo
         hub_ids = {ident for domain, ident in (device.identifiers if device else ()) if domain == DOMAIN}
         if any(entity.unique_id.startswith(f"{ident}_x_") for ident in hub_ids):
             continue  # a generic entity of an attribute the hub documents: it exists only while the hub reports it
+        if _is_scene_rule_or_alarm(entity.unique_id, coordinator.hub_id):
+            continue  # a first poll that lacks a side list must not delete what the user named and placed
         if hub_ids & ({hub_identifier(d) for d in present} | {hub_identifier(coordinator.hub_id)}):
             _LOGGER.info("Removing %s: this release no longer provides it", entity.entity_id)
             ent_reg.async_remove(entity.entity_id)

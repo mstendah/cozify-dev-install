@@ -241,7 +241,8 @@
           "learning_menu": "Apparatinlärning för den här mätaren",
           "hub_settings": "Inställningar: adress, skrivskyddat, entitetsnamn",
           "hub_report": "Rapportera ett problem: ett färdigt e-postmeddelande till supporten",
-          "names": "Entitetsnamn: engelska eller Home Assistants språk"
+          "names": "Entitetsnamn: engelska eller Home Assistants språk",
+          "dashboard": "Instrumentpanel: så lägger du till den"
         }
       },
       "general": {
@@ -457,7 +458,7 @@
       },
       "hub_settings": {
         "title": "Cozify HUB",
-        "description": "När en inställning ändras laddas integrationen om.",
+        "description": "När en inställning ändras laddas integrationen om. För att visa instrumentpanelen lägger du till den under Inställningar, Instrumentpaneler, Lägg till instrumentpanel, Cozify HUB.",
         "data": {
           "hub_host": "Hubbens adress (IP-adress eller värdnamn)",
           "read_only": "Skrivskyddad (skriv aldrig till hubben)",
@@ -479,6 +480,10 @@
         "data_description": {
           "entity_names": "Namnen på sensorerna, valen och de andra entiteterna. Entitets-id:n förblir engelska och desamma oavsett val. Namn du själv har gett ändras aldrig."
         }
+      },
+      "dashboard": {
+        "title": "Instrumentpaneler",
+        "description": "För att visa instrumentpanelen öppnar du Inställningar, sedan Instrumentpaneler, väljer Lägg till instrumentpanel och en av Cozify-panelerna: Cozify HAN, Cozify HUB eller Cozify Energy. Namnge den som du vill och kryssa i Visa i sidofältet. Varje panel följer språket i din Home Assistant-profil."
       }
     },
     "error": {
@@ -867,6 +872,9 @@
       },
       "nilm_learning": {
         "name": "Apparatinlärning"
+      },
+      "nilm_show_in_dashboard": {
+        "name": "Visa på instrumentpanelen"
       }
     },
     "event": {
@@ -1064,6 +1072,9 @@
     },
     "nothing_to_contribute": {
       "message": "Inget att bidra med än: ingen apparat har namngetts minst fem gånger med en typ som kan delas."
+    },
+    "hub_key_expired": {
+      "message": "Hubbens nyckel har gått ut och Cozify-molnet har inte förnyat den än."
     }
   },
   "issues": {
@@ -1098,6 +1109,10 @@
     "han_direct": {
       "title": "Lägg till Cozify HAN {serial} direkt",
       "description": "{hub} läser Cozify HAN {serial}. Tillagd som en egen Cozify HAN ger HAN:en snabbare och noggrannare värden direkt från ditt nätverk, och dess apparatinlärning körs på den. Den hittas oftast under Inställningar → Enheter och tjänster → Upptäckta; annars lägg till den med Lägg till integration → Cozify → Cozify HAN och dess IP-adress. När den är tillagd döljs hubbens kopia och meddelandet försvinner."
+    },
+    "meters_without_rooms": {
+      "title": "Välj rum för varje mätare",
+      "description": "Med flera mätare följs enheter i alla rum av var och en av dem: {meters}. Öppna Konfigurera → Rum för varje mätare och kryssa i rummen i dess egen byggnad, så att en enhet i en byggnad inte påverkar inlärningen i en annan. Rum på samma våning som mätaren föreslås."
     }
   },
   "selector": {

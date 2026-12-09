@@ -241,7 +241,8 @@
           "learning_menu": "Appliance learning of this meter",
           "hub_settings": "Settings: address, read-only, entity names",
           "hub_report": "Report a problem: a finished mail to support",
-          "names": "Entity names: English or the language of Home Assistant"
+          "names": "Entity names: English or the language of Home Assistant",
+          "dashboard": "Dashboard: how to add it"
         }
       },
       "general": {
@@ -457,7 +458,7 @@
       },
       "hub_settings": {
         "title": "Cozify HUB",
-        "description": "Changing a setting reloads the integration.",
+        "description": "Changing a setting reloads the integration. To show the dashboard, add it under Settings, Dashboards, Add dashboard, Cozify HUB.",
         "data": {
           "hub_host": "Hub address (IP address or host name)",
           "read_only": "Read-only (never write to the hub)",
@@ -479,6 +480,10 @@
         "data_description": {
           "entity_names": "Names of the sensors, selections and other entities. Entity ids stay English and the same either way. Names you gave yourself are never changed."
         }
+      },
+      "dashboard": {
+        "title": "Dashboards",
+        "description": "To show the dashboard, open Settings, then Dashboards, choose Add dashboard and pick one of the Cozify dashboards: Cozify HAN, Cozify HUB or Cozify Energy. Name it as you like and tick Show in sidebar. Each one follows the language of your Home Assistant profile."
       }
     },
     "error": {
@@ -867,6 +872,9 @@
       },
       "nilm_learning": {
         "name": "Appliance learning"
+      },
+      "nilm_show_in_dashboard": {
+        "name": "Show in dashboard"
       }
     },
     "event": {
@@ -1064,6 +1072,9 @@
     },
     "nothing_to_contribute": {
       "message": "Nothing to contribute yet: no appliance has been named at least five times, with a type that can be shared."
+    },
+    "hub_key_expired": {
+      "message": "The hub key has expired and the Cozify cloud did not renew it yet."
     }
   },
   "issues": {
@@ -1098,6 +1109,10 @@
     "han_direct": {
       "title": "Add Cozify HAN {serial} directly",
       "description": "{hub} reads Cozify HAN {serial}. Added as a Cozify HAN of its own, the HAN gives faster and more accurate readings straight from your network, and its appliance learning runs on it. It is usually found under Settings → Devices & services → Discovered; otherwise add it with Add integration → Cozify → Cozify HAN and its IP address. When it is added, the hub's copy is hidden and this notice goes away."
+    },
+    "meters_without_rooms": {
+      "title": "Choose the rooms of each meter",
+      "description": "With several meters, devices in every room are followed by each of them: {meters}. Open Configure → Rooms for each meter and tick the rooms of its own building, so a device in one building does not affect the learning of another. Rooms on the same floor as the meter are suggested."
     }
   },
   "selector": {
