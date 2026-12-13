@@ -84,6 +84,7 @@ class Learning:
         self.object_prefix = object_prefix      # entity ids: <domain>.<prefix>_<English name>
         self.device_id = device_id              # the hub's own id of the meter (a hub meter only)
         self.runtime_data: LearningData | None = None
+        self.auto_off = False                   # a duplicate reading: off unless the user switched it on (see _default_off)
 
     # --- where the learning code expects a config entry ---------------------------------------------
     @property
@@ -138,7 +139,7 @@ class Learning:
     # --- options --------------------------------------------------------------------------------------
     @property
     def enabled(self) -> bool:
-        return bool(self.options.get(ENABLED, True))
+        return bool(self.options.get(ENABLED, not self.auto_off))
 
     @property
     def shown(self) -> bool:
@@ -342,12 +343,26 @@ def _module(platform: str):
             "switch": switch}[platform]
 
 
+def _default_off(hass: HomeAssistant, learning: Learning) -> bool:
+    """Whether a learning that the user has not switched on or off yet stays off, because the same consumption is
+    learned elsewhere: a HAN that a hub reads (the HAN is read directly by its own entry; the user can still
+    switch the hub's reading on). (A second Cozify HAN
+    is a group circuit by default; one that shows the same consumption is given the role Duplicate.)"""
+    if learning.host.data.get(KIND) == KIND_HUB:
+        from ..hub.han_link import HAN_READER
+        devices = ((getattr(learning.host.runtime_data, "data", None) or {}).get("devices") or {})
+        device = devices.get(learning.device_id) or {}
+        return device.get("type") == HAN_READER
+    return False
+
+
 # --- starting and stopping ------------------------------------------------------------------------
 
 async def async_start(hass: HomeAssistant, learning: Learning, meter: Meter | None = None) -> None:
     """Start one learning (the host's platforms are set up). Off: only its switch. A meter whose sensors are
     not there yet (disabled by the user) gets no learning until the host is set up again."""
     hass.data.setdefault(DOMAIN, {}).setdefault(_REGISTRY, {})[learning.key] = learning
+    learning.auto_off = _default_off(hass, learning)
     role = role_of(hass, learning.key)
     learning.runtime_data = data = LearningData(meter=None, role=role)
     if learning.enabled:
