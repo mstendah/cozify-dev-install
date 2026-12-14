@@ -821,6 +821,9 @@
       "nilm_skip": {
         "name": "Ohita tapahtuma toistaiseksi"
       },
+      "nilm_together": {
+        "name": "Useampi laite"
+      },
       "nilm_choice_1": {
         "name": "Ehdotettu nimi 1"
       },
@@ -985,6 +988,9 @@
     },
     "enter_name": {
       "message": "Kirjoita ensin laitteen nimi."
+    },
+    "pick_more": {
+      "message": "Valitse ensin vähintään kaksi laitetta."
     },
     "pick_appliance": {
       "message": "Valitse ensin laite."

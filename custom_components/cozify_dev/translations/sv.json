@@ -821,6 +821,9 @@
       "nilm_skip": {
         "name": "Hoppa över händelse"
       },
+      "nilm_together": {
+        "name": "Mer än en sak"
+      },
       "nilm_choice_1": {
         "name": "Föreslaget namn 1"
       },
@@ -985,6 +988,9 @@
     },
     "enter_name": {
       "message": "Skriv först ett namn på apparaten."
+    },
+    "pick_more": {
+      "message": "Välj minst två apparater först."
     },
     "pick_appliance": {
       "message": "Välj en apparat först."

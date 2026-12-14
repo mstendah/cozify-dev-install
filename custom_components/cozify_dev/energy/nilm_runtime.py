@@ -42,6 +42,9 @@ _LOGGER = logging.getLogger(__name__)
 EVENT_UNKNOWN = f"{DOMAIN}_unknown_appliance"
 EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
+MIXED = "mixed"          # the group of a signature that is several appliances running together
+MIX_JOIN = " + "
+MIXED_HINT_W = 10000.0   # more than any single home appliance draws
 PROGRAM_HOLD_S = 1200   # the steps of a wash or dish program this close together are one run
 PROGRAM_WORDS = re.compile(r"disk|dish|astianpesu|tvätt|wash|pesukone|tork|dryer|kuivaus", re.I)
 RHYTHM_S = 1800         # an appliance that ran this recently is believed sooner when it starts again
@@ -732,7 +735,7 @@ class NilmRuntime:
         out: dict[str, str] = {}
         hidden: set[str] = set()
         for sig in self.engine.library.sigs:
-            if sig.source != "personal":
+            if sig.source != "personal" or sig.category == MIXED:
                 continue
             # an EV charger you named from its events is now measured by the charger itself
             if "ev" in (sig.category, guess_category(sig.name)) and "ev" in measured.values():
@@ -980,17 +983,21 @@ class NilmRuntime:
         energy: dict[str, float] = {}
         cost: dict[str, float] = {}
         runs: dict[str, dict] = {}
-        for label, start, end, wh in self.store.cycle_spans(midnight):
-            label = self._alias.get(label, label)
-            energy[label] = energy.get(label, 0.0) + wh
-            price = self.price_at(start) if self.price_at else None
-            if price is not None:       # each cycle at the price of the time it started
-                cost[label] = cost.get(label, 0.0) + wh / 1000.0 * price / 100.0
-            # the steps of one program (heating, pause, heating) are one run
-            run = runs.get(label)
-            if run is None or start - run["end"] > self._hold(label):
-                run = runs[label] = {"count": (run["count"] if run else 0) + 1, "start": start, "end": end, "wh": 0.0}
-            run["end"], run["wh"] = max(run["end"], end), run["wh"] + wh
+        mixed = self.mixed_names()
+        for whole, start, end, total in self.store.cycle_spans(midnight):
+            parts = whole.split(MIX_JOIN) if whole in mixed else [whole]
+            for label in parts:
+                wh = total / len(parts)             # a mix is shared equally between its appliances
+                label = self._alias.get(label, label)
+                energy[label] = energy.get(label, 0.0) + wh
+                price = self.price_at(start) if self.price_at else None
+                if price is not None:       # each cycle at the price of the time it started
+                    cost[label] = cost.get(label, 0.0) + wh / 1000.0 * price / 100.0
+                # the steps of one program (heating, pause, heating) are one run
+                run = runs.get(label)
+                if run is None or start - run["end"] > self._hold(label):
+                    run = runs[label] = {"count": (run["count"] if run else 0) + 1, "start": start, "end": end, "wh": 0.0}
+                run["end"], run["wh"] = max(run["end"], end), run["wh"] + wh
         self.energy_today = {k: round(v / 1000.0, 3) for k, v in energy.items()}
         self.cost_today = {k: round(v, 3) for k, v in cost.items()}
         self.runs = runs
@@ -1130,7 +1137,7 @@ class NilmRuntime:
         self.naming = {"cycle_id": cycle_id if ev else None,
                        "name": (ev or {}).get("suggestion") or "",
                        "category": self.naming.get("category", "other"), "make": "", "model": "",
-                       "type": guess_type((ev or {}).get("suggestion") or "")}
+                       "type": guess_type((ev or {}).get("suggestion") or ""), "mixing": False, "together": []}
         self._write_naming()
 
     @callback
@@ -1201,7 +1208,8 @@ class NilmRuntime:
 
     @staticmethod
     def _blank_naming() -> dict:
-        return {"cycle_id": None, "name": "", "category": "other", "make": "", "model": "", "type": "other"}
+        return {"cycle_id": None, "name": "", "category": "other", "make": "", "model": "", "type": "other",
+                "mixing": False, "together": []}
 
     @staticmethod
     def _blank_edit() -> dict:
@@ -1302,6 +1310,8 @@ class NilmRuntime:
         cid, name = self.naming.get("cycle_id"), (self.naming.get("name") or "").strip()
         if cid is None or self.unknown_event(cid) is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        if self.naming.get("mixing") or name in self.mixed_names():
+            return await self._label_together(cid, name)
         if not name:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="enter_name")
         kind = self.naming.get("type") or "other"
@@ -1320,12 +1330,54 @@ class NilmRuntime:
         self.async_auto_pick()
         return name
 
+    # --- an event that is more than one appliance ------------------------------
+    def mixed_names(self) -> set[str]:
+        """Names of things that run together (their own signature, so the same mix is known next time)."""
+        return {sig.name for sig in self.engine.library.sigs if sig.source == "personal" and sig.category == MIXED}
+
+    def parts_of(self, label: str) -> list[str]:
+        """The appliances a label stands for: itself, or each appliance of a mix."""
+        return label.split(MIX_JOIN) if label in self.mixed_names() else [label]
+
+    @callback
+    def async_toggle_together(self) -> None:
+        """The event is more than one appliance: the offered names are picked (several) instead of naming it."""
+        if self.unknown_event(self.naming.get("cycle_id")) is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        self.naming["mixing"] = not self.naming.get("mixing")
+        self.naming["together"] = []
+        self._write_naming()
+
+    async def _label_together(self, cid: int, typed: str) -> str:
+        """Name the event as a mix of the picked appliances. Its energy is shared between them from then on, and
+        the mix is learnt as a signature of its own, so the same mix is known again (it teaches no single appliance)."""
+        names = list(self.naming.get("together") or [])
+        if typed and typed not in names and typed not in self.mixed_names():
+            names.append(typed)
+        if typed in self.mixed_names():
+            names = typed.split(MIX_JOIN)
+        names = sorted({n.strip() for n in names if n and n.strip()})
+        if len(names) < 2:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_more")
+        mix = MIX_JOIN.join(names)
+        await self.hass.async_add_executor_job(self.engine.label, cid, mix, MIXED)
+        self.naming = self._blank_naming()
+        await self.async_appliances_changed()
+        self.async_auto_pick()
+        return mix
+
     async def async_choose(self, index: int) -> str:
         """One tap: name the picked event with one of the offered names."""
         ev = self.unknown_event(self.naming.get("cycle_id"))
         choices = (ev or {}).get("choices") or []
         if ev is None or index >= len(choices):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        if self.naming.get("mixing"):                      # picking the parts of a mix: a tap adds or removes one
+            picked = list(self.naming.get("together") or [])
+            picked.remove(choices[index]) if choices[index] in picked else picked.append(choices[index])
+            self.naming["together"] = picked
+            self._write_naming()
+            return choices[index]
         self.naming["name"] = choices[index]
         known = self.appliances().get(choices[index])
         if known:
@@ -1765,14 +1817,18 @@ class NilmRuntime:
                     acc[1] += used * prices.get(int(r["start"]) // 3600, 0.0) / 100.0
         def cycles():
             out: dict[str, dict[str, list[float]]] = {}
-            for label, begin, _end, wh in self.store.cycle_spans(start.timestamp()):
-                label = self._alias.get(label, label)
-                day = dt_util.as_local(dt_util.utc_from_timestamp(begin)).date().isoformat()
-                price = prices.get(int(begin) // 3600)
-                acc = out.setdefault(day, {}).setdefault(label, [0.0, 0.0])
-                acc[0] += wh / 1000.0
-                acc[1] += wh / 1000.0 * price / 100.0 if price is not None else 0.0
+            for whole, begin, _end, total in self.store.cycle_spans(start.timestamp()):
+                parts = whole.split(MIX_JOIN) if whole in mixed else [whole]
+                for label in parts:
+                    wh = total / len(parts)
+                    label = self._alias.get(label, label)
+                    day = dt_util.as_local(dt_util.utc_from_timestamp(begin)).date().isoformat()
+                    price = prices.get(int(begin) // 3600)
+                    acc = out.setdefault(day, {}).setdefault(label, [0.0, 0.0])
+                    acc[0] += wh / 1000.0
+                    acc[1] += wh / 1000.0 * price / 100.0 if price is not None else 0.0
             return out
+        mixed = self.mixed_names()
         estimated = await self.hass.async_add_executor_job(cycles)
         have = await self.hass.async_add_executor_job(self.store.usage_days)
         shown = self.appliances()
@@ -1863,16 +1919,20 @@ class NilmRuntime:
         """
         runs: dict[str, list] = {}
         out: list[list] = []
+        mixed = self.mixed_names()
         for r in self.store.named_cycles(since):
-            name = self._alias.get(r["label"], r["label"])
             on = r["end"] - r["start"]
-            wh = (abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])) * on / 3600.0
-            run = runs.get(name)
-            if run is not None and r["start"] - run[2] <= self._hold(name):
-                run[2], run[3], run[4], run[5] = max(run[2], r["end"]), run[3] + 1, run[4] + on, run[5] + wh
-            else:
-                run = runs[name] = [name, r["start"], r["end"], 1, on, wh]
-                out.append(run)
+            total = (abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])) * on / 3600.0
+            parts = r["label"].split(MIX_JOIN) if r["label"] in mixed else [r["label"]]
+            for part in parts:
+                name = self._alias.get(part, part)
+                wh = total / len(parts)
+                run = runs.get(name)
+                if run is not None and r["start"] - run[2] <= self._hold(name):
+                    run[2], run[3], run[4], run[5] = max(run[2], r["end"]), run[3] + 1, run[4] + on, run[5] + wh
+                else:
+                    run = runs[name] = [name, r["start"], r["end"], 1, on, wh]
+                    out.append(run)
         return [[n, round(a, 1), round(b, 1), k, round(on), round(wh, 1)] for n, a, b, k, on, wh in out[-limit:]]
 
     async def _async_mask_charged(self) -> None:
