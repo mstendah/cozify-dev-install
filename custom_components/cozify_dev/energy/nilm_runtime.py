@@ -6,7 +6,7 @@ import re
 import logging
 import os
 import time
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from functools import partial
@@ -42,6 +42,7 @@ _LOGGER = logging.getLogger(__name__)
 EVENT_UNKNOWN = f"{DOMAIN}_unknown_appliance"
 EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
+BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
 MIXED = "mixed"          # the group of a signature that is several appliances running together
 MIX_JOIN = " + "
 MIXED_HINT_W = 10000.0   # more than any single home appliance draws
@@ -257,6 +258,9 @@ class NilmRuntime:
         self.history_running: dict | None = None
         # What the user is naming from the dashboard (select, text and button entities)
         self.naming: dict = self._blank_naming()
+        self.big_steps: deque = deque(maxlen=20)   # the last readings that jumped by BIG_STEP_W or more (diagnostics)
+        self._prev_sample: tuple[float, list[float], list[float]] | None = None
+        self._recent: deque = deque(maxlen=8)       # the last readings, kept with a big event
         self.flow_period = "today"                  # what the dashboard's flow chart shows (not kept over a restart)
         self.stats: dict = {}
         self._stats_at = 0.0
@@ -443,7 +447,31 @@ class NilmRuntime:
     def _feed(self, ts: float, p: list[float], q):
         """Executor: learn phase shares, subtract metered devices, run the engine."""
         self.meters.meter_sample(ts, p)
-        return self.engine.feed(ts, self.meters.residual(p), q)
+        residual = self.meters.residual(p)
+        self._note_big_step(ts, p, residual)
+        results = self.engine.feed(ts, residual, q)
+        for res in results:
+            if res.cycle.total_w >= BIG_STEP_W:        # an event this big: what the last readings were
+                self.big_steps.append({"event_w": round(res.cycle.total_w), "event_start": round(res.cycle.start, 1),
+                                       "dp": [round(x) for x in res.cycle.dp], "label": res.label,
+                                       "recent": [{"ts": round(t, 1), "p": [round(x) for x in a],
+                                                   "residual": [round(x) for x in b]} for t, a, b in self._recent]})
+        return results
+
+    def _note_big_step(self, ts: float, p: list[float], residual: list[float]) -> None:
+        """Keep what the learning was fed around a jump of BIG_STEP_W or more (no appliance draws that much), with
+        the measured devices that were taken off, so a doubled or misread step can be traced afterwards."""
+        self._recent.append((ts, list(p), list(residual)))
+        prev, self._prev_sample = self._prev_sample, (ts, list(p), list(residual))
+        if prev is None or abs(sum(residual) - sum(prev[2])) < BIG_STEP_W:
+            return
+        self.big_steps.append({
+            "ts": round(ts, 1), "since_prev_s": round(ts - prev[0], 1),
+            "p": [round(x) for x in p], "prev_p": [round(x) for x in prev[1]],
+            "residual": [round(x) for x in residual], "prev_residual": [round(x) for x in prev[2]],
+            "subtracted": [{"entity": m.entity_id, "w": round(m.watts), "scale": round(m.scale(), 2),
+                            "shares": [round(x, 2) for x in m.shares()]}
+                           for m in self.meters.subtracted() if m.watts > 0]})
 
     # --- devices around the house (1.6.0) --------------------------------------
     def _discover(self) -> list[str]:
@@ -2345,6 +2373,7 @@ def async_register_services(hass: HomeAssistant) -> None:
         return {"total": total, "offset": call.data["offset"], "columns": list(cur.store.EXPORT_COLS),
                 "rows": rows, "household": household.summary(cur.entry.options),
                 "described": describe.summary(cur.entry.options.get(describe.DESCRIBED)),
+                "big_steps": list(cur.big_steps),
                 "run_columns": ["name", "start", "end", "pulses", "on_seconds", "wh"],
                 "runs": await hass.async_add_executor_job(cur.usage_runs, since),
                 "measured": sorted(cur.metered_appliances()),
