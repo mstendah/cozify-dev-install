@@ -6,7 +6,7 @@ import re
 import logging
 import os
 import time
-from collections import Counter, deque
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from functools import partial
@@ -15,6 +15,7 @@ import voluptuous as vol
 from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.dispatcher import async_dispatcher_connect, async_dispatcher_send
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
@@ -27,7 +28,7 @@ from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, category_of_type, guess_type
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W
-from . import describe, household
+from . import describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
@@ -42,13 +43,10 @@ _LOGGER = logging.getLogger(__name__)
 EVENT_UNKNOWN = f"{DOMAIN}_unknown_appliance"
 EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
-BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
-MIXED = "mixed"          # the group of a signature that is several appliances running together
-MIX_JOIN = " + "
-MIXED_HINT_W = 10000.0   # more than any single home appliance draws
 PROGRAM_HOLD_S = 1200   # the steps of a wash or dish program this close together are one run
 PROGRAM_WORDS = re.compile(r"disk|dish|astianpesu|tvätt|wash|pesukone|tork|dryer|kuivaus", re.I)
 RHYTHM_S = 1800         # an appliance that ran this recently is believed sooner when it starts again
+RESTORE_S = 4 * 3600   # at start, the last hours of the meter are replayed to find the loads already on
 HOLD_S = 300   # a named appliance counts as running this long after its last cycle
 # Sensors that are not real devices of their own (estimates, sums, this meter itself)
 EXCLUDED_PLATFORMS = {
@@ -264,9 +262,6 @@ class NilmRuntime:
         self.history_running: dict | None = None
         # What the user is naming from the dashboard (select, text and button entities)
         self.naming: dict = self._blank_naming()
-        self.big_steps: deque = deque(maxlen=20)   # the last readings that jumped by BIG_STEP_W or more (diagnostics)
-        self._prev_sample: tuple[float, list[float], list[float]] | None = None
-        self._recent: deque = deque(maxlen=8)       # the last readings, kept with a big event
         self.flow_period = "today"                  # what the dashboard's flow chart shows (not kept over a restart)
         self.stats: dict = {}
         self._stats_at = 0.0
@@ -496,31 +491,7 @@ class NilmRuntime:
     def _feed(self, ts: float, p: list[float], q):
         """Executor: learn phase shares, subtract metered devices, run the engine."""
         self.meters.meter_sample(ts, p)
-        residual = self.meters.residual(p)
-        self._note_big_step(ts, p, residual)
-        results = self.engine.feed(ts, residual, q)
-        for res in results:
-            if res.cycle.total_w >= BIG_STEP_W:        # an event this big: what the last readings were
-                self.big_steps.append({"event_w": round(res.cycle.total_w), "event_start": round(res.cycle.start, 1),
-                                       "dp": [round(x) for x in res.cycle.dp], "label": res.label,
-                                       "recent": [{"ts": round(t, 1), "p": [round(x) for x in a],
-                                                   "residual": [round(x) for x in b]} for t, a, b in self._recent]})
-        return results
-
-    def _note_big_step(self, ts: float, p: list[float], residual: list[float]) -> None:
-        """Keep what the learning was fed around a jump of BIG_STEP_W or more (no appliance draws that much), with
-        the measured devices that were taken off, so a doubled or misread step can be traced afterwards."""
-        self._recent.append((ts, list(p), list(residual)))
-        prev, self._prev_sample = self._prev_sample, (ts, list(p), list(residual))
-        if prev is None or abs(sum(residual) - sum(prev[2])) < BIG_STEP_W:
-            return
-        self.big_steps.append({
-            "ts": round(ts, 1), "since_prev_s": round(ts - prev[0], 1),
-            "p": [round(x) for x in p], "prev_p": [round(x) for x in prev[1]],
-            "residual": [round(x) for x in residual], "prev_residual": [round(x) for x in prev[2]],
-            "subtracted": [{"entity": m.entity_id, "w": round(m.watts), "scale": round(m.scale(), 2),
-                            "shares": [round(x, 2) for x in m.shares()]}
-                           for m in self.meters.subtracted() if m.watts > 0]})
+        return self.engine.feed(ts, self.meters.residual(p), q)
 
     # --- devices around the house (1.6.0) --------------------------------------
     def _discover(self) -> list[str]:
@@ -812,7 +783,7 @@ class NilmRuntime:
         out: dict[str, str] = {}
         hidden: set[str] = set()
         for sig in self.engine.library.sigs:
-            if sig.source != "personal" or sig.category == MIXED:
+            if sig.source != "personal":
                 continue
             # an EV charger you named from its events is now measured by the charger itself
             if "ev" in (sig.category, guess_category(sig.name)) and "ev" in measured.values():
@@ -1060,21 +1031,17 @@ class NilmRuntime:
         energy: dict[str, float] = {}
         cost: dict[str, float] = {}
         runs: dict[str, dict] = {}
-        mixed = self.mixed_names()
-        for whole, start, end, total in self.store.cycle_spans(midnight):
-            parts = whole.split(MIX_JOIN) if whole in mixed else [whole]
-            for label in parts:
-                wh = total / len(parts)             # a mix is shared equally between its appliances
-                label = self._alias.get(label, label)
-                energy[label] = energy.get(label, 0.0) + wh
-                price = self.price_at(start) if self.price_at else None
-                if price is not None:       # each cycle at the price of the time it started
-                    cost[label] = cost.get(label, 0.0) + wh / 1000.0 * price / 100.0
-                # the steps of one program (heating, pause, heating) are one run
-                run = runs.get(label)
-                if run is None or start - run["end"] > self._hold(label):
-                    run = runs[label] = {"count": (run["count"] if run else 0) + 1, "start": start, "end": end, "wh": 0.0}
-                run["end"], run["wh"] = max(run["end"], end), run["wh"] + wh
+        for label, start, end, wh in self.store.cycle_spans(midnight):
+            label = self._alias.get(label, label)
+            energy[label] = energy.get(label, 0.0) + wh
+            price = self.price_at(start) if self.price_at else None
+            if price is not None:       # each cycle at the price of the time it started
+                cost[label] = cost.get(label, 0.0) + wh / 1000.0 * price / 100.0
+            # the steps of one program (heating, pause, heating) are one run
+            run = runs.get(label)
+            if run is None or start - run["end"] > self._hold(label):
+                run = runs[label] = {"count": (run["count"] if run else 0) + 1, "start": start, "end": end, "wh": 0.0}
+            run["end"], run["wh"] = max(run["end"], end), run["wh"] + wh
         self.energy_today = {k: round(v / 1000.0, 3) for k, v in energy.items()}
         self.cost_today = {k: round(v, 3) for k, v in cost.items()}
         self.runs = runs
@@ -1127,6 +1094,7 @@ class NilmRuntime:
                 self.store.confirm_label(old)        # your name for it: it is yours from now on
             self.store.rename_label(old, new)
             self.store.rebuild_personal()
+            self.store.teaching_note("rename", old, new)
             self.engine.refresh_personal()
         await self.hass.async_add_executor_job(work)
         await self.async_appliances_changed()
@@ -1150,6 +1118,7 @@ class NilmRuntime:
         def work():
             self.store.forget_label(name)
             self.store.rebuild_personal()
+            self.store.teaching_note("forget", name)
             self._apply_rejected()
             self.engine.refresh_personal()
         await self.hass.async_add_executor_job(work)
@@ -1176,8 +1145,87 @@ class NilmRuntime:
         gone = self._rejected = self.store.rejected()
         self.engine.library.sigs = [s for s in self.engine.library.sigs if s.source == "personal" or s.name not in gone]
 
-    async def async_appliances_changed(self) -> None:
+    # --- teaching shared with the other learnings of this home ----------------------------------------------
+    async def async_share_teaching(self, announce: bool = True, import_production: bool = False) -> dict:
+        """Bring this learning and the home's shared teaching to the same state (see teaching.py). The shared file
+        is made on the first call of a home, with what the production Cozify HAN taught (read only); it can be read
+        again on request. Returns what happened."""
+        key = teaching.home_key(self.entry)
+        if key is None:
+            return {"shared": False}
+        path = teaching.shared_path(self.hass, key)
+        production = teaching.production_databases(self.hass, key)
+
+        def run() -> dict:
+            first = not os.path.exists(path)
+            shared = Store(path)
+            try:
+                adopted = False
+                if first or import_production:
+                    for db in production:
+                        try:
+                            adopted |= teaching.adopt(shared, teaching.read_database(db))
+                        except Exception as err:  # noqa: BLE001 - a database that is busy or damaged is left alone
+                            _LOGGER.warning("Could not read the production teaching in %s: %r", db, err)
+                local, other = teaching.sync(self.store, shared)
+            finally:
+                shared.close()
+            return {"shared": True, "imported": adopted, "changed_here": local, "changed_shared": other or adopted}
+
+        result = await self.hass.async_add_executor_job(run)
+        if result["changed_here"]:
+            self.engine.refresh_personal()
+            self._apply_rejected()
+        if announce and result["changed_shared"]:
+            async_dispatcher_send(self.hass, teaching.SIGNAL, key, id(self))
+        return result
+
+    async def async_teach_production(self) -> dict:
+        """Add the home's shared teaching to the production Cozify HAN's own database (a backup copy first). The
+        production integration is not changed, only its data; it reads it when it next starts or reloads."""
+        key = teaching.home_key(self.entry)
+        if key is None:
+            return {"shared": False}
+        await self.async_share_teaching()
+        path = teaching.shared_path(self.hass, key)
+        targets = teaching.production_databases(self.hass, key)
+
+        def run() -> list[dict]:
+            shared = Store(path)
+            try:
+                data = shared.teaching_export()
+                data["rejected"] = sorted(shared.rejected())
+            finally:
+                shared.close()
+            return [{"database": os.path.basename(t), **teaching.write_database(t, data)} for t in targets]
+
+        return {"shared": True, "production": await self.hass.async_add_executor_job(run)}
+
+    @callback
+    def _watch_teaching(self) -> None:
+        key = teaching.home_key(self.entry)
+        if key is None:
+            return
+
+        async def look() -> None:
+            got = await self.async_share_teaching(announce=False)
+            if got.get("changed_here"):
+                await self.async_appliances_changed(share=False)
+
+        @callback
+        def heard(home: str, sender: int) -> None:
+            if home == key and sender != id(self):
+                self.hass.async_create_task(look())
+
+        self._unsub.append(async_dispatcher_connect(self.hass, teaching.SIGNAL, heard))
+
+    async def async_appliances_changed(self, share: bool = True) -> None:
         """After labelling: refresh entities and add one for a new name."""
+        if share:
+            try:        # what was just taught goes to the other learnings of this home
+                await self.async_share_teaching()
+            except Exception as err:  # noqa: BLE001 - sharing is a help; labelling must not fail for it
+                _LOGGER.debug("Could not share the teaching: %r", err)
         self.seen = await self.hass.async_add_executor_job(self.store.last_by_label)
         await self.hass.async_add_executor_job(self.refresh_energy)
         await self.hass.async_add_executor_job(self.refresh_stats)
@@ -1214,7 +1262,7 @@ class NilmRuntime:
         self.naming = {"cycle_id": cycle_id if ev else None,
                        "name": (ev or {}).get("suggestion") or "",
                        "category": self.naming.get("category", "other"), "make": "", "model": "",
-                       "type": guess_type((ev or {}).get("suggestion") or ""), "mixing": False, "together": []}
+                       "type": guess_type((ev or {}).get("suggestion") or "")}
         self._write_naming()
 
     @callback
@@ -1285,8 +1333,7 @@ class NilmRuntime:
 
     @staticmethod
     def _blank_naming() -> dict:
-        return {"cycle_id": None, "name": "", "category": "other", "make": "", "model": "", "type": "other",
-                "mixing": False, "together": []}
+        return {"cycle_id": None, "name": "", "category": "other", "make": "", "model": "", "type": "other"}
 
     @staticmethod
     def _blank_edit() -> dict:
@@ -1295,6 +1342,7 @@ class NilmRuntime:
     def _set_category(self, name: str, group: str) -> None:
         self.store.set_category(name, group)
         self.store.rebuild_personal()
+        self.store.teaching_note("category", name, group)
         self.engine.refresh_personal()
 
     def details_of(self, name: str) -> dict:
@@ -1387,8 +1435,6 @@ class NilmRuntime:
         cid, name = self.naming.get("cycle_id"), (self.naming.get("name") or "").strip()
         if cid is None or self.unknown_event(cid) is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
-        if self.naming.get("mixing") or name in self.mixed_names():
-            return await self._label_together(cid, name)
         if not name:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="enter_name")
         kind = self.naming.get("type") or "other"
@@ -1407,54 +1453,12 @@ class NilmRuntime:
         self.async_auto_pick()
         return name
 
-    # --- an event that is more than one appliance ------------------------------
-    def mixed_names(self) -> set[str]:
-        """Names of things that run together (their own signature, so the same mix is known next time)."""
-        return {sig.name for sig in self.engine.library.sigs if sig.source == "personal" and sig.category == MIXED}
-
-    def parts_of(self, label: str) -> list[str]:
-        """The appliances a label stands for: itself, or each appliance of a mix."""
-        return label.split(MIX_JOIN) if label in self.mixed_names() else [label]
-
-    @callback
-    def async_toggle_together(self) -> None:
-        """The event is more than one appliance: the offered names are picked (several) instead of naming it."""
-        if self.unknown_event(self.naming.get("cycle_id")) is None:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
-        self.naming["mixing"] = not self.naming.get("mixing")
-        self.naming["together"] = []
-        self._write_naming()
-
-    async def _label_together(self, cid: int, typed: str) -> str:
-        """Name the event as a mix of the picked appliances. Its energy is shared between them from then on, and
-        the mix is learnt as a signature of its own, so the same mix is known again (it teaches no single appliance)."""
-        names = list(self.naming.get("together") or [])
-        if typed and typed not in names and typed not in self.mixed_names():
-            names.append(typed)
-        if typed in self.mixed_names():
-            names = typed.split(MIX_JOIN)
-        names = sorted({n.strip() for n in names if n and n.strip()})
-        if len(names) < 2:
-            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_more")
-        mix = MIX_JOIN.join(names)
-        await self.hass.async_add_executor_job(self.engine.label, cid, mix, MIXED)
-        self.naming = self._blank_naming()
-        await self.async_appliances_changed()
-        self.async_auto_pick()
-        return mix
-
     async def async_choose(self, index: int) -> str:
         """One tap: name the picked event with one of the offered names."""
         ev = self.unknown_event(self.naming.get("cycle_id"))
         choices = (ev or {}).get("choices") or []
         if ev is None or index >= len(choices):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
-        if self.naming.get("mixing"):                      # picking the parts of a mix: a tap adds or removes one
-            picked = list(self.naming.get("together") or [])
-            picked.remove(choices[index]) if choices[index] in picked else picked.append(choices[index])
-            self.naming["together"] = picked
-            self._write_naming()
-            return choices[index]
         self.naming["name"] = choices[index]
         known = self.appliances().get(choices[index])
         if known:
@@ -1897,18 +1901,14 @@ class NilmRuntime:
                     acc[1] += used * prices.get(int(r["start"]) // 3600, 0.0) / 100.0
         def cycles():
             out: dict[str, dict[str, list[float]]] = {}
-            for whole, begin, _end, total in self.store.cycle_spans(start.timestamp()):
-                parts = whole.split(MIX_JOIN) if whole in mixed else [whole]
-                for label in parts:
-                    wh = total / len(parts)
-                    label = self._alias.get(label, label)
-                    day = dt_util.as_local(dt_util.utc_from_timestamp(begin)).date().isoformat()
-                    price = prices.get(int(begin) // 3600)
-                    acc = out.setdefault(day, {}).setdefault(label, [0.0, 0.0])
-                    acc[0] += wh / 1000.0
-                    acc[1] += wh / 1000.0 * price / 100.0 if price is not None else 0.0
+            for label, begin, _end, wh in self.store.cycle_spans(start.timestamp()):
+                label = self._alias.get(label, label)
+                day = dt_util.as_local(dt_util.utc_from_timestamp(begin)).date().isoformat()
+                price = prices.get(int(begin) // 3600)
+                acc = out.setdefault(day, {}).setdefault(label, [0.0, 0.0])
+                acc[0] += wh / 1000.0
+                acc[1] += wh / 1000.0 * price / 100.0 if price is not None else 0.0
             return out
-        mixed = self.mixed_names()
         estimated = await self.hass.async_add_executor_job(cycles)
         have = await self.hass.async_add_executor_job(self.store.usage_days)
         shown = self.appliances()
@@ -1999,20 +1999,16 @@ class NilmRuntime:
         """
         runs: dict[str, list] = {}
         out: list[list] = []
-        mixed = self.mixed_names()
         for r in self.store.named_cycles(since):
+            name = self._alias.get(r["label"], r["label"])
             on = r["end"] - r["start"]
-            total = (abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])) * on / 3600.0
-            parts = r["label"].split(MIX_JOIN) if r["label"] in mixed else [r["label"]]
-            for part in parts:
-                name = self._alias.get(part, part)
-                wh = total / len(parts)
-                run = runs.get(name)
-                if run is not None and r["start"] - run[2] <= self._hold(name):
-                    run[2], run[3], run[4], run[5] = max(run[2], r["end"]), run[3] + 1, run[4] + on, run[5] + wh
-                else:
-                    run = runs[name] = [name, r["start"], r["end"], 1, on, wh]
-                    out.append(run)
+            wh = (abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])) * on / 3600.0
+            run = runs.get(name)
+            if run is not None and r["start"] - run[2] <= self._hold(name):
+                run[2], run[3], run[4], run[5] = max(run[2], r["end"]), run[3] + 1, run[4] + on, run[5] + wh
+            else:
+                run = runs[name] = [name, r["start"], r["end"], 1, on, wh]
+                out.append(run)
         return [[n, round(a, 1), round(b, 1), k, round(on), round(wh, 1)] for n, a, b, k, on, wh in out[-limit:]]
 
     async def _async_mask_charged(self) -> None:
@@ -2200,6 +2196,48 @@ class NilmRuntime:
             out.append((ts, state))
         return out
 
+    async def async_restore_open(self, window_s: float = RESTORE_S) -> int:
+        """Find the loads that are already on when the learning starts (after a restart or a reload).
+
+        The engine sees a load only as a step, and a step it has not seen cannot be undone later, so a heater
+        that came on before the restart would stay unknown until it was switched off and on again. The last
+        hours of the meter are replayed through a second engine (silently, nothing is announced) and the
+        on-steps still open at the end are handed to the live engine. Returns how many were taken over.
+        """
+        if "recorder" not in self.hass.config.components:
+            return 0
+        power, export, reactive = list(self.meter.power), list(self.meter.export), list(self.meter.reactive)
+        if len(power) not in (1, 3) or not all(power):
+            return 0
+        groups = self.history_groups() if self.history_groups is not None else []
+        scales = {}
+        for eid in (e for group in groups for e in (*group["power"], *(group.get("export") or []))):
+            state = self.hass.states.get(eid)
+            unit = str((state.attributes.get("unit_of_measurement") if state else None) or "W").lower()
+            scales[eid] = 1000.0 if unit == "kw" else 1.0
+        end = dt_util.utcnow()
+        start = end - timedelta(seconds=window_s)
+        step = float(self.entry.options.get(HISTORY_STEP, DEFAULT_HISTORY_STEP))
+        # a scratch database: what closes in the replay is found, not stored (history learning does that)
+        scratch = Store(":memory:")
+        engine = await self.hass.async_add_executor_job(self._history_engine, [], scratch)
+        states = await self._async_states(start, end + timedelta(seconds=MATCH_WINDOW_S),
+                                          power + export + reactive + list(scales) + self._history_meter_ids())
+        await self.hass.async_add_executor_job(
+            self._replay_chunk, engine, states, power, export, reactive, start.timestamp(), end.timestamp(),
+            step, Counter(), groups, scales)
+        scratch.close()
+        taken = 0
+        for ev in engine.open:
+            if any(abs(o.ts - ev.ts) < 1 and abs(o.total - ev.total) < 1 for o in self.engine.open):
+                continue
+            self.engine.open.append(ev)
+            taken += 1
+        self.engine.open.sort(key=lambda e: e.ts)
+        if taken:
+            _LOGGER.info("Appliance learning found %s load(s) already on at start", taken)
+        return taken
+
     def _prepare_small(self, states, mask, ctx, end_ts):
         spans: list[tuple[float, float]] = []
         for eid in mask:
@@ -2210,8 +2248,8 @@ class NilmRuntime:
         added = self.store.add_context_many(rows) if rows else 0
         return spans, added
 
-    def _history_engine(self, spans):
-        engine = NilmEngine(self.store, library=self.engine.library,
+    def _history_engine(self, spans, store=None):
+        engine = NilmEngine(store or self.store, library=self.engine.library,
                             mask_pred=lambda ts, _w=None: any(a <= ts <= b for a, b in spans),
                             model=self.engine.model)
         engine.skip_existing = True
@@ -2306,6 +2344,7 @@ class NilmRuntime:
     # --- lifecycle -----------------------------------------------------
     def start(self) -> None:
         self.price.start()
+        self._watch_teaching()
         mask = list(self.entry.options.get("appliance_mask_entities") or [])
         ctx = list(self.entry.options.get("appliance_context_entities") or [])
         if mask:
@@ -2479,7 +2518,6 @@ def async_register_services(hass: HomeAssistant) -> None:
         return {"total": total, "offset": call.data["offset"], "columns": list(cur.store.EXPORT_COLS),
                 "rows": rows, "household": household.summary(cur.entry.options),
                 "described": describe.summary(cur.entry.options.get(describe.DESCRIBED)),
-                "big_steps": list(cur.big_steps),
                 "run_columns": ["name", "start", "end", "pulses", "on_seconds", "wh"],
                 "runs": await hass.async_add_executor_job(cur.usage_runs, since),
                 "measured": sorted(cur.metered_appliances()),
@@ -2488,6 +2526,20 @@ def async_register_services(hass: HomeAssistant) -> None:
     async def _contribute(call: ServiceCall) -> ServiceResponse:
         return await async_export(hass, _runtime(call))
 
+    async def _import_teaching(call: ServiceCall) -> ServiceResponse:
+        return await _runtime(call).async_share_teaching(import_production=True)
+
+    if not hass.services.has_service(DOMAIN, "import_teaching"):
+        hass.services.async_register(DOMAIN, "import_teaching", _import_teaching,
+                                     vol.Schema({vol.Optional("entry_id"): cv.string}),
+                                     supports_response=SupportsResponse.ONLY)
+    async def _teach_production(call: ServiceCall) -> ServiceResponse:
+        return await _runtime(call).async_teach_production()
+
+    if not hass.services.has_service(DOMAIN, "teach_production"):
+        hass.services.async_register(DOMAIN, "teach_production", _teach_production,
+                                     vol.Schema({vol.Optional("entry_id"): cv.string}),
+                                     supports_response=SupportsResponse.ONLY)
     if not hass.services.has_service(DOMAIN, "export_signatures"):
         hass.services.async_register(DOMAIN, "export_signatures", _contribute,
                                      vol.Schema({vol.Optional("entry_id"): cv.string}),

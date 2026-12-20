@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
 
-from .nilm_runtime import MIXED_HINT_W
 from .naming import CATEGORIES, NONE, TYPE_KEYS, NamingEntity, event_option, runtime_of
 
 # Actions change the shared appliance learning state: one at a time
@@ -48,9 +47,7 @@ class EventSelect(NamingEntity, SelectEntity):
         return {"cycle_id": ev.get("id"), "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [],
                 "similar": ev.get("similar"), "start": ev.get("start"), "end": ev.get("end"),
                 "power_w": ev.get("power_w"), "phases": ev.get("phases"),
-                "waiting": max(0, len(self._events()) - 1) if ev else 0,
-                "mixing": bool(self._rt.naming.get("mixing")), "together": list(self._rt.naming.get("together") or []),
-                "mixed_hint_w": MIXED_HINT_W}
+                "waiting": max(0, len(self._events()) - 1) if ev else 0}
 
     async def async_select_option(self, option: str) -> None:
         if option == NONE:

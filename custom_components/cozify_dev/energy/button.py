@@ -17,7 +17,6 @@ async def async_setup_entry(hass, entry, async_add_entities):
         LabelButton(entry, rt, "nilm_label", "mdi:tag-check"),
         IgnoreButton(entry, rt, "nilm_ignore", "mdi:eye-off"),
         SkipButton(entry, rt, "nilm_skip", "mdi:skip-next"),
-        TogetherButton(entry, rt, "nilm_together", "mdi:layers-plus"),
         EditButton(entry, rt, "nilm_rename", "mdi:rename", "rename"),
         EditButton(entry, rt, "nilm_confirm", "mdi:check-decagram", "confirm"),
         EditButton(entry, rt, "nilm_forget", "mdi:delete-outline", "forget"),
@@ -40,13 +39,6 @@ class SkipButton(NamingEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self._rt.async_skip_picked()
-
-
-class TogetherButton(NamingEntity, ButtonEntity):
-    """The event is more than one appliance: pick several of the offered names instead of one."""
-
-    async def async_press(self) -> None:
-        self._rt.async_toggle_together()
 
 
 class ChoiceButton(NamingEntity, ButtonEntity):
