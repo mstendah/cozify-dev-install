@@ -70,7 +70,7 @@ const STR = {
     set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.",
     set_show: "Show in dashboard", set_show_d: "Gives this meter its own tab in the Cozify Energy dashboard.", set_hidden: "Meters not in use", set_unnamed: "Unnamed meter",
     set_rooms: "Rooms", set_rooms_d: "Which devices are in which room", choose_rooms: "Choose rooms",
-    q_else: "Something else…", hints_n: "Hints ({0})",
+    q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
     settings: "Settings", set_more: "More",
     set_configure: "Change settings", set_configure_d: "House and rooms, household, learning, entity names",
     set_report: "Report a problem", set_report_d: "A finished mail to support",
@@ -130,7 +130,7 @@ const STR = {
     set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.",
     set_show: "Visa på dashboarden", set_show_d: "Ger mätaren en egen flik i dashboarden Cozify Energy.", set_hidden: "Mätare som inte används", set_unnamed: "Namnlös mätare",
     set_rooms: "Rum", set_rooms_d: "Vilka enheter som finns i vilket rum", choose_rooms: "Välj rum",
-    q_else: "Något annat…", hints_n: "Ledtrådar ({0})",
+    q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
     settings: "Inställningar", set_more: "Mer",
     set_configure: "Ändra inställningar", set_configure_d: "Hus och rum, hushåll, inlärning, entitetsnamn",
     set_report: "Rapportera ett fel", set_report_d: "Ett färdigt mejl till supporten",
@@ -192,7 +192,7 @@ const STR = {
     set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.",
     set_show: "Näytä kojelaudalla", set_show_d: "Antaa mittarille oman välilehden Cozify Energy -kojelaudalla.", set_hidden: "Käyttämättömät mittarit", set_unnamed: "Nimetön mittari",
     set_rooms: "Huoneet", set_rooms_d: "Mitkä laitteet ovat missäkin huoneessa", choose_rooms: "Valitse huoneet",
-    q_else: "Jokin muu…", hints_n: "Vihjeet ({0})",
+    q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
     settings: "Asetukset", set_more: "Lisää",
     set_configure: "Muuta asetuksia", set_configure_d: "Talo ja huoneet, kotitalous, oppiminen, entiteettien nimet",
     set_report: "Ilmoita viasta", set_report_d: "Valmis viesti tukeen",
@@ -632,6 +632,7 @@ function luxAppliancesView(m, e, l, hass, sankey) {
       return '<div style="font-size:16px;line-height:1.45">' + day + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) +
         ' ${T(l, "q_started")} <b style="font-size:20px">' + kw + ' kW</b> ${T(l, "q_for")} <b>' + mins + ' ${T(l, "q_min")}</b> ' + muted('(' + ph + ')') + '</div>' +
         (x.similar > 1 ? '<div style="padding-top:6px">' + muted('${T(l, "q_times")}'.replace('{0}', x.similar)) + '</div>' : '') +
+        (x.power_w >= (x.mixed_hint_w || 10000) ? '<div style="padding-top:6px">' + muted('${T(l, "q_big")}') + '</div>' : '') +
         ((x.choices || []).length ? '<div style="padding-top:10px;font-weight:600">${T(l, "q_tap")}</div>' : '') +
         (x.waiting ? '<div style="padding-top:4px">' + muted('${T(l, "q_waiting")}'.replace('{0}', x.waiting)) + '</div>' : '');` }));
     const press = (id) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id } });
@@ -639,7 +640,8 @@ function luxAppliancesView(m, e, l, hass, sankey) {
     const choice = (i) => {
       const id = e["nilm_choice_" + (i + 1)];
       const has = `(states['${pick}'] && (states['${pick}'].attributes.choices || [])[${i}])`;
-      const card = luxButton({ nameJs: `${ESC_JS}(((n) => (window.__cozifyDevEnergyDevNames || {})[n] || n)(${has} || ''))`, icon: "mdi:tag-check", rgb: "77,182,172", tap_action: press(id) });
+      const picked = `(${has} && (states['${pick}'].attributes.together || []).indexOf(${has}) >= 0)`;
+      const card = luxButton({ nameJs: `((${picked}) ? '✓ ' : '') + ${ESC_JS}(((n) => (window.__cozifyDevEnergyDevNames || {})[n] || n)(${has} || ''))`, icon: "mdi:tag-check", rgb: "77,182,172", tap_action: press(id) });
       card.triggers_update = [pick];
       card.styles.card.push({ display: `[[[ return ${has} ? 'block' : 'none'; ]]]` });
       card.styles.name.push({ "white-space": "normal" }, { "text-align": "left" });
@@ -654,6 +656,18 @@ function luxAppliancesView(m, e, l, hass, sankey) {
       nameJs: `(entity && entity.state && entity.state !== 'unknown' && entity.state !== 'unavailable') ? entity.state : '${T(l, "q_else")}'` });
     other.name = `[[[ return ${ESC_JS}((entity && entity.state && entity.state !== 'unknown' && entity.state !== 'unavailable') ? entity.state : '${T(l, "q_else")}'); ]]]`;
     naming.push({ type: "conditional", conditions: [ask], card: other });
+    if (e.nilm_together) {
+      const mixing = `(states['${pick}'] && states['${pick}'].attributes.mixing)`;
+      const many = luxButton({ icon: "mdi:layers-plus", rgb: "255,179,0", tap_action: press(e.nilm_together), name: T(l, "q_many") });
+      many.triggers_update = [pick];
+      many.name = `[[[ return ${mixing} ? ${JSON.stringify(T(l, "q_many_on"))} : ${JSON.stringify(T(l, "q_many"))}; ]]]`;
+      many.styles.name.push({ "white-space": "normal" }, { "text-align": "left" });
+      naming.push({ type: "conditional", conditions: [ask], card: many });
+      const together = luxButton({ name: T(l, "q_many_save"), icon: "mdi:layers-check", rgb: "255,179,0", tap_action: press(e.nilm_label) });
+      together.triggers_update = [pick];
+      together.styles.card.push({ display: `[[[ return ${mixing} && (states['${pick}'].attributes.together || []).length >= 2 ? 'block' : 'none'; ]]]` });
+      naming.push({ type: "conditional", conditions: [ask], card: together });
+    }
     naming.push({ type: "conditional", conditions: [ask, { condition: "state", entity: e.nilm_name, state_not: "" }],
       card: luxButton({ name: T(l, "q_save"), icon: "mdi:content-save", rgb: "77,182,172", tap_action: press(e.nilm_label) }) });
     naming.push({ type: "conditional", conditions: [ask], card: { type: "grid", columns: 2, square: false, cards: [

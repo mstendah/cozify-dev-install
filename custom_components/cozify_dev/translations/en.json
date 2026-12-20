@@ -827,6 +827,9 @@
       "nilm_skip": {
         "name": "Skip event"
       },
+      "nilm_together": {
+        "name": "More than one thing"
+      },
       "nilm_choice_1": {
         "name": "Suggested name 1"
       },
@@ -991,6 +994,9 @@
     },
     "enter_name": {
       "message": "Write a name for the appliance first."
+    },
+    "pick_more": {
+      "message": "Pick two or more appliances first."
     },
     "pick_appliance": {
       "message": "Pick an appliance first."
