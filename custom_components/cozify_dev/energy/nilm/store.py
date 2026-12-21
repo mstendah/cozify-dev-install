@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import functools
+import json
 import math
 import sqlite3
 import threading
@@ -45,6 +46,7 @@ CREATE TABLE IF NOT EXISTS series (
 );
 CREATE TABLE IF NOT EXISTS peaks (entity TEXT PRIMARY KEY, peak REAL);
 CREATE TABLE IF NOT EXISTS meter_names (entity TEXT PRIMARY KEY, name TEXT);
+CREATE TABLE IF NOT EXISTS notes (key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS wrong (sig_id TEXT, bucket TEXT, PRIMARY KEY (sig_id, bucket));
 CREATE TABLE IF NOT EXISTS not_same (device TEXT, appliance TEXT, PRIMARY KEY (device, appliance));
 CREATE TABLE IF NOT EXISTS twins (a TEXT, b TEXT, PRIMARY KEY (a, b));
@@ -230,6 +232,26 @@ class Store:
     def load_daily(self, day: str) -> dict[str, tuple[float, float]]:
         return {r["entity"]: (r["wh"], r["cost"])
                 for r in self.db.execute("SELECT entity, wh, cost FROM daily WHERE day=?", (day,))}
+
+    @_locked
+    def note(self, key: str):
+        row = self.db.execute("SELECT value FROM notes WHERE key=?", (key,)).fetchone()
+        return json.loads(row["value"]) if row else None
+
+    @_locked
+    def set_note(self, key: str, value) -> None:
+        self.db.execute("INSERT OR REPLACE INTO notes VALUES (?,?)", (key, json.dumps(value, ensure_ascii=False)))
+        self.db.commit()
+
+    @_locked
+    def unname_meter(self, entity: str) -> None:
+        self.db.execute("DELETE FROM meter_names WHERE entity=?", (entity,))
+        self.db.commit()
+
+    @_locked
+    def drop_twin(self, a: str, b: str) -> None:
+        self.db.execute("DELETE FROM twins WHERE (a=? AND b=?) OR (a=? AND b=?)", (a, b, b, a))
+        self.db.commit()
 
     # --- correcting names -----------------------------------------------
     @_locked

@@ -78,6 +78,7 @@ class Meter:
     ref_ts: float = 0.0         # ... since this time (0: since before we started watching)
     seen: bool = False          # a reading has arrived
     role: str = ""              # "charger" (fixed EV charger), "vehicle" (a car's own sensor) or ""
+    origin: tuple[str, str] = ("", "")   # the integration and the device it comes from
     last_on: float = 0.0        # when it last drew real power (a pulsing load reads 5 W between pulses)
     up_ts: float = 0.0          # its last rise ...
     short: int = 0              # ... and how many times it fell back within a minute of one
@@ -143,6 +144,7 @@ class Meters:
         self._on_learned = on_learned
         self.known_twins: set[frozenset] = set()        # pairs found earlier (kept over a restart)
         self.on_twin: Callable[[str, str], None] | None = None
+        self.pinned: set[str] = set()       # devices the user wants shown, whatever they have drawn
         self._twin_miss: dict[frozenset, int] = {}
         self._minute: int | None = None
         self._acc_han = [0.0, 0.0, 0.0]
@@ -164,6 +166,7 @@ class Meters:
         for eid, m in self.meters.items():
             c = out.add(eid, m.name, m.sxx, m.sxy, m.n, role=m.role)
             c.mirror_hits, c.mirror_misses, c.short, c.twins = m.mirror_hits, m.mirror_misses, m.short, dict(m.twins)
+            c.origin = m.origin
         out.known_twins = set(self.known_twins)
         out._twin_miss = dict(self._twin_miss)
         return out
@@ -363,14 +366,23 @@ class Meters:
         return out
 
     def is_twin(self, a: str, b: str) -> bool:
-        ma = self.meters.get(a)
-        if ma is None or b not in self.meters:
+        ma, mb = self.meters.get(a), self.meters.get(b)
+        if ma is None or mb is None:
+            return False
+        if self._two_chargers(ma, mb):
             return False
         pair = frozenset((a, b))
         if pair in self.known_twins:
             return True
         hits = ma.twins.get(b, 0)
         return hits >= TWIN_HITS and hits > 4 * self._twin_miss.get(pair, 0)
+
+    @staticmethod
+    def _two_chargers(a: Meter, b: Meter) -> bool:
+        """Two chargers of one integration are two loads, also when they draw the same power at the same
+        time (as under load balancing)."""
+        return (a.role == b.role == "charger" and a.origin[0] == b.origin[0]
+                and all((a.origin[1], b.origin[1])) and a.origin[1] != b.origin[1])
 
     def group_of(self, eid: str) -> str:
         """The device that stands for a load measured by several devices (the charger before the car)."""
@@ -399,6 +411,9 @@ class Meters:
         """
         out: list[Meter] = []
         for m in sorted(self.meters.values(), key=self._rank):
+            if m.entity_id in self.pinned:
+                out.append(m)
+                continue
             if m.mirror:
                 continue
             if m.peak < SHOWN_MIN_W and m.wh < SHOWN_MIN_WH:

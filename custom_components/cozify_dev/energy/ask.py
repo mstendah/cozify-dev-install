@@ -28,16 +28,25 @@ TIMEOUT_S = 40
 MAX_SENTENCE = 400
 MAX_ANSWER = 400
 FIX_INTENTS = fix.ACTIONS
-INTENTS = (*FIX_INTENTS, "name_event", "tell", "question", "other")
+DEVICE_INTENTS = {"add_appliance": "add", "stop_following": "stop", "link_charger": "link"}
+INTENTS = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "question", "other")
+MAX_PARTS = 4
 
 
-def _structure(appliances: list[str]) -> dict:
+def _structure(appliances: list[str], devices: list[str]) -> dict:
     out = {
         "intent": {"description": (
             "What the sentence is. rename/remove/change_type: it corrects an existing appliance. name_event: it says "
             "what the unnamed event on screen was. tell: it says which appliances ran and when. question: the owner "
-            "asks something. other: anything else."),
+            "asks something. add_appliance: a measured device should be an appliance. stop_following: a measured "
+            "sensor should not be used. link_charger: a charger always charges one car. remember: another lasting "
+            "fact about the home. several: more than one change is asked for. other: anything else."),
             "required": True, "selector": {"select": {"options": list(INTENTS)}}},
+        "car": {"description": "link_charger: the car's name.", "required": False, "selector": {"text": {}}},
+        "fact": {"description": "remember: the fact as one short sentence.", "required": False,
+                 "selector": {"text": {}}},
+        "parts": {"description": "several: each change as a sentence of its own that can be understood alone.",
+                  "required": False, "selector": {"text": {"multiple": True}}},
         "new_name": {"description": "rename: the new name.", "required": False, "selector": {"text": {}}},
         "type": {"description": "change_type: the new type.", "required": False,
                  "selector": {"select": {"options": sorted(TYPE_KEYS)}}},
@@ -60,10 +69,15 @@ def _structure(appliances: list[str]) -> dict:
     if appliances:
         out["appliance"] = {"description": "rename/remove/change_type: the existing appliance it is about.",
                             "required": False, "selector": {"select": {"options": appliances}}}
+    if devices:
+        out["device"] = {"description": "add_appliance/stop_following/link_charger: the measured device (for "
+                                        "link_charger the charger).",
+                         "required": False, "selector": {"select": {"options": devices}}}
     return out
 
 
-def _instructions(sentence: str, appliances: list[str], event: dict | None, now) -> str:
+def _instructions(sentence: str, appliances: list[str], event: dict | None, now, devices: dict,
+                  remembered: list[str], last) -> str:
     return (
         "A home owner talks to the program that learns appliances from their electricity meter. Decide what the "
         "sentence is and read out only what is written; never guess a name, an appliance or a time. Times are local. "
@@ -74,6 +88,11 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now)
         "is not known). If it is unclear, choose other and say what is unclear in the answer.\n"
         f"Current local time: {now.strftime('%Y-%m-%dT%H:%M')}\n"
         f"Existing appliances: {json.dumps(appliances, ensure_ascii=False)}\n"
+        "Measured devices have a power sensor of their own, so they are known without learning: "
+        f"{json.dumps(_brief(devices), ensure_ascii=False)}\n"
+        f"Facts the owner asked to remember: {json.dumps(remembered, ensure_ascii=False)}\n"
+        f"The sentence before this one and what came of it (null if none): "
+        f"{json.dumps(list(last) if last else None, ensure_ascii=False)}\n"
         f"Unnamed event on screen (null if none): {json.dumps(event, ensure_ascii=False)}\n"
         f"Sentence: {sentence[:MAX_SENTENCE]}")
 
@@ -82,11 +101,31 @@ def _plain(value: Any, limit: int) -> str:
     return short_text(value, 2, limit) if isinstance(value, str) else ""
 
 
-def clean(data: Any, appliances: list[str], has_event: bool, now) -> dict | None:
+def _brief(devices: dict) -> list[dict]:
+    """What of the measured devices leaves Home Assistant: names and numbers, no entity ids."""
+    return [{"name": label, **{k: d[k] for k in ("kind", "watts", "followed", "appliance")}}
+            for label, d in devices.items()]
+
+
+def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict | None = None) -> dict | None:
     """One checked result {"kind": "fix"|"tell"|"name"|"answer", ...}, or None when it is not usable."""
     if not isinstance(data, dict) or data.get("intent") not in INTENTS:
         return None
     intent = data["intent"]
+    if intent in DEVICE_INTENTS:
+        device = (devices or {}).get(data.get("device"))
+        car = re.sub(r"[<>`]", "", str(data.get("car") or "")).strip()[:40]
+        if device is None or (intent == "link_charger" and not (car and device["followed"])) or (
+                intent == "stop_following" and not device["followed"]):
+            return None
+        return {"kind": "changes", "items": [{"do": DEVICE_INTENTS[intent], "a": device["name"], "b": car,
+                                              "eid": device["entity"]}]}
+    if intent == "remember":
+        fact = _plain(data.get("fact"), MAX_ANSWER)
+        return {"kind": "changes", "items": [{"do": "remember", "a": "", "b": fact}]} if fact else None
+    if intent == "several":
+        parts = [p.strip()[:MAX_SENTENCE] for p in data.get("parts") or [] if isinstance(p, str) and p.strip()]
+        return {"kind": "several", "parts": parts[:MAX_PARTS]} if parts else None
     if intent in FIX_INTENTS:
         act = fix.clean({**data, "action": intent, "appliance": data.get("appliance")}, appliances)
         return {"kind": "fix", "action": act} if act else None
@@ -101,7 +140,8 @@ def clean(data: Any, appliances: list[str], has_event: bool, now) -> dict | None
 
 
 async def async_parse(hass, entity_id: str | None, sentence: str, appliances: list[str],
-                      event: dict | None) -> dict | None:
+                      event: dict | None, *, devices: dict | None = None, remembered: list[str] | None = None,
+                      last=None) -> dict | None:
     """What the AI Task made of the sentence, checked; None when off, failed or not usable."""
     sentence = (sentence or "").strip()
     if not entity_id or not sentence:
@@ -112,9 +152,9 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
             result = await hass.services.async_call(
                 "ai_task", "generate_data",
                 {"entity_id": entity_id, "task_name": TASK_NAME,
-                 "instructions": _instructions(sentence, appliances, event, now),
-                 "structure": _structure(appliances)}, blocking=True, return_response=True)
+                 "instructions": _instructions(sentence, appliances, event, now, devices or {}, remembered or [], last),
+                 "structure": _structure(appliances, list(devices or {}))}, blocking=True, return_response=True)
     except Exception as err:        # a missing, slow or wrong service must never break anything
         _LOGGER.debug("AI Task did not answer: %s", err)
         return None
-    return clean((result or {}).get("data"), appliances, event is not None, now)
+    return clean((result or {}).get("data"), appliances, event is not None, now, devices)

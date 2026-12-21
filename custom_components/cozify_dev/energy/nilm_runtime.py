@@ -28,7 +28,7 @@ from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, category_of_type, guess_type
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W
-from . import describe, household, teaching
+from . import changes, describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
@@ -88,6 +88,19 @@ HAN_DEVICE = re.compile(r"cozify[\s_-]*han", re.IGNORECASE)
 # Power a charger offers or a device exports is not what it draws.
 PHASE_SENSOR = re.compile(r"(phase_?[abc123]|_l[123])(_|$)", re.I)
 NOT_DRAWN = re.compile(r"_(offered|export|active_export)(_|$)")
+# A power sensor that is not what is drawn now (a car's "last charge average power", a peak, a limit):
+# following it would hold a load that is over, and show one device twice.
+NOT_LIVE = re.compile(r"(?<![a-z])(last|previous|average|avg|mean|peak|max|maximum|min|minimum|limit|rated|"
+                      r"forecast|target|session)(?![a-z])", re.I)
+
+
+def _is_live(entry) -> bool:
+    """False when the sensor's own name (not the device's) says it is a past, typical or allowed power."""
+    own = " ".join(x for x in (entry.original_name, entry.translation_key) if x)
+    if not own and entry.device_id:
+        return True             # the device's main sensor: its entity id is the device's name
+    return not NOT_LIVE.search((own or entry.entity_id.split(".", 1)[1]).replace("_", " "))
+
 HINT_DOMAINS = {"switch", "fan", "water_heater", "climate"}
 MAX_AUTO_ENTITIES = 400
 APPLIANCE_WORDS = re.compile(r"fridge|freezer|kyl|frys|jääkaappi|jaakaappi|pakastin|sauna|bastu|boiler|varmvatten", re.I)
@@ -135,6 +148,7 @@ SAUNA_WARM_C = 40.0     # a sauna heater that pulses is in a warm sauna (a senso
 SAUNA_RISE_C = 1.5      # or in one getting warmer (in the last 15 minutes)
 SINGLE = {"sauna", "ev"}   # a recognised guess of these is not shown next to your own appliance of the same kind
 _SERIAL = re.compile(r",?\s*(SN|S/N|serial)\s*[:#]?\s*\w+$", re.I)
+MEMORY_S = 600          # how long the one box remembers the last sentence
 EDIT_OPEN_S = 300       # the details of a picked appliance close after this long
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
 THERMAL_EVERY_S = 600   # how often the temperature series of fridges and freezers are read again
@@ -206,6 +220,11 @@ class NilmRuntime:
         self._device_name: dict[str, str] = {}
         self.meters.known_twins = store.load_twins()
         self.meters.on_twin = self._on_twin
+        self.notes = changes.load(store)            # facts to remember, stopped and wanted devices
+        self.meters.pinned = set(self.notes["pinned"])
+        self._stopped: dict[str, tuple] = {}        # sensors stopped since the start, to take back
+        self._undo: list = []                       # how to take back what the last tap did
+        self._last_ask: tuple[float, str, str] | None = None
         self._meter_sums = store.load_meters()
         self._daily = store.load_daily(dt_util.now().date().isoformat())   # metered energy so far today
         self._counters: dict[str, str] = {}         # power sensor -> the same device's energy counter
@@ -571,6 +590,7 @@ class NilmRuntime:
         # room at all (a plug or a heat pump in another home) never feeds this home's learning.
         strict_home = bool(opts.get("appliance_areas"))
         exclude = set(opts.get("appliance_exclude_entities") or []) | set(opts.get("appliance_mask_entities") or [])
+        exclude |= set(self.notes["ignored"])      # stopped in the one box
         ents, devs, areas = er.async_get(self.hass), dr.async_get(self.hass), ar.async_get(self.hass)
         picked: list[str] = []
         climate_devices = {x.device_id for x in ents.entities.values() if x.domain == "climate" and x.device_id}
@@ -620,7 +640,7 @@ class NilmRuntime:
             domain = e.entity_id.split(".")[0]
             dc = e.device_class or e.original_device_class
             if domain == "sensor" and dc == "power":
-                if NOT_DRAWN.search(e.entity_id):
+                if NOT_DRAWN.search(e.entity_id) or not _is_live(e):
                     continue
                 d = shape.get(e.device_id) or {"power": [], "phase": [], "voltage": 0, "control": False}
                 if d["power"] and e.entity_id in d["phase"]:
@@ -665,6 +685,7 @@ class NilmRuntime:
                         else "vehicle" if e.platform in VEHICLE_PLATFORMS
                         else "climate" if e.device_id in climate_devices else "")
                 m = self.meters.add(e.entity_id, name, *(sums or (0.0, None, 0)), role=role)
+                m.origin = (e.platform, e.device_id or "")
                 if e.entity_id in self._daily:
                     m.wh, m.cost = self._daily.pop(e.entity_id)
                 m.peak = max(m.peak, self._peaks.get(e.entity_id, 0.0))
@@ -690,7 +711,7 @@ class NilmRuntime:
     def _on_auto(self, event) -> None:
         eid = event.data["entity_id"]
         new, old = event.data.get("new_state"), event.data.get("old_state")
-        if new is None:
+        if new is None or eid in self.notes["ignored"]:
             return
         kind, now = self._kind.get(eid), _now()
         if kind == "power":
@@ -1554,15 +1575,9 @@ class NilmRuntime:
         act = self.fix.get("action")
         if self.fix["state"] != "proposal" or not act or act["appliance"] not in self.appliances():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
-        self.async_pick_edit(act["appliance"])
-        if act["action"] == "rename":
-            self.async_edit(new=act["new_name"])
-            await self.async_edit_apply("rename")
-        elif act["action"] == "change_type":
-            self.async_edit(type=act["type"])
-            await self.async_edit_apply("rename")
-        else:
-            await self.async_edit_apply("forget")
+        item = {"do": act["action"], "a": act["appliance"], "b": act["new_name"] or act["type"]}
+        undo = await changes.apply(self, item)
+        self._undo = [undo] if undo else []
         self.fix, self.fix_text = {"state": "done", "action": act}, ""
         self._write_naming()
 
@@ -1583,13 +1598,40 @@ class NilmRuntime:
         facts = None
         if ev is not None:
             facts = self._facts_for(ev)
-        got = await ask_mod.async_parse(self.hass, self.entry.options.get(AI_ENTITY), text,
-                                        sorted(self.appliances()), facts)
+        self._undo = []
+        known = changes.devices(self)
+        last = self._last_ask if self._last_ask and _now() - self._last_ask[0] < MEMORY_S else None
+
+        async def parse(sentence: str) -> dict | None:
+            return await ask_mod.async_parse(
+                self.hass, self.entry.options.get(AI_ENTITY), sentence, sorted(self.appliances()), facts,
+                devices=known, remembered=self.notes["facts"], last=last and last[1:])
+
+        got = await parse(text)
+        if got and got["kind"] == "several":        # one change each, proposed together
+            items, skipped = [], []
+            for part in got["parts"]:
+                one = await parse(part)
+                if one and one["kind"] == "changes":
+                    items += one["items"]
+                elif one and one["kind"] == "fix":
+                    act = one["action"]
+                    items.append({"do": act["action"], "a": act["appliance"], "b": act["new_name"] or act["type"]})
+                else:
+                    skipped.append(part)
+            got = {"kind": "changes", "items": items, "skipped": skipped} if items else None
+        if got:
+            self._last_ask = (_now(), text, got.get("answer") or got.get("note") or got["kind"])
         if got is None:
             self.ask_text = text                # keep the sentence so that it can be sent again
             self.ask = {"state": "failed", "kind": None, "answer": "", "name": ""}
         elif got["kind"] == "answer":
             self.ask = {"state": "answer", "kind": "answer", "answer": got["answer"], "name": ""}
+        elif got["kind"] == "changes":
+            for item in got["items"]:
+                item["merge"] = item["do"] == "rename" and item["b"] in self.appliances()
+            self.ask = {"state": "proposal", "kind": "changes", "answer": "", "name": "", "items": got["items"],
+                        "skipped": got.get("skipped") or []}
         elif got["kind"] == "name":
             self.ask = {"state": "proposal", "kind": "name", "answer": got["note"], "name": got["name"]}
         elif got["kind"] == "fix":
@@ -1607,19 +1649,44 @@ class NilmRuntime:
         kind = self.ask.get("kind")
         if kind == "fix":
             act = self.fix.get("action") or {}
-            return {"state": self.fix["state"], "kind": kind, "a": act.get("appliance"),
+            return {"state": self.ask["state"] if self.ask["state"] == "undone" else self.fix["state"],
+                    "undo": bool(self._undo), "kind": kind, "a": act.get("appliance"),
                     "b": act.get("new_name") or act.get("type"), "merge": (act.get("new_name") or "") in self.appliances(),
                     "action": act.get("action")}
         if kind == "tell":
             return {"state": self.tell["state"], "kind": kind, "a": ", ".join(self.tell["names"]),
                     "count": len(self.tell["assign"]), "advice": self.tell["advice"]}
+        if kind == "changes":
+            return {"state": self.ask["state"], "kind": kind, "undo": bool(self._undo),
+                    "items": [{k: v for k, v in i.items() if k != "eid"} for i in self.ask.get("items") or []],
+                    "skipped": self.ask.get("skipped") or []}
         return {"state": self.ask["state"], "kind": kind, "answer": self.ask["answer"], "b": self.ask["name"]}
 
     async def async_ask_confirm(self) -> None:
         """One tap: do what the proposal says, with the same code as the buttons."""
         kind = self.ask.get("kind")
-        if self.ask_view()["state"] != "proposal":
+        state = self.ask_view()["state"]
+        if state == "done" and self._undo:          # the second tap takes it back
+            todo, self._undo = self._undo, []
+            for undo in reversed(todo):
+                await undo()
+            self.ask = {"state": "undone", "kind": kind, "answer": "", "name": ""}
+            await self.async_appliances_changed()
+            self._write_naming()
+            return
+        if state != "proposal":
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        if kind == "changes":
+            items = self.ask["items"]
+            if not all(changes.possible(self, i) for i in items):
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
+            done = [await changes.apply(self, i) for i in items]
+            self._undo = [u for u in done if u]
+            await self.async_appliances_changed()
+            self.ask = {"state": "done", "kind": kind, "answer": "", "name": "", "items": items}
+            self.ask_text = ""
+            self._write_naming()
+            return
         if kind == "fix":
             await self.async_fix_confirm()
         elif kind == "tell":
