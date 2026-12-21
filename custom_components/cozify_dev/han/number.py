@@ -5,6 +5,8 @@ Each option number writes the same option as Configure does, so the two always a
 """
 from __future__ import annotations
 
+import re
+
 from homeassistant.components.number import NumberEntity, NumberMode
 from homeassistant.const import EntityCategory
 
@@ -27,10 +29,17 @@ SETTINGS = [
 ]
 
 
+def _currency(hass, han) -> str:
+    """The currency of the meter's prices, which the fees are added to; Home Assistant's until it is known."""
+    prices = (han.coordinator.data or {}).get("prices")
+    cur = prices.get("currency") if isinstance(prices, dict) else None
+    return cur if isinstance(cur, str) and re.fullmatch(r"[A-Z]{3}", cur) else hass.config.currency
+
+
 async def async_setup_entry(hass, entry, async_add_entities):
     han = entry.runtime_data
     async_add_entities(stable_ids("number", [
-        OptionNumber(han.coordinator, entry, han.device_info, hass.config.currency, *row) for row in SETTINGS]))
+        OptionNumber(han.coordinator, entry, han.device_info, _currency(hass, han), *row) for row in SETTINGS]))
     async_add_entities(stable_ids("number", alarm_numbers(han.coordinator, entry, han.device_info, han.alarms)))
 
 

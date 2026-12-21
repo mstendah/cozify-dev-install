@@ -809,6 +809,7 @@ function settingsView(m, e, l, lux) {
   };
   // Price: one compact card with the current margin, tax and monthly fees; every price setting is changed in
   // Change settings, so the tab has no sliders. The number entities stay for automations.
+  const fees = JSON.stringify(e.price_current || e.price_total || "");
   const price = ["setting_price_margin", "setting_electricity_tax", "setting_fee_energy_month", "setting_fee_transfer_month"].map((k) => e[k] || "");
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const loc = l === "en" ? "en-GB" : l === "fi" ? "fi-FI" : "sv-SE";
@@ -817,7 +818,7 @@ function settingsView(m, e, l, lux) {
         return Number.isNaN(v) ? '–' : v.toLocaleString('${loc}', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
       const u = (id, d) => (id && states[id] && states[id].attributes.unit_of_measurement) || d;
       return ${JSON.stringify(cap(T(l, "set_margin")) + " ")} + f(P[0]) + ' ' + u(P[0], 'c/kWh') + ' · ' + ${JSON.stringify(T(l, "set_tax") + " ")} + f(P[1]) + ' ' + u(P[1], 'c/kWh') +
-        ' · ' + ${JSON.stringify(T(l, "set_fees") + " ")} + f(P[2]) + ' + ' + f(P[3]) + ' ' + u(P[2], 'EUR/month');`;
+        ' · ' + ${JSON.stringify(T(l, "set_fees") + " ")} + f(P[2]) + ' + ' + f(P[3]) + ' ' + (((states[${fees}] || {}).attributes || {}).currency ? states[${fees}].attributes.currency + '/month' : u(P[2], ''));`;
   const iv = e.setting_update_interval;
   const configureJs = iv ? `const s = states['${iv}']; const v = s ? parseFloat(s.state) : NaN;
       return ${JSON.stringify(T(l, "set_configure_d"))} + (Number.isNaN(v) ? '' : ' (' + Math.round(v) + ' s)');` : null;
@@ -961,7 +962,9 @@ class CozifyHanDashboardStrategy extends HTMLElement {
         v.path = k === 0 ? prefix : `${prefix}-${v.path}`;
         if (k === 0) { v.title = m.title; v.icon = undefined; } else { v.subview = true; v.title = `${m.title}: ${v.title}`; v.back_path = `/${window.location.pathname.split("/")[1]}/${prefix}`; }
       });
-      const nav = { type: "grid", column_span: 2, cards: [{ type: "grid", columns: links.length, square: false,
+      // two by two on a phone: four in a row would cut the names to a letter
+      const columns = window.innerWidth < 600 ? Math.min(2, links.length) : links.length;
+      const nav = { type: "grid", column_span: 2, cards: [{ type: "grid", columns, square: false,
         grid_options: { columns: "full", rows: "auto" },
         cards: links.map((x) => (lux ? luxButton({ name: x.title, icon: x.icon, rgb: "100,181,246", tap_action: go(x.path) })
           : { type: "button", name: x.title, icon: x.icon, tap_action: go(x.path) })) }] };

@@ -139,7 +139,7 @@ CHARGER_PLATFORMS = {"wallbox", "ocpp", "easee", "zaptec", "go_echarger", "goech
 VEHICLE_PLATFORMS = {"polestar", "polestar_api", "tesla_fleet", "teslemetry", "tessie", "tesla_custom",
                      "volkswagen_we_connect_id", "volkswagencarnet", "cupra_we_connect", "myskoda", "audiconnect",
                      "bmw_connected_drive", "mercedesme", "mbapi2020", "kia_uvo", "hyundai_kia_connect",
-                     "renault", "nissan_leaf", "volvo", "volvooncall", "ford", "fordpass", "toyota", "jlrincontrol",
+                     "renault", "vag_connect", "aximote", "nissan_leaf", "volvo", "volvooncall", "ford", "fordpass", "toyota", "jlrincontrol",
                      "smart", "byd", "mg_saic", "porsche", "zeekr"}
 SAUNA_WORDS = re.compile(r"sauna|bastu|kiuas", re.I)
 METER_SLOW_S = 60.0     # a plug reports within this time; shorter cycles it may miss
@@ -798,6 +798,8 @@ class NilmRuntime:
             kinds[k] = kinds.get(k, 0) + 1
         metered = []
         for m in sorted(self.meters.meters.values(), key=lambda x: -x.watts):
+            if m.role == "vehicle" and not self.meters.present(m):
+                continue        # listed once, as its charger
             s = m.shares()
             metered.append({
                 "name": m.name, "entity": m.entity_id, "watts": round(m.watts), "scale": round(m.scale(), 2),

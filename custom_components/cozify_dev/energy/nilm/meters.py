@@ -39,6 +39,9 @@ COUNTER_MIN_KWH = 0.02      # two energy counters above this that both moved ...
 COUNTER_MOVE_KWH = 0.001    # ... by at least this since the last reading ...
 COUNTER_TOL = (0.002, 0.02) # ... and read the same (max(0.002 kWh, 2 %)) are one load too
 SAME_TOL = (2.0, 0.02)      # ... to the same value (max(2 W, 2 %)) show one load: indoor units of one outdoor unit
+SESSION_LAG_S = 900.0       # a car's cloud sensor may report this long after its charger ...
+SESSION_MIN_S = 600.0       # ... a charging session is at least this long ...
+SESSION_HITS = 2            # ... and two sessions that match make them one charging source
 RUN_GAP_S = 1200.0          # a pause this short in a metered device's power is the same use
 RUNNING_W = 30.0            # a metered device counts as running above this ...
 SETTLE_S = 300.0            # readings this soon after start-up are the starting level, not changes
@@ -88,6 +91,9 @@ class Meter:
     run_start: float = 0.0
     run_end: float = 0.0
     run_wh: float = 0.0
+    session_start: float = 0.0   # a charger or a car: the charging going on ...
+    session_peak: float = 0.0
+    sessions: deque = field(default_factory=lambda: deque(maxlen=4))   # ... and the last ones (start, end, W)
 
     def note_use(self, t0: float, t1: float, wh: float) -> None:
         """Power was drawn from t0 to t1: one more use, or the same use going on."""
@@ -146,6 +152,7 @@ class Meters:
         self.on_twin: Callable[[str, str], None] | None = None
         self.pinned: set[str] = set()       # devices the user wants shown, whatever they have drawn
         self._twin_miss: dict[frozenset, int] = {}
+        self._session_hits: dict[frozenset, int] = {}
         self._minute: int | None = None
         self._acc_han = [0.0, 0.0, 0.0]
         self._acc_dev: dict[str, float] = {}
@@ -192,6 +199,8 @@ class Meters:
             elif m.up_ts and ts - m.up_ts <= PULSE_S:
                 m.short += 1
         m.watts = watts
+        if m.role in ("charger", "vehicle"):
+            self._note_session(m, ts, watts)
         if watts >= max(RUNNING_W, RUNNING_SHARE * m.peak):
             m.last_on = ts
         m.peak = max(m.peak, watts)
@@ -202,6 +211,61 @@ class Meters:
             m.seen, m.ref = True, watts
         elif abs(watts - m.ref) > max(STANDBY_STEP_W, 0.3 * m.ref):
             m.ref, m.ref_ts = watts, ts
+
+    def _note_session(self, m: Meter, ts: float, watts: float) -> None:
+        if watts >= TWIN_MIN_W:
+            if not m.session_start:
+                m.session_start, m.session_peak = ts, 0.0
+            m.session_peak = max(m.session_peak, watts)
+        elif m.session_start:
+            if ts - m.session_start >= SESSION_MIN_S:
+                m.sessions.append((m.session_start, ts, m.session_peak))
+                self._match_session(m)
+            m.session_start = 0.0
+
+    def _match_session(self, m: Meter) -> None:
+        """A car and its charger (or two integrations showing one car) charge at the same time and at
+        about the same power. A car's sensor is often too slow to agree minute by minute, so whole
+        sessions are compared. When more than one device fits, nothing is decided."""
+        start, end, peak = m.sessions[-1]
+
+        def alike(o: Meter) -> bool:
+            return any(abs(s - start) <= SESSION_LAG_S and abs(e - end) <= SESSION_LAG_S
+                       and abs(p - peak) <= TWIN_TOL * max(p, peak) for s, e, p in o.sessions)
+
+        others = [o for o in self.meters.values() if o is not m and alike(o)]
+        chargers = [o for o in others if o.role == "charger"]
+        cars = [o for o in others if o.role == "vehicle"]
+        found: list[Meter] = []
+        if m.role == "vehicle":
+            if len(chargers) == 1:
+                found.append(chargers[0])
+            # the same car seen by two integrations: they share a word of its name, and no second
+            # charger was busy (two cars charging side by side are two loads)
+            if len(cars) == 1 and len(chargers) <= 1 and cars[0].origin[0] != m.origin[0] \
+                    and set(m.name.lower().split()) & set(cars[0].name.lower().split()):
+                found.append(cars[0])
+        elif len(cars) == 1 and not chargers:
+            found.append(cars[0])
+        for o in found:
+            pair = frozenset((m.entity_id, o.entity_id))
+            if self.is_twin(*pair):
+                continue
+            self._session_hits[pair] = self._session_hits.get(pair, 0) + 1
+            if self._session_hits[pair] >= SESSION_HITS:
+                self._join(m.entity_id, o.entity_id)
+
+    def _join(self, a: str, b: str) -> None:
+        """a and b are one load, and so is whatever already was one load with either."""
+        side = [[e, *(o for o in self.meters if o != e and self.is_twin(e, o))] for e in (a, b)]
+        for x in side[0]:
+            for y in side[1]:
+                pair = frozenset((x, y))
+                if x == y or pair in self.known_twins or self._two_chargers(self.meters[x], self.meters[y]):
+                    continue
+                self.known_twins.add(pair)
+                if self.on_twin:
+                    self.on_twin(x, y)
 
     def meter_sample(self, ts: float, p: list[float]) -> None:
         """Feed every meter reading; learns phase shares from minute averages."""
