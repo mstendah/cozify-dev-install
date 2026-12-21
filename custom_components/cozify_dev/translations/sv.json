@@ -394,11 +394,11 @@
           "appliance_context_entities": "Enheter som ger ledtrådar (brytare, uttag, sensorer)",
           "appliance_auto_hints": "Använd husets enheter automatiskt (brytare, uttag, laddare, värmepumpar, temperaturer)",
           "appliance_exclude_entities": "Enheter att utesluta",
-          "ai_task_entity": "Din egen AI-tjänst (valfritt)",
+          "ai_task_entity": "AI-assistent: AI-tjänst (beta, valfritt)",
           "appliance_shared_library": "Använd det delade apparatbiblioteket (valfritt)",
           "ask_phone": "Fråga mig på telefonen (valfritt)",
-          "ai_decide": "Låt AI avgöra tydliga fall (beta, valfritt)",
-          "ai_ask_events": "Låt din AI-tjänst föreslå namn på okända händelser (beta, valfritt)"
+          "ai_decide": "AI-assistent: avgör tydliga fall (beta, valfritt)",
+          "ai_ask_events": "AI-assistent: föreslå namn på okända händelser (beta, valfritt)"
         },
         "data_description": {
           "appliance_auto_hints": "Effektsensorer dras av från mätarens värden när det är klart vilka faser de använder, och namnger cykler direkt. Brytare, värmepumpar och temperaturtrender blir ledtrådar och namnger cykler själva när de har sammanfallit med samma slags cykel tillräckligt ofta. Allt stannar lokalt.",
@@ -821,7 +821,7 @@
         "name": "Apparatens andra typ"
       },
       "nilm_ask": {
-        "name": "Fråga eller berätta (beta)"
+        "name": "AI-assistent (beta)"
       }
     },
     "button": {
@@ -856,7 +856,7 @@
         "name": "Ta bort apparat"
       },
       "nilm_ask_ai": {
-        "name": "Fråga din AI-tjänst (beta)"
+        "name": "Fråga AI-assistenten (beta)"
       },
       "nilm_explain_ai": {
         "name": "Varför detta förslag?"

@@ -19,6 +19,8 @@ from homeassistant.helpers import entity_registry as er
 
 from ..web import async_serve
 from .const import DOMAIN, SOURCE
+from .ai import AI_ASK, AI_ENTITY
+from .ai_decide import AI_DECIDE
 from .household import HAVE, HEATING, HEATINGS, KINDS, MODELS
 from .household import answered as household_answered
 from .naming import runtime_of
@@ -76,6 +78,30 @@ def household_changes(values: dict) -> dict:
     return {HEATING: clean.get("heating"), HAVE: have, MODELS: models}
 
 
+def ai_of(options) -> dict:
+    """The AI Assistant's settings as the dashboard's Settings tab shows them (it is on while a service is picked)."""
+    return {"entity": options.get(AI_ENTITY) or "", "decide": bool(options.get(AI_DECIDE)), "ask": bool(options.get(AI_ASK))}
+
+
+_AI = vol.Schema({
+    vol.Optional("entity", default=""): vol.All(str, vol.Length(max=255)),
+    vol.Optional("decide", default=False): bool,
+    vol.Optional("ask", default=False): bool,
+}, extra=vol.REMOVE_EXTRA)
+
+
+def ai_changes(hass: HomeAssistant, values: dict) -> dict:
+    """The AI Assistant settings as options, checked as Configure checks them: the service must be an AI Task
+    entity of Home Assistant, and with no service everything is off (a cleared service is off)."""
+    clean = _AI(values)
+    entity = clean["entity"].strip()
+    if not entity:
+        return {AI_ENTITY: "", AI_DECIDE: False, AI_ASK: False}
+    if not entity.startswith("ai_task.") or (hass.states.get(entity) is None and er.async_get(hass).async_get(entity) is None):
+        raise vol.Invalid("Not an AI Task entity of Home Assistant")
+    return {AI_ENTITY: entity, AI_DECIDE: clean["decide"], AI_ASK: clean["ask"]}
+
+
 def meters(hass: HomeAssistant) -> list[dict]:
     """Each learning meter (learning.py; the main meter first) and its entities, keyed by what they are rather
     than their names."""
@@ -115,6 +141,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
             "report": PROBLEM_REPORT,
             "setup": bool(options.get("setup_done") or options.get("test_device") or household_answered(options)),
             "household": household_of(options),
+            "ai": ai_of(options),
             "choices": {"heating": HEATINGS, "kinds": KINDS},
             # the house meter's own sensors, for the charts: total power (or the phases) and the price
             "meter": {"power": list(meter.power) if meter else [], "total": meter.total if meter else None,
@@ -157,7 +184,7 @@ def ws_dashboard(hass, connection, msg) -> None:
 @websocket_api.websocket_command({
     vol.Required("type"): WS_SAVE,
     vol.Required("entry_id"): str,
-    vol.Required("section"): vol.In(["household"]),
+    vol.Required("section"): vol.In(["household", "ai"]),
     vol.Required("values"): dict,
 })
 @callback
@@ -171,7 +198,7 @@ def ws_save(hass, connection, msg) -> None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
         return
     try:
-        changes = household_changes(msg["values"])
+        changes = ai_changes(hass, msg["values"]) if msg["section"] == "ai" else household_changes(msg["values"])
     except vol.Invalid as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return
