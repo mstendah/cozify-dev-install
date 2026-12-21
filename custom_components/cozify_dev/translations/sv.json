@@ -396,14 +396,18 @@
           "appliance_exclude_entities": "Enheter att utesluta",
           "ai_task_entity": "Din egen AI-tjänst (valfritt)",
           "appliance_shared_library": "Använd det delade apparatbiblioteket (valfritt)",
-          "ask_phone": "Fråga mig på telefonen (valfritt)"
+          "ask_phone": "Fråga mig på telefonen (valfritt)",
+          "ai_decide": "Låt AI avgöra tydliga fall (beta, valfritt)",
+          "ai_ask_events": "Låt din AI-tjänst föreslå namn på okända händelser (beta, valfritt)"
         },
         "data_description": {
           "appliance_auto_hints": "Effektsensorer dras av från mätarens värden när det är klart vilka faser de använder, och namnger cykler direkt. Brytare, värmepumpar och temperaturtrender blir ledtrådar och namnger cykler själva när de har sammanfallit med samma slags cykel tillräckligt ofta. Allt stannar lokalt.",
           "appliance_exclude_entities": "Till exempel en andra mätare för hela huset, som annars skulle dölja allt.",
           "ai_task_entity": "Välj en AI Task från Home Assistant som hjälper till att förstå apparaterna du beskriver. Bara orden du skriver om en apparat (namn, märke, modell, text) skickas till tjänsten, en gång när du sparar beskrivningen, inget annat. Med en molntjänst lämnar de ditt hem. Lämna tomt för att hålla allt lokalt.",
           "appliance_shared_library": "När det är påslaget, och så snart Cozify har publicerat ett delat bibliotek, läser integrationen en fil med apparatsignaturer från andra hem från Cozifys arkiv på GitHub ungefär en gång per dygn. Inget om ditt hem skickas, filen hämtas bara. Posterna används efter det inbyggda biblioteket och ersätter det aldrig. Av håller allt lokalt.",
-          "ask_phone": "Välj meddelandetjänsten för din telefon. Frågor om apparater kommer dit med svarsknappar: om en plugg är samma apparat och vad en okänd händelse var. Bara apparatnamn du själv valt och tider skickas. Lämna tomt för inga meddelanden."
+          "ask_phone": "Välj meddelandetjänsten för din telefon. Frågor om apparater kommer dit med svarsknappar: om en plugg är samma apparat och vad en okänd händelse var. Bara apparatnamn du själv valt och tider skickas. Lämna tomt för inga meddelanden.",
+          "ai_decide": "Kräver en AI-uppgift ovan. När siffrorna tydligt visar att en mätenhet och en apparat är olika saker avgör AI det åt dig, och du kan ångra det under Reparationer. Den slår aldrig ihop två apparater själv.",
+          "ai_ask_events": "Lägger till AI-hjälp vid frågan om en okänd händelse: en Fråga-knapp, en förklaringsknapp, en ruta där du skriver med egna ord: rätta något, namnge händelsen, berätta vad som gick och när, eller ställ en fråga. Bara det som behövs för just den begäran skickas till AI-tjänsten som valts ovan: fakta om händelsen (effekt, varaktighet, antal faser, tid på dygnet, hur ofta det har hänt, namnen på apparater du redan har namngett) eller meningen du skriver. Inga rum, adresser eller personnamn skickas om du inte skriver dem själv. Med en molntjänst lämnar detta ditt hem. AI ändrar aldrig något själv: du bekräftar varje namn. Av betyder att allt stannar lokalt."
         }
       },
       "report": {
@@ -815,6 +819,9 @@
       },
       "nilm_edit_type_custom": {
         "name": "Apparatens andra typ"
+      },
+      "nilm_ask": {
+        "name": "Fråga eller berätta (beta)"
       }
     },
     "button": {
@@ -847,6 +854,18 @@
       },
       "nilm_forget": {
         "name": "Ta bort apparat"
+      },
+      "nilm_ask_ai": {
+        "name": "Fråga din AI-tjänst (beta)"
+      },
+      "nilm_explain_ai": {
+        "name": "Varför detta förslag?"
+      },
+      "nilm_ask_go": {
+        "name": "Skicka"
+      },
+      "nilm_ask_confirm": {
+        "name": "Gör det"
       }
     },
     "number": {
@@ -1103,7 +1122,7 @@
     },
     "same_appliance": {
       "title": "Är {device} samma som {appliance}?",
-      "description": "Den mätta enheten {device} slogs till samtidigt som {appliance} ({when}). {appliance} sågs senast {last}. Om {device} är en plugg framför den apparaten, svara Samma apparat: de två blir en, mätt exakt. Om det är olika saker, svara Olika, så frågar jag inte igen.",
+      "description": "Den mätta enheten {device} slogs till samtidigt som {appliance} ({when}). {appliance} sågs senast {last}. Om {device} är en plugg framför den apparaten, svara Samma apparat: de två blir en, mätt exakt. Om det är olika saker, svara Olika, så frågar jag inte igen.{note}",
       "fix_flow": {
         "step": {
           "init": {
@@ -1156,6 +1175,22 @@
             "description": "En händelse på {power} kW varade {seconds} s. Välj bästa gissningen, eller Annat för att namnge den själv.",
             "menu_options": {
               "other": "Annat"
+            }
+          }
+        }
+      }
+    },
+    "decided_different": {
+      "title": "Avgjort: {device} är inte {appliance}",
+      "description": "Jag avgjorde att {device} och {appliance} är olika saker, så du får inte frågan igen.{note} Behåll det, eller ångra så kan frågan komma tillbaka.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Avgjort: {device} är inte {appliance}",
+            "description": "Jag avgjorde att {device} och {appliance} är olika saker, så du får inte frågan igen.{note} Behåll det, eller ångra så kan frågan komma tillbaka.",
+            "menu_options": {
+              "keep": "Behåll",
+              "undo": "Ångra"
             }
           }
         }

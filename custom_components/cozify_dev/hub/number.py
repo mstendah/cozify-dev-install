@@ -40,7 +40,7 @@ class CozifyHubNumber(CozifyHubEntity, NumberEntity):
 
     @property
     def native_min_value(self) -> float:
-        # a temperature setpoint is not always a room's (a boiler is at 55 °C): the range never excludes the value the device has
+        # the range never excludes the value the device has, also outside the usual one
         value = self.native_value
         return min(self._def.minimum, value) if self._def.temperature and value is not None else self._def.minimum
 

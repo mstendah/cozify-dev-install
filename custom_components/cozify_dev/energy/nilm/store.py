@@ -165,6 +165,13 @@ class Store:
             (limit,)).fetchall()
 
     @_locked
+    def unknown_between(self, t0: float, t1: float) -> list[sqlite3.Row]:
+        """The unnamed events that started in a time window, oldest first."""
+        return self.db.execute(
+            "SELECT * FROM cycles WHERE status='new' AND end IS NOT NULL AND start BETWEEN ? AND ? ORDER BY start",
+            (t0, t1)).fetchall()
+
+    @_locked
     def set_label(self, cid: int, label: str, src: str = "user") -> None:
         self.db.execute("UPDATE cycles SET label=?, label_src=?, status='labelled' WHERE id=?", (label, src, cid))
         self.db.commit()
@@ -322,6 +329,11 @@ class Store:
     @_locked
     def add_not_same(self, device: str, appliance: str) -> None:
         self.db.execute("INSERT OR IGNORE INTO not_same VALUES (?,?)", (device, appliance))
+        self.db.commit()
+
+    @_locked
+    def remove_not_same(self, device: str, appliance: str) -> None:
+        self.db.execute("DELETE FROM not_same WHERE device=? AND appliance=?", (device, appliance))
         self.db.commit()
 
     @_locked

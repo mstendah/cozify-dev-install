@@ -13,7 +13,8 @@ from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import selector
 
-from .ai import AI_ENTITY, async_understand
+from .ai import AI_ASK, AI_ENTITY, async_understand
+from .ai_decide import AI_DECIDE
 from .questions import ASK_PHONE
 from .const import ENERGY, ENTITY_NAMES, EXPORT, KIND, KIND_ENERGY, NAME, NAMES_ENGLISH, NAMES_LANGUAGE, POWER, PRICE
 from .const import REACTIVE, SOURCE, SOURCE_ENTITIES, TOTAL_POWER
@@ -374,7 +375,7 @@ class LearningOptions:
     async def async_step_learning(self, user_input=None):
         """Which devices around the house help the learning, and which are left out."""
         if user_input is not None:
-            return self._save({AI_ENTITY: "", ASK_PHONE: "", **user_input})        # a cleared field is off
+            return self._save({AI_ENTITY: "", ASK_PHONE: "", AI_DECIDE: False, AI_ASK: False, **user_input})        # a cleared field is off
         opts = self._lopts()
         phones = sorted({n for n in self.hass.services.async_services_for_domain("notify") if n.startswith("mobile_app_")}
                         | ({opts[ASK_PHONE]} if opts.get(ASK_PHONE) else set()))
@@ -387,9 +388,11 @@ class LearningOptions:
             vol.Optional(SHARED_LIBRARY, default=opts.get(SHARED_LIBRARY, False)): bool,
             vol.Optional(AI_ENTITY, description={"suggested_value": opts.get(AI_ENTITY) or None}):
                 selector.EntitySelector(selector.EntitySelectorConfig(domain="ai_task")),
+            vol.Optional(AI_DECIDE, default=opts.get(AI_DECIDE, False)): bool,
             vol.Optional(ASK_PHONE, description={"suggested_value": opts.get(ASK_PHONE) or None}):
                 selector.SelectSelector(selector.SelectSelectorConfig(
                     options=phones, mode=selector.SelectSelectorMode.DROPDOWN)),
+            vol.Optional(AI_ASK, default=opts.get(AI_ASK, False)): bool,
         }))
 
 

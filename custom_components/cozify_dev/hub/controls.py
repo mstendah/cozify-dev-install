@@ -63,10 +63,12 @@ class ControlDef:
 
 
 CONTROL_DEFS: tuple[ControlDef, ...] = (
+    # a setpoint device is not only a room's (also a boiler or a freezer) and the hub gives no limits: a wide range,
+    # typed in a box because a slider that long is too coarse
     ControlDef("SETPOINT_TEMPERATURE", "setpointTemp", "number", "setpoint",
-               UnitOfTemperature.CELSIUS, 5, 35, 0.5, temperature=True),
+               UnitOfTemperature.CELSIUS, -30, 100, 0.5, temperature=True, box=True),
     ControlDef("SETPOINT", "setpoint", "number", "setpoint",
-               UnitOfTemperature.CELSIUS, 5, 35, 0.5, temperature=True),
+               UnitOfTemperature.CELSIUS, -30, 100, 0.5, temperature=True, box=True),
     ControlDef("RW_VALUE", "rwValue", "number", "value", None, -1_000_000, 1_000_000, 0.01, box=True),
     ControlDef("PLAY_VOLUME", "playVolume", "number", "volume", PERCENTAGE),
     ControlDef("REC_VOLUME", "recVolume", "number", "microphone_volume", PERCENTAGE),

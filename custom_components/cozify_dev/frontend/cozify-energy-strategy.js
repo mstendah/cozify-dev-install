@@ -70,7 +70,7 @@ const STR = {
     set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.",
     set_show: "Show in dashboard", set_show_d: "Gives this meter its own tab in the Cozify Energy dashboard.", set_hidden: "Meters not in use", set_unnamed: "Unnamed meter",
     set_rooms: "Rooms", set_rooms_d: "Which devices are in which room", choose_rooms: "Choose rooms",
-    q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
+    ask_title: "Ask or tell (Beta)", ask_hint: "Ask, tell or correct", ask_send: "Send", ask_failed: "I did not get a usable answer from {0}. Try again, or word it differently.", ask_uses: "Answers come from your AI service: {0}", ask_done: "Done.", ask_name: "Name this event {1}?", ask_do: "Do it", fix_reading: "Reading what you wrote…", fix_rename: "Rename {0} to {1}?", fix_merge: "Merge {0} into {1}?", fix_remove: "Remove {0} and what was learned about it?", fix_change_type: "Change the type of {0} to {1}?", fix_failed: "I could not tell which appliance and what to change. Try again.", fix_done: "Done.", tell_confirm: "Name these steps", tell_reading: "Reading what you wrote…", tell_waiting: "Waiting for the time window to end, then I will look at it.", tell_proposal: "I found {0} step(s) to name as {1}. Tap to confirm.", tell_blocked: "That cannot be learned from one window.", tell_none: "I found no steps in that window.", tell_failed: "I could not read that. Try again.", tell_done: "Done. Learning has stored it.", q_explain: "Why this suggestion?", q_ai_explains: "Explanation:", q_ask: "Ask your AI service (Beta)", q_asking: "Asking…", q_ask_failed: "No answer. Try again", q_ai_note: "AI suggestion:", q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
     settings: "Settings", set_more: "More",
     set_configure: "Change settings", set_configure_d: "House and rooms, household, learning, entity names",
     set_report: "Report a problem", set_report_d: "A finished mail to support",
@@ -130,7 +130,7 @@ const STR = {
     set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.",
     set_show: "Visa på dashboarden", set_show_d: "Ger mätaren en egen flik i dashboarden Cozify Energy.", set_hidden: "Mätare som inte används", set_unnamed: "Namnlös mätare",
     set_rooms: "Rum", set_rooms_d: "Vilka enheter som finns i vilket rum", choose_rooms: "Välj rum",
-    q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
+    ask_title: "Fråga eller berätta (beta)", ask_hint: "Fråga, berätta eller rätta", ask_send: "Skicka", ask_failed: "Jag fick inget användbart svar från {0}. Försök igen, eller formulera om.", ask_uses: "Svaren kommer från din AI-tjänst: {0}", ask_done: "Klart.", ask_name: "Namnge den här händelsen {1}?", ask_do: "Gör det", fix_reading: "Läser det du skrev…", fix_rename: "Byta namn på {0} till {1}?", fix_merge: "Slå ihop {0} med {1}?", fix_remove: "Ta bort {0} och det som lärts om den?", fix_change_type: "Ändra typ för {0} till {1}?", fix_failed: "Kunde inte avgöra vilken apparat och vad som ska ändras. Försök igen.", fix_done: "Klart.", tell_confirm: "Namnge dessa steg", tell_reading: "Läser det du skrev…", tell_waiting: "Väntar tills tidsfönstret är slut och tittar sedan.", tell_proposal: "Hittade {0} steg att namnge som {1}. Tryck för att bekräfta.", tell_blocked: "Det går inte att lära sig av ett enda fönster.", tell_none: "Hittade inga steg i det fönstret.", tell_failed: "Kunde inte läsa det. Försök igen.", tell_done: "Klart. Inlärningen har sparat det.", q_explain: "Varför detta förslag?", q_ai_explains: "Förklaring:", q_ask: "Fråga din AI-tjänst (beta)", q_asking: "Frågar…", q_ask_failed: "Inget svar. Försök igen", q_ai_note: "AI-förslag:", q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
     settings: "Inställningar", set_more: "Mer",
     set_configure: "Ändra inställningar", set_configure_d: "Hus och rum, hushåll, inlärning, entitetsnamn",
     set_report: "Rapportera ett fel", set_report_d: "Ett färdigt mejl till supporten",
@@ -192,7 +192,7 @@ const STR = {
     set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.",
     set_show: "Näytä kojelaudalla", set_show_d: "Antaa mittarille oman välilehden Cozify Energy -kojelaudalla.", set_hidden: "Käyttämättömät mittarit", set_unnamed: "Nimetön mittari",
     set_rooms: "Huoneet", set_rooms_d: "Mitkä laitteet ovat missäkin huoneessa", choose_rooms: "Valitse huoneet",
-    q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
+    ask_title: "Kysy tai kerro (beta)", ask_hint: "Kysy, kerro tai korjaa", ask_send: "Lähetä", ask_failed: "En saanut käyttökelpoista vastausta palvelulta {0}. Yritä uudelleen tai muotoile toisin.", ask_uses: "Vastaukset tulevat tekoälypalvelustasi: {0}", ask_done: "Valmis.", ask_name: "Nimetäänkö tämä tapahtuma {1}?", ask_do: "Tee se", fix_reading: "Luetaan kirjoittamaasi…", fix_rename: "Nimetäänkö {0} uudelleen: {1}?", fix_merge: "Yhdistetäänkö {0} kohteeseen {1}?", fix_remove: "Poistetaanko {0} ja siitä opittu?", fix_change_type: "Vaihdetaanko laitteen {0} tyypiksi {1}?", fix_failed: "En saanut selvää, mikä laite ja mitä muutetaan. Yritä uudelleen.", fix_done: "Valmis.", tell_confirm: "Nimeä nämä vaiheet", tell_reading: "Luetaan kirjoittamaasi…", tell_waiting: "Odotetaan aikaikkunan päättymistä, sitten katsotaan.", tell_proposal: "Löytyi {0} vaihetta nimettäväksi: {1}. Vahvista napauttamalla.", tell_blocked: "Tätä ei voi oppia yhdestä ikkunasta.", tell_none: "Ikkunasta ei löytynyt vaiheita.", tell_failed: "En saanut selvää. Yritä uudelleen.", tell_done: "Valmis. Oppiminen on tallentanut sen.", q_explain: "Miksi tämä ehdotus?", q_ai_explains: "Selitys:", q_ask: "Kysy tekoälypalvelultasi (beta)", q_asking: "Kysytään…", q_ask_failed: "Ei vastausta. Yritä uudelleen", q_ai_note: "Tekoälyn ehdotus:", q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
     settings: "Asetukset", set_more: "Lisää",
     set_configure: "Muuta asetuksia", set_configure_d: "Talo ja huoneet, kotitalous, oppiminen, entiteettien nimet",
     set_report: "Ilmoita viasta", set_report_d: "Valmis viesti tukeen",
@@ -617,45 +617,31 @@ function luxAppliancesView(m, e, l, hass, sankey) {
   if (e.nilm_pick && e.nilm_unknown) {
     const s = e.nilm_status, pick = e.nilm_pick;
     naming.push(heading(T(l, "q_title"), "mdi:help-circle-outline"));
-    naming.push(luxPanel({ entity: pick, update: [e.nilm_unknown, pick, s].filter(Boolean),
-      rgbJs: `(entity.attributes.cycle_id != null ? AMBER : GREEN)`, htmlJs: `
-      const x = entity.attributes;
-      const small = ${s ? `at('${s}', 'unknown_small') || 0` : "0"};
-      if (x.cycle_id == null) return '<b>✓ ${T(l, "q_done")}</b>';
-      const d = new Date(x.start * 1000), now = new Date(), p = (n) => String(n).padStart(2, '0');
-      const midnight = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
-      const age = Math.round((midnight(now) - midnight(d)) / 86400000);
-      const day = age === 0 ? '${T(l, "q_today")}' : age === 1 ? '${T(l, "q_yesterday")}' : d.getDate() + '.' + (d.getMonth() + 1) + '.';
-      const kw = (x.power_w / 1000).toFixed(1).replace('.', '${comma}');
-      const mins = Math.max(1, Math.round(((x.end || x.start) - x.start) / 60));
-      const ph = x.phases === 1 ? '${T(l, "q_phase1")}' : '${T(l, "q_phaseN")}'.replace('{0}', x.phases);
-      return '<div style="font-size:16px;line-height:1.45">' + day + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) +
-        ' ${T(l, "q_started")} <b style="font-size:20px">' + kw + ' kW</b> ${T(l, "q_for")} <b>' + mins + ' ${T(l, "q_min")}</b> ' + muted('(' + ph + ')') + '</div>' +
-        (x.similar > 1 ? '<div style="padding-top:6px">' + muted('${T(l, "q_times")}'.replace('{0}', x.similar)) + '</div>' : '') +
-        (x.power_w >= (x.mixed_hint_w || 10000) ? '<div style="padding-top:6px">' + muted('${T(l, "q_big")}') + '</div>' : '') +
-        ((x.choices || []).length ? '<div style="padding-top:10px;font-weight:600">${T(l, "q_tap")}</div>' : '') +
-        (x.waiting ? '<div style="padding-top:4px">' + muted('${T(l, "q_waiting")}'.replace('{0}', x.waiting)) + '</div>' : '');` }));
+    naming.push({ type: `custom:${TYPE}-event-card`, grid_options: { columns: "full", rows: "auto" },
+      entities: { pick, choices: [1, 2, 3].map((i) => e["nilm_choice_" + i]).filter(Boolean) }, comma,
+      labels: { day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), started: T(l, "q_started"),
+        for: T(l, "q_for"), min: T(l, "q_min"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
+        big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done") } });
     const press = (id) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id } });
     const ask = { condition: "state", entity: pick, state_not: "–" };
-    const choice = (i) => {
-      const id = e["nilm_choice_" + (i + 1)];
-      const has = `(states['${pick}'] && (states['${pick}'].attributes.choices || [])[${i}])`;
-      const picked = `(${has} && (states['${pick}'].attributes.together || []).indexOf(${has}) >= 0)`;
-      const card = luxButton({ nameJs: `((${picked}) ? '✓ ' : '') + ${ESC_JS}(((n) => (window.__cozifyDevEnergyDevNames || {})[n] || n)(${has} || ''))`, icon: "mdi:tag-check", rgb: "77,182,172", tap_action: press(id) });
-      card.triggers_update = [pick];
-      card.styles.card.push({ display: `[[[ return ${has} ? 'block' : 'none'; ]]]` });
-      card.styles.name.push({ "white-space": "normal" }, { "text-align": "left" });
-      return card;
-    };
-    const choices = [0, 1, 2].filter((i) => e["nilm_choice_" + (i + 1)]).map(choice);
-    if (choices.length) naming.push({ type: "conditional", conditions: [ask],
-      card: { type: "grid", columns: 1, square: false, cards: choices } });
+    // The one box: a correction, a name, what happened or a question. The AI Task works out which; a change is
+    // shown in plain words and done only by one tap
+    if (e.nilm_ask && e.nilm_ask_go) {
+      const on = { condition: "state", entity: e.nilm_ask_go, state_not: "unavailable" };
+      naming.push({ type: "conditional", conditions: [on], card: {
+        type: `custom:${TYPE}-ask-card`, entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick },
+        labels: { suggest: T(l, "q_ask"), asking: T(l, "q_asking"), explain: T(l, "q_explain"), hint: T(l, "ask_hint"), send: T(l, "ask_send"), do: T(l, "ask_do"), uses: T(l, "ask_uses"),
+          reading: T(l, "tell_reading"), failed: T(l, "ask_failed"), done: T(l, "ask_done"), waiting: T(l, "tell_waiting"),
+          blocked: T(l, "tell_blocked"), none: T(l, "tell_none"), tell_proposal: T(l, "tell_proposal"), name_proposal: T(l, "ask_name"),
+          rename: T(l, "fix_rename"), merge: T(l, "fix_merge"), remove: T(l, "fix_remove"), change_type: T(l, "fix_change_type") },
+        grid_options: { columns: "full", rows: "auto" } } });
+    }
     // Something else: one button; it opens the name field of the question (more-info of the text), the other
     // fields (make, model, type) are on the appliance's card once it is named. Save appears when a name is typed.
     const other = luxButton({ entity: e.nilm_name, icon: "mdi:pencil-plus-outline", rgb: "77,182,172", tap_action: { action: "more-info" },
       nameJs: `(entity && entity.state && entity.state !== 'unknown' && entity.state !== 'unavailable') ? entity.state : '${T(l, "q_else")}'` });
     other.name = `[[[ return ${ESC_JS}((entity && entity.state && entity.state !== 'unknown' && entity.state !== 'unavailable') ? entity.state : '${T(l, "q_else")}'); ]]]`;
-    naming.push({ type: "conditional", conditions: [ask], card: other });
+    naming.push({ type: "conditional", conditions: [ask, ...(e.nilm_ask_go ? [{ condition: "state", entity: e.nilm_ask_go, state: "unavailable" }] : [])], card: other });
     if (e.nilm_together) {
       const mixing = `(states['${pick}'] && states['${pick}'].attributes.mixing)`;
       const many = luxButton({ icon: "mdi:layers-plus", rgb: "255,179,0", tap_action: press(e.nilm_together), name: T(l, "q_many") });
@@ -1053,6 +1039,193 @@ class CozifyEnergyStrategyEditor extends HTMLElement {
   }
 }
 
+
+
+// One look for the two frames of the question: an amber frame for "what was it?" and a violet one for the prompt
+const FRAME_CSS = `
+  :host { display: block; }
+  .frame { border-radius: 22px; padding: 14px 16px; box-sizing: border-box; }
+  .frame.amber { background: linear-gradient(135deg, rgba(255,202,40,0.14), rgba(255,202,40,0.03)); border: 1px solid rgba(255,202,40,0.5); box-shadow: 0 0 16px rgba(255,202,40,0.18); }
+  .frame.green { background: linear-gradient(135deg, rgba(102,187,106,0.14), rgba(102,187,106,0.03)); border: 1px solid rgba(102,187,106,0.5); box-shadow: 0 0 16px rgba(102,187,106,0.18); }
+  .frame.violet { background: linear-gradient(135deg, rgba(186,104,200,0.12), rgba(186,104,200,0.02)); border: 1px solid rgba(186,104,200,0.5); box-shadow: 0 0 16px rgba(186,104,200,0.18); padding: 12px; }
+  .muted { color: var(--secondary-text-color); font-size: 12px; }
+  .head { font-size: 16px; line-height: 1.45; } .head b.kw { font-size: 20px; }
+  .opt { width: 100%; margin-top: 8px; border-radius: 16px; padding: 11px 14px; font: inherit; font-weight: 600; text-align: left; cursor: pointer; color: var(--primary-text-color);
+    display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, rgba(77,182,172,0.22), rgba(77,182,172,0.05)); border: 1px solid rgba(77,182,172,0.55); }
+  .opt ha-icon { --mdc-icon-size: 20px; color: #4db6ac; flex: none; } .opt:active { transform: scale(.98); }
+`;
+// The amber frame: when and how big it was, what the AI noted, and the tap answers
+class CozifyEventCard extends HTMLElement {
+  setConfig(config) { this._c = config; if (!this._root) { this._root = this.attachShadow({ mode: "open" }); } }
+  getCardSize() { return 4; }
+  set hass(hass) { this._hass = hass; this._paint(); }
+  _paint() {
+    const h = this._hass, c = this._c, L = c.labels;
+    if (!h || !c) return;
+    const st = h.states[c.entities.pick], x = (st && st.attributes) || {};
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";");
+    const names = window.__cozifyDevEnergyDevNames || {};
+    let html;
+    if (x.cycle_id == null) {
+      html = `<div class="frame green"><b>✓ ${esc(L.done)}</b></div>`;
+    } else {
+      const d = new Date(x.start * 1000), now = new Date(), p = (n) => String(n).padStart(2, "0");
+      const mid = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+      const age = Math.round((mid(now) - mid(d)) / 86400000);
+      const day = age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + ".";
+      const kw = (x.power_w / 1000).toFixed(1).replace(".", c.comma);
+      const mins = Math.max(1, Math.round(((x.end || x.start) - x.start) / 60));
+      const ph = x.phases === 1 ? L.p1 : L.pN.replace("{0}", x.phases);
+      const choices = (x.choices || []).map((n, i) => [n, c.entities.choices[i]]).filter(([, id]) => id);
+      html = `<div class="frame amber"><div class="head">${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw} kW</b> ${esc(L.for)} <b>${mins} ${esc(L.min)}</b> <span class="muted">(${esc(ph)})</span></div>` +
+        (x.similar > 1 ? `<div class="muted" style="padding-top:6px">${esc(L.times.replace("{0}", x.similar))}</div>` : "") +
+        (x.power_w >= (x.mixed_hint_w || 10000) ? `<div class="muted" style="padding-top:6px">${esc(L.big)}</div>` : "") +
+        (choices.length ? `<div style="padding-top:10px;font-weight:600">${esc(L.tap)}</div>` : "") +
+        choices.map(([n, id], i) => `<button class="opt" data-i="${i}" type="button"><ha-icon icon="mdi:tag-check"></ha-icon>${(x.together || []).includes(n) ? "✓ " : ""}${esc(names[n] || n)}</button>`).join("") +
+        (x.waiting ? `<div class="muted" style="padding-top:8px">${esc(L.waiting.replace("{0}", x.waiting))}</div>` : "") + `</div>`;
+      this._ids = choices.map(([, id]) => id);
+    }
+    if (this._html !== html) {
+      this._html = html;
+      this._root.innerHTML = `<style>${FRAME_CSS}</style>` + html;
+      this._root.querySelectorAll("button.opt").forEach((b) => b.addEventListener("click", () =>
+        h.callService("button", "press", { entity_id: this._ids[Number(b.dataset.i)] })));
+    }
+  }
+}
+
+// The prompt of the "Ask or tell" box: a grown-up text area with the send arrow inside it, Enter to send, a thinking
+// animation and the answer as a bubble with one confirm tap. It only calls the entities' own actions.
+class CozifyAskCard extends HTMLElement {
+  setConfig(config) {
+    this._c = config;
+    this._sending = false;
+    if (!this._root) this._build();
+  }
+  getCardSize() { return 3; }
+  _build() {
+    this._root = this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `<style>${FRAME_CSS}
+      .box { border-radius: 18px; padding: 6px 6px 6px 14px; min-height: 60px; box-sizing: border-box; display: flex; align-items: flex-end; gap: 8px;
+        background: rgba(0,0,0,0.25); border: 1px solid rgba(186,104,200,0.35); transition: box-shadow .2s, border-color .2s; }
+      .box:focus-within { border-color: rgba(186,104,200,0.9); box-shadow: 0 0 14px rgba(186,104,200,0.35); }
+      textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: transparent; color: var(--primary-text-color);
+        font: inherit; font-size: 15px; line-height: 1.4; padding: 8px 0; min-height: 48px; max-height: 160px; overflow-y: auto; box-sizing: border-box; }
+      textarea::placeholder { color: var(--secondary-text-color); opacity: .8; }
+      button.send { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #fff;
+        background: linear-gradient(135deg, #ba68c8, #7e57c2); box-shadow: 0 0 12px rgba(186,104,200,0.5); display: grid; place-items: center; }
+      button.send:disabled { opacity: .35; cursor: default; box-shadow: none; }
+      button.send ha-icon { --mdc-icon-size: 22px; }
+      .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 2px 0; }
+      .chip { border: 1px solid rgba(186,104,200,0.5); background: rgba(186,104,200,0.1); color: var(--primary-text-color); border-radius: 16px;
+        padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+      .chip ha-icon { --mdc-icon-size: 16px; color: #ba68c8; }
+      .chip:active { transform: scale(.97); }
+      .uses { margin-left: auto; font-size: 12px; color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 4px; }
+      .uses ha-icon { --mdc-icon-size: 14px; color: #ba68c8; }
+      .bubble { margin-top: 10px; border-radius: 20px; padding: 12px 16px; font-size: 14px; line-height: 1.45; white-space: normal;
+        overflow-wrap: break-word; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.14); }
+      .bubble.proposal { background: linear-gradient(135deg, rgba(255,202,40,0.16), rgba(255,202,40,0.03)); border-color: rgba(255,202,40,0.55); box-shadow: 0 0 14px rgba(255,202,40,0.2); }
+      .bubble.failed { border-color: rgba(239,83,80,0.6); }
+      .bubble .note { padding-top: 6px; color: var(--secondary-text-color); }
+      .dots span { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #ba68c8; animation: b 1.2s infinite ease-in-out; }
+      .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
+      @keyframes b { 0%, 80%, 100% { opacity: .25; transform: scale(.7); } 40% { opacity: 1; transform: scale(1); } }
+      button.do { margin-top: 10px; width: 100%; border-radius: 20px; padding: 12px; font: inherit; font-weight: 600; cursor: pointer; color: var(--primary-text-color);
+        background: linear-gradient(135deg, rgba(102,187,106,0.3), rgba(102,187,106,0.06)); border: 1px solid rgba(102,187,106,0.6); box-shadow: 0 0 14px rgba(102,187,106,0.25); }
+      button.do:active, button.send:active { transform: scale(.97); }
+    </style>
+    <div class="frame violet"><div class="box"><textarea rows="2"></textarea><button class="send" type="button"><ha-icon icon="mdi:arrow-up"></ha-icon></button></div>
+    <div class="foot"><span class="chips"></span><span class="uses"></span></div><div class="out"></div></div>`;
+    this._ta = this._root.querySelector("textarea");
+    this._btn = this._root.querySelector("button.send");
+    this._ta.placeholder = this._c.labels.hint;
+    this._ta.addEventListener("input", () => { this._grow(); this._btn.disabled = !this._ta.value.trim(); });
+    this._ta.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); this._send(); }
+    });
+    this._btn.addEventListener("click", () => this._send());
+    this._btn.setAttribute("aria-label", this._c.labels.send);
+  }
+  _grow() {
+    const ta = this._ta;
+    ta.style.height = "auto";
+    ta.style.height = Math.min(Math.max(ta.scrollHeight, 48), 160) + "px";
+    requestAnimationFrame(() => { ta.style.height = "auto"; ta.style.height = Math.min(Math.max(ta.scrollHeight, 48), 160) + "px"; });
+  }
+  async _send() {
+    const v = this._ta.value.trim();
+    if (!v || !this._hass) return;
+    const { text, go } = this._c.entities;
+    this._sending = true;
+    this._paint();
+    try {
+      await this._hass.callService("text", "set_value", { entity_id: text, value: v });
+      this._ta.value = ""; this._grow(); this._btn.disabled = true;
+      await this._hass.callService("button", "press", { entity_id: go });
+    } catch (err) { /* the answer area shows the state the integration reports */ }
+    setTimeout(() => { this._sending = false; this._paint(); }, 800);
+  }
+  set hass(hass) { this._hass = hass; if (this._root) this._paint(); }
+  _paint() {
+    const h = this._hass, c = this._c, L = c.labels;
+    if (!h || !this._root) return;
+    const pick = h.states[c.entities.pick], x = (pick && pick.attributes.ask) || {};
+    const aiName = (pick && pick.attributes.ai_name) || "";
+    const typed = (h.states[c.entities.text] || {}).state || "";
+    const refill = x.state === "failed" && !this._ta.value && typed && typed !== "unknown";
+    if ((refill || this._root.activeElement !== this._ta) && this._ta.value !== typed && !this._sending) { this._ta.value = typed === "unknown" ? "" : typed; this._grow(); }
+    this._btn.disabled = !this._ta.value.trim();
+    const uses = this._root.querySelector(".uses");
+    uses.innerHTML = aiName ? `<ha-icon icon="mdi:creation"></ha-icon>` : "";
+    if (aiName) uses.append(aiName);
+    uses.title = aiName ? L.uses.replace("{0}", aiName) : "";
+    const chips = this._root.querySelector(".chips"), asking = pick && pick.attributes.ai_state === "asking";
+    const want = [["suggest", "mdi:creation", asking ? L.asking : L.suggest], ["explain", "mdi:help-circle-outline", L.explain]]
+      .filter(([k]) => c.entities[k] && h.states[c.entities[k]] && h.states[c.entities[k]].state !== "unavailable");
+    const key = JSON.stringify(want);
+    if (chips.dataset.k !== key) {
+      chips.dataset.k = key;
+      chips.innerHTML = "";
+      want.forEach(([k, icon, label]) => {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "chip"; b.innerHTML = `<ha-icon icon="${icon}"></ha-icon>`; b.append(label);
+        b.addEventListener("click", () => h.callService("button", "press", { entity_id: c.entities[k] }));
+        chips.append(b);
+      });
+    }
+    const out = this._root.querySelector(".out");
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";");
+    const state = x.state || "idle";
+    let html = "";
+    if (this._sending || state === "reading" || asking) {
+      html = `<div class="bubble"><span class="dots"><span></span><span></span><span></span></span></div>`;
+    } else if (state === "idle" && pick && (pick.attributes.ai_note || pick.attributes.ai_explain)) {
+      const note = pick.attributes.ai_note, why = pick.attributes.ai_explain;
+      html = `<div class="bubble">` + (note ? `<div>${esc(note)}</div>` : "") + (why ? `<div class="note">${esc(why)}</div>` : "") + `</div>`;
+    } else if (state !== "idle") {
+      let t;
+      if (state === "answer") t = x.answer || "";
+      else if (state === "proposal") t = x.kind === "fix" ? L[x.action === "rename" && x.merge ? "merge" : x.action] : x.kind === "tell" ? L.tell_proposal : L.name_proposal;
+      else if (state === "done") t = L.done;
+      else if (state === "failed") t = (L.failed || "").replace("{0}", aiName);
+      else t = L[state] || "";
+      t = (t || "").replace("{0}", x.kind === "tell" ? x.count : (x.a || "")).replace("{1}", x.kind === "tell" ? (x.a || "") : (x.b || ""));
+      const note = state === "proposal" && x.kind === "name" && x.answer ? `<div class="note">${esc(x.answer)}</div>` : "";
+      const adv = x.advice ? `<div class="note">${esc(x.advice)}</div>` : "";
+      html = `<div class="bubble ${state === "proposal" ? "proposal" : state === "failed" ? "failed" : ""}">${esc(t)}${note}${adv}</div>`;
+      const conf = h.states[c.entities.confirm];
+      if (state === "proposal" && conf && conf.state !== "unavailable") html += `<button class="do" type="button">${esc(L.do)}</button>`;
+    }
+    if (out.dataset.html !== html) {
+      out.innerHTML = html;
+      out.dataset.html = html;
+      const b = out.querySelector("button.do");
+      if (b) b.addEventListener("click", () => h.callService("button", "press", { entity_id: c.entities.confirm }));
+    }
+  }
+}
+
 // --- the household settings card: the three questions answered inside the dashboard --------------------------
 // Saved over the admin-only websocket command cozify/energy_settings_save (the same checks as Configure).
 const HH_SAVE = `${DOMAIN}/energy_settings_save`;
@@ -1121,6 +1294,8 @@ class CozifyHouseholdCard extends HTMLElement {
 if (!customElements.get("cozify-household-card")) customElements.define("cozify-household-card", CozifyHouseholdCard);
 
 if (!customElements.get(`ll-strategy-dashboard-${TYPE}`)) {
+  customElements.define(`${TYPE}-ask-card`, CozifyAskCard);
+  customElements.define(`${TYPE}-event-card`, CozifyEventCard);
   customElements.define(`ll-strategy-dashboard-${TYPE}`, CozifyEnergyDashboardStrategy);
   customElements.define(`${TYPE}-strategy-editor`, CozifyEnergyStrategyEditor);
   window.customStrategies = window.customStrategies || [];

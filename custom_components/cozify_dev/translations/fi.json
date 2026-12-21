@@ -396,14 +396,18 @@
           "appliance_exclude_entities": "Pois jätettävät laitteet",
           "ai_task_entity": "Oma tekoälypalvelusi (valinnainen)",
           "appliance_shared_library": "Käytä jaettua laitekirjastoa (valinnainen)",
-          "ask_phone": "Kysy minulta puhelimessa (valinnainen)"
+          "ask_phone": "Kysy minulta puhelimessa (valinnainen)",
+          "ai_decide": "Anna tekoälyn ratkaista selvät tapaukset (beta, valinnainen)",
+          "ai_ask_events": "Anna tekoälypalvelusi ehdottaa nimiä tuntemattomille tapahtumille (beta, valinnainen)"
         },
         "data_description": {
           "appliance_auto_hints": "Tehoanturit vähennetään mittarin lukemista, kun niiden vaiheet ovat selvillä, ja ne nimeävät tapahtumat suoraan. Kytkimet, lämpöpumput ja lämpötilan muutokset toimivat vihjeinä ja nimeävät tapahtumat itse, kun ne ovat osuneet samanlaiseen tapahtumaan tarpeeksi usein. Kaikki pysyy paikallisena.",
           "appliance_exclude_entities": "Esimerkiksi toinen koko talon mittari, joka peittäisi kaiken.",
           "ai_task_entity": "Valitse Home Assistantin AI Task, joka auttaa ymmärtämään kuvaamasi laitteet. Palvelulle lähtee vain laitteesta kirjoittamasi teksti (nimi, merkki, malli, teksti), kerran, kun tallennat kuvauksen, ei muuta. Pilvipalvelun kanssa ne lähtevät kodistasi. Jätä tyhjäksi, niin kaikki pysyy paikallisena.",
           "appliance_shared_library": "Kun tämä on päällä ja Cozify on julkaissut jaetun kirjaston, muiden kotien laitteiden tunnisteiden tiedosto luetaan Cozifyn GitHub-arkistosta noin kerran vuorokaudessa. Kotisi tietoja ei lähetetä, vain tiedosto haetaan. Tietoja käytetään sisäänrakennetun kirjaston jälkeen eikä ne koskaan korvaa sitä. Pois päältä kaikki pysyy paikallisena.",
-          "ask_phone": "Valitse puhelimesi ilmoituspalvelu. Laitteita koskevat kysymykset tulevat sinne vastauspainikkeineen: onko pistorasiamittari sama laite ja mikä tuntematon tapahtuma oli. Vain itse valitsemasi laitteiden nimet ja kellonajat lähetetään. Jätä tyhjäksi, jos et halua ilmoituksia."
+          "ask_phone": "Valitse puhelimesi ilmoituspalvelu. Laitteita koskevat kysymykset tulevat sinne vastauspainikkeineen: onko pistorasiamittari sama laite ja mikä tuntematon tapahtuma oli. Vain itse valitsemasi laitteiden nimet ja kellonajat lähetetään. Jätä tyhjäksi, jos et halua ilmoituksia.",
+          "ai_decide": "Vaatii tekoälytehtävän yllä. Kun luvut selvästi osoittavat, että mittalaite ja laite ovat eri asioita, tekoäly ratkaisee sen puolestasi ja voit perua sen Korjauksissa. Se ei koskaan yhdistä kahta laitetta itse.",
+          "ai_ask_events": "Lisää tekoälyapua tuntemattoman tapahtuman kysymykseen: Kysy-painikkeen, selityspainikkeen, kentän, johon kirjoitat omin sanoin: korjaa jotain, nimeä tapahtuma, kerro mikä kävi ja milloin tai kysy. Yllä valitulle tekoälypalvelulle lähetetään vain se, mitä kyseinen pyyntö tarvitsee: tapahtuman tiedot (teho, kesto, vaiheiden määrä, vuorokaudenaika, kuinka usein se on tapahtunut, jo nimeämiesi laitteiden nimet) tai kirjoittamasi lause. Huoneita, osoitteita tai henkilönimiä ei lähetetä, ellet kirjoita niitä itse. Pilvipalvelussa tämä poistuu kodistasi. Tekoäly ei muuta mitään itse: vahvistat jokaisen nimen. Pois päältä kaikki pysyy paikallisena."
         }
       },
       "report": {
@@ -815,6 +819,9 @@
       },
       "nilm_edit_type_custom": {
         "name": "Laitteen muu tyyppi"
+      },
+      "nilm_ask": {
+        "name": "Kysy tai kerro (beta)"
       }
     },
     "button": {
@@ -847,6 +854,18 @@
       },
       "nilm_forget": {
         "name": "Poista laite"
+      },
+      "nilm_ask_ai": {
+        "name": "Kysy tekoälypalvelultasi (beta)"
+      },
+      "nilm_explain_ai": {
+        "name": "Miksi tämä ehdotus?"
+      },
+      "nilm_ask_go": {
+        "name": "Lähetä"
+      },
+      "nilm_ask_confirm": {
+        "name": "Tee se"
       }
     },
     "number": {
@@ -1103,7 +1122,7 @@
     },
     "same_appliance": {
       "title": "Onko {device} sama kuin {appliance}?",
-      "description": "Mitattu laite {device} kytkeytyi yhtä aikaa laitteen {appliance} kanssa ({when}). {appliance} nähtiin viimeksi {last}. Jos {device} on pistorasiamittari kyseisen laitteen edessä, vastaa Sama laite: ne yhdistyvät yhdeksi, mitattuna tarkasti. Jos ne ovat eri asioita, vastaa Eri laitteet, niin sitä ei kysytä uudelleen.",
+      "description": "Mitattu laite {device} kytkeytyi yhtä aikaa laitteen {appliance} kanssa ({when}). {appliance} nähtiin viimeksi {last}. Jos {device} on pistorasiamittari kyseisen laitteen edessä, vastaa Sama laite: ne yhdistyvät yhdeksi, mitattuna tarkasti. Jos ne ovat eri asioita, vastaa Eri laitteet, niin sitä ei kysytä uudelleen.{note}",
       "fix_flow": {
         "step": {
           "init": {
@@ -1156,6 +1175,22 @@
             "description": "{power} kW:n tapahtuma kesti {seconds} s. Valitse paras arvaus tai Muu nimetäksesi sen itse.",
             "menu_options": {
               "other": "Muu"
+            }
+          }
+        }
+      }
+    },
+    "decided_different": {
+      "title": "Ratkaistu: {device} ei ole {appliance}",
+      "description": "Päätin, että {device} ja {appliance} ovat eri asioita, joten sinulta ei kysytä uudelleen.{note} Pidä tämä tai peru, jolloin kysymys voi tulla takaisin.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Ratkaistu: {device} ei ole {appliance}",
+            "description": "Päätin, että {device} ja {appliance} ovat eri asioita, joten sinulta ei kysytä uudelleen.{note} Pidä tämä tai peru, jolloin kysymys voi tulla takaisin.",
+            "menu_options": {
+              "keep": "Pidä",
+              "undo": "Peru"
             }
           }
         }

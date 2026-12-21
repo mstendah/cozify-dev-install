@@ -15,6 +15,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         return
     async_add_entities([
         ApplianceNameText(entry, rt, "nilm_name", "mdi:tag-text"),
+        AskText(entry, rt, "nilm_ask", "mdi:message-text-outline"),
         NewNameText(entry, rt, "nilm_edit_name", "mdi:rename"),
         NameDetailText(entry, rt, "nilm_make", "mdi:factory", "make"),
         NameDetailText(entry, rt, "nilm_model", "mdi:tag-outline", "model"),
@@ -88,3 +89,22 @@ class EditDetailText(NameDetailText):
 
     def _set(self, **changes) -> None:
         self._rt.async_edit(**changes)
+
+
+class AskText(NamingEntity, TextEntity):
+    """The one box: a correction, a name, what happened or a question, in the user's own words (opt-in, see ask.py);
+    unavailable while the AI help is off."""
+
+    _attr_native_max = 255
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._rt.ai_ask_on
+
+    @property
+    def native_value(self) -> str:
+        return self._rt.ask_text
+
+    async def async_set_value(self, value: str) -> None:
+        self._rt.ask_text = value.strip()
+        self._rt._write_naming()

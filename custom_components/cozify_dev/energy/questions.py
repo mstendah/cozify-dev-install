@@ -21,6 +21,8 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir, translation
 from homeassistant.util import slugify
 
+from .ai import AI_ENTITY
+from .ai_decide import AI_DECIDE, async_decide, automatic, lean
 from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,6 +34,7 @@ ACTION_EVENT = "mobile_app_notification_action"
 ANSWERS = ("same", "different", "not_sure")
 _STORE = "questions"
 SAME_ISSUE = "same_appliance"
+DECIDED_ISSUE = "decided_different"   # a quiet notice of what the AI decided, with Undo
 NAME_ISSUE = "name_event"           # only its texts are used (the notification)
 
 
@@ -84,26 +87,73 @@ def _token(hass: HomeAssistant, question: dict[str, Any]) -> str:
 
 @callback
 def async_ask_same(hass: HomeAssistant, rt, device: str, appliance: str, when: str, last: str) -> None:
-    """A repair with the three answers, and the same on the phone."""
+    """A repair with the three answers, and the same on the phone. With an AI Task the numbers go to it first."""
+    if rt.entry.options.get(AI_ENTITY):
+        hass.async_create_task(_ask_with_ai(hass, rt, device, appliance, when, last))
+    else:
+        _post_same(hass, rt, device, appliance, when, last)
+
+
+async def _ask_with_ai(hass: HomeAssistant, rt, device: str, appliance: str, when: str, last: str) -> None:
+    facts = rt.same_facts(device, appliance)
+    result = await async_decide(hass, rt.entry.options.get(AI_ENTITY), facts) if facts else None
+    if rt.entry.options.get(AI_DECIDE) and automatic(result):
+        await rt.async_answer_same(device, appliance, "different")
+        _post_decided(hass, rt, device, appliance, result["reason"])
+        return
+    _post_same(hass, rt, device, appliance, when, last, lean(result), (result or {}).get("reason", ""))
+
+
+def _post_same(hass: HomeAssistant, rt, device: str, appliance: str, when: str, last: str,
+               first: str = "", note: str = "") -> None:
     entry_id = rt.entry.entry_id
-    placeholders = {"device": device, "appliance": appliance, "when": when or "-", "last": last or "-"}
+    placeholders = {"device": device, "appliance": appliance, "when": when or "-", "last": last or "-",
+                    "note": f" {note}" if note else ""}
     issue_id = f"same_{entry_id}_{slugify(device)}"
     ir.async_create_issue(
         hass, DOMAIN, issue_id, is_fixable=True, severity=ir.IssueSeverity.WARNING,
         translation_key=SAME_ISSUE, translation_placeholders=placeholders,
+        data={"entry_id": entry_id, "device": device, "appliance": appliance, **({"first": first} if first else {})})
+    if service := phone_service(rt.entry.options):
+        hass.async_create_task(_phone_same(hass, service, entry_id, device, appliance, placeholders, first))
+
+
+def ordered(first: str) -> list[str]:
+    """The answers with the AI's best guess first."""
+    return [first, *[a for a in ANSWERS if a != first]] if first in ANSWERS else list(ANSWERS)
+
+
+def _post_decided(hass: HomeAssistant, rt, device: str, appliance: str, reason: str) -> None:
+    """The AI decided that two things are different: a quiet notice with Undo, on the phone too when it is on."""
+    entry_id = rt.entry.entry_id
+    placeholders = {"device": device, "appliance": appliance, "note": f" {reason}" if reason else ""}
+    ir.async_create_issue(
+        hass, DOMAIN, f"decided_{entry_id}_{slugify(device)}", is_fixable=True, severity=ir.IssueSeverity.WARNING,
+        translation_key=DECIDED_ISSUE, translation_placeholders=placeholders,
         data={"entry_id": entry_id, "device": device, "appliance": appliance})
     if service := phone_service(rt.entry.options):
-        hass.async_create_task(_phone_same(hass, service, entry_id, device, appliance, placeholders))
+        hass.async_create_task(_phone_decided(hass, service, entry_id, device, appliance, placeholders))
+
+
+async def _phone_decided(hass: HomeAssistant, service: str, entry_id: str, device: str, appliance: str,
+                         placeholders: dict[str, str]) -> None:
+    if not _allowed(hass):
+        return
+    texts = await _texts(hass, DECIDED_ISSUE)
+    token = _token(hass, {"kind": "undo", "entry_id": entry_id, "device": device, "appliance": appliance})
+    actions = [{"action": f"{PREFIX}_{token}_undo", "title": texts.get("fix_flow.step.init.menu_options.undo", "Undo")}]
+    await _send(hass, service, texts.get("title", "").format(**placeholders),
+                texts.get("description", "").format(**placeholders), f"cozify_decided_{token}", actions)
 
 
 async def _phone_same(hass: HomeAssistant, service: str, entry_id: str, device: str, appliance: str,
-                      placeholders: dict[str, str]) -> None:
+                      placeholders: dict[str, str], first: str = "") -> None:
     if not _allowed(hass):
         return
     texts = await _texts(hass, SAME_ISSUE)
     token = _token(hass, {"kind": "same", "entry_id": entry_id, "device": device, "appliance": appliance})
     actions = [{"action": f"{PREFIX}_{token}_{answer}", "title": texts.get(f"fix_flow.step.init.menu_options.{answer}", answer)}
-               for answer in ANSWERS]
+               for answer in ordered(first)]
     await _send(hass, service, texts.get("title", "").format(**placeholders),
                 texts.get("description", "").format(**placeholders), f"cozify_same_{token}", actions)
 
@@ -146,6 +196,10 @@ async def async_answer(hass: HomeAssistant, question: dict[str, Any], key: str) 
         return False
     if question["kind"] == "same" and key in ANSWERS:
         await rt.async_answer_same(question["device"], question["appliance"], key)
+        return True
+    if question["kind"] == "undo" and key == "undo":
+        await rt.async_undo_different(question["device"], question["appliance"])
+        ir.async_delete_issue(hass, DOMAIN, f"decided_{question['entry_id']}_{slugify(question['device'])}")
         return True
     if question["kind"] == "name" and key.isdigit() and int(key) < len(question["names"]):
         await rt.async_name_event(question["cycle_id"], question["names"][int(key)])

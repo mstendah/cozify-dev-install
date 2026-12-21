@@ -21,6 +21,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EditButton(entry, rt, "nilm_rename", "mdi:rename", "rename"),
         EditButton(entry, rt, "nilm_confirm", "mdi:check-decagram", "confirm"),
         EditButton(entry, rt, "nilm_forget", "mdi:delete-outline", "forget"),
+        AskAiButton(entry, rt, "nilm_ask_ai", "mdi:creation"),
+        ExplainAiButton(entry, rt, "nilm_explain_ai", "mdi:help-circle-outline"),
+        AskButton(entry, rt, "nilm_ask_go", "mdi:send", "go"),
+        AskButton(entry, rt, "nilm_ask_confirm", "mdi:check", "confirm"),
         *(ChoiceButton(entry, rt, f"nilm_choice_{i + 1}", "mdi:tag", i) for i in range(3)),
     ])
 
@@ -69,3 +73,43 @@ class EditButton(NamingEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self._rt.async_edit_apply(self._action)
+
+
+class AskAiButton(NamingEntity, ButtonEntity):
+    """Ask the user's own AI Task what the picked event was (opt-in; unavailable while it is off)."""
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._rt.ai_ask_on
+
+    async def async_press(self) -> None:
+        await self._rt.async_ask_ai()
+
+
+class ExplainAiButton(NamingEntity, ButtonEntity):
+    """Ask the user's own AI Task to explain, in plain words, why learning offers these names (read only)."""
+
+    @property
+    def available(self) -> bool:
+        return super().available and self._rt.ai_ask_on
+
+    async def async_press(self) -> None:
+        await self._rt.async_explain_ai()
+
+
+class AskButton(NamingEntity, ButtonEntity):
+    """Send the sentence from the one box (go), or accept the proposal (confirm). Unavailable while the AI help is off."""
+
+    def __init__(self, entry, runtime, key, icon, action: str) -> None:
+        super().__init__(entry, runtime, key, icon)
+        self._action = action
+
+    @property
+    def available(self) -> bool:
+        if not (super().available and self._rt.ai_ask_on):
+            return False
+        # a confirm button exists only while there is something to confirm
+        return self._rt.ask_view()["state"] == "proposal" if self._action == "confirm" else True
+
+    async def async_press(self) -> None:
+        await (self._rt.async_ask_send if self._action == "go" else self._rt.async_ask_confirm)()

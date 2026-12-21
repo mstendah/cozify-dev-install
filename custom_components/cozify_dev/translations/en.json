@@ -396,14 +396,18 @@
           "appliance_exclude_entities": "Devices to leave out",
           "ai_task_entity": "Your own AI service (optional)",
           "appliance_shared_library": "Use the shared appliance library (optional)",
-          "ask_phone": "Ask me on my phone (optional)"
+          "ask_phone": "Ask me on my phone (optional)",
+          "ai_decide": "Let the AI decide clear cases (Beta, optional)",
+          "ai_ask_events": "Let your AI service suggest names for unknown events (Beta, optional)"
         },
         "data_description": {
           "appliance_auto_hints": "Power sensors are subtracted from the meter readings once it is clear which phases they use, and name cycles directly. Switches, heat pumps and temperature trends become hints, and name cycles automatically once they have matched the same kind of cycle often enough. Everything stays local.",
           "appliance_exclude_entities": "For example a second whole-house meter, which would hide everything.",
           "ai_task_entity": "Pick an AI Task from Home Assistant to help understand the appliances you describe. Only the words you write about an appliance (name, brand, model, text) are sent to that service, once, when you save the description; nothing else is sent. With a cloud service they leave your home. Leave empty to keep everything local.",
           "appliance_shared_library": "When switched on, and once Cozify has published a shared library, a file of appliance signatures from other homes is read from the Cozify repository on GitHub about once a day. Nothing about your home is sent, only the file is requested. Its entries are used after the built-in library and never replace it. Off keeps everything local.",
-          "ask_phone": "Pick the notification service of your phone. Questions about appliances arrive there with answer buttons: whether a plug is the same as an appliance, and what an unknown event was. Only appliance names you chose and times are sent. Leave empty for no notifications."
+          "ask_phone": "Pick the notification service of your phone. Questions about appliances arrive there with answer buttons: whether a plug is the same as an appliance, and what an unknown event was. Only appliance names you chose and times are sent. Leave empty for no notifications.",
+          "ai_decide": "Needs an AI Task above. When the numbers clearly say that a measured device and an appliance are different things, the AI decides it for you and you can undo it in Repairs. It never joins two appliances by itself.",
+          "ai_ask_events": "Adds AI help to the question about an unknown event: an Ask button, an explanation button, one box where you write in your own words: correct something, name the event, tell what ran and when, or ask a question. Only what is needed for that one request is sent to the AI service picked above: the facts of that event (power, duration, number of phases, time of day, how often it has happened, the names of the appliances you have already named) or the sentence you type. No rooms, addresses or personal names are sent unless you type them. With a cloud service this leaves your home. The AI never changes anything by itself: you confirm every name. Off keeps everything local."
         }
       },
       "report": {
@@ -815,6 +819,9 @@
       },
       "nilm_edit_type_custom": {
         "name": "Appliance other type"
+      },
+      "nilm_ask": {
+        "name": "Ask or tell (Beta)"
       }
     },
     "button": {
@@ -847,6 +854,18 @@
       },
       "nilm_forget": {
         "name": "Remove appliance"
+      },
+      "nilm_ask_ai": {
+        "name": "Ask your AI service (Beta)"
+      },
+      "nilm_explain_ai": {
+        "name": "Why this suggestion?"
+      },
+      "nilm_ask_go": {
+        "name": "Send"
+      },
+      "nilm_ask_confirm": {
+        "name": "Do it"
       }
     },
     "number": {
@@ -1103,7 +1122,7 @@
     },
     "same_appliance": {
       "title": "Is {device} the same as {appliance}?",
-      "description": "The measured device {device} switched together with {appliance} ({when}). {appliance} was last seen {last}. If {device} is a plug in front of that appliance, answer Same appliance: the two become one, measured exactly. If they are different things, answer Different and you will not be asked again.",
+      "description": "The measured device {device} switched together with {appliance} ({when}). {appliance} was last seen {last}. If {device} is a plug in front of that appliance, answer Same appliance: the two become one, measured exactly. If they are different things, answer Different and you will not be asked again.{note}",
       "fix_flow": {
         "step": {
           "init": {
@@ -1156,6 +1175,22 @@
             "description": "An event of {power} kW lasted {seconds} s. Pick the best guess, or Other to name it yourself.",
             "menu_options": {
               "other": "Other"
+            }
+          }
+        }
+      }
+    },
+    "decided_different": {
+      "title": "Decided: {device} is not {appliance}",
+      "description": "I decided that {device} and {appliance} are different things, so you will not be asked again.{note} Keep this, or undo it and the question can come back.",
+      "fix_flow": {
+        "step": {
+          "init": {
+            "title": "Decided: {device} is not {appliance}",
+            "description": "I decided that {device} and {appliance} are different things, so you will not be asked again.{note} Keep this, or undo it and the question can come back.",
+            "menu_options": {
+              "keep": "Keep",
+              "undo": "Undo"
             }
           }
         }
