@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
 
+from ..const import HOME_ID
 from ..takeover import async_take_over
 from .alarm_entities import AlarmRuntime
 from .coordinator import HanConfigEntry, async_setup_han
@@ -36,6 +37,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: HanConfigEntry) -> bool:
     await async_adopt_all(hass, entry)
     # Read the HAN first: if it does not answer, Home Assistant retries the setup later
     entry.runtime_data = await async_setup_han(hass, entry)
+    # the home the teaching is shared under: the HAN's uuid as it is now, kept if the entry is moved to another HAN
+    if not entry.data.get(HOME_ID) and entry.unique_id:
+        hass.config_entries.async_update_entry(entry, data={**entry.data, HOME_ID: entry.unique_id})
     # The alarms read every update of the meter; their entities are on the binary sensor and number platforms
     entry.runtime_data.alarms = AlarmRuntime(hass, entry, entry.runtime_data.coordinator)
     await entry.runtime_data.alarms.async_start()

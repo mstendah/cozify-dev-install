@@ -40,10 +40,15 @@
       },
       "han_reconfigure": {
         "title": "Cozify HAN",
-        "description": "A new IP address for this Cozify HAN. The HAN that answers there must be the same one.",
+        "description": "A new IP address for this Cozify HAN. If a different HAN answers there, you are asked before the entry is moved to it.",
         "data": {
           "host": "IP address"
         }
+      },
+      "han_reconfigure_move": {
+        "title": "Use this HAN instead",
+        "description": "A different Cozify HAN answers at {host}, and no other entry uses it. Continue to move this entry to it: everything this entry has learned, its entities and its dashboards stay. Close this window to keep the current HAN.",
+        "submit": "Use the new address and keep what was learned"
       },
       "hub": {
         "title": "Connect a Cozify HUB",
@@ -209,7 +214,7 @@
       "cloud_incomplete": "The Cozify cloud did not list all of the account's HUBs. Try again in a moment.",
       "no_choice": "Choose a HUB or enter an IP address.",
       "no_identity": "The device answered, but did not tell which Cozify HAN it is.",
-      "another_han": "A different Cozify HAN answers at this address.",
+      "another_han": "A different Cozify HAN answers at this address, and another entry already uses it.",
       "old_still_loaded": "{title} is still in use. Disable it first (Settings → Devices & services → the integration → ⋮ → Disable), then try again.",
       "nothing_to_move": "There is no Cozify HAN or Cozify HUB entry to move.",
       "han_cannot_connect": "Could not connect to the Cozify HAN. Check the address and that it is on the same network."

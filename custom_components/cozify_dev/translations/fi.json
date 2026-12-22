@@ -40,10 +40,15 @@
       },
       "han_reconfigure": {
         "title": "Cozify HAN",
-        "description": "Tämän Cozify HANin uusi IP-osoite. Osoitteessa vastaavan HANin pitää olla sama.",
+        "description": "Tämän Cozify HANin uusi IP-osoite. Jos osoitteessa vastaa toinen HAN, sinulta kysytään ennen kuin kohde siirretään siihen.",
         "data": {
           "host": "IP-osoite"
         }
+      },
+      "han_reconfigure_move": {
+        "title": "Käytä tätä HANia",
+        "description": "Osoitteessa {host} vastaa toinen Cozify HAN, jota mikään muu kohde ei käytä. Jatka siirtääksesi tämän kohteen siihen: kaikki mitä tämä kohde on oppinut, sen entiteetit ja kojelaudat säilyvät. Sulje ikkuna pitääksesi nykyisen HANin.",
+        "submit": "Käytä uutta osoitetta ja säilytä opittu"
       },
       "hub": {
         "title": "Yhdistä Cozify HUB",
@@ -209,7 +214,7 @@
       "cloud_incomplete": "Cozify-pilvi ei listannut kaikkia tilin HUBeja. Yritä hetken päästä uudelleen.",
       "no_choice": "Valitse HUB tai anna IP-osoite.",
       "no_identity": "Laite vastasi, mutta ei kertonut, mikä Cozify HAN se on.",
-      "another_han": "Tässä osoitteessa vastaa toinen Cozify HAN.",
+      "another_han": "Tässä osoitteessa vastaa toinen Cozify HAN, jota toinen kohde jo käyttää.",
       "old_still_loaded": "{title} on yhä käytössä. Poista se ensin käytöstä (Asetukset → Laitteet ja palvelut → integraatio → ⋮ → Poista käytöstä) ja yritä uudelleen.",
       "nothing_to_move": "Siirrettävää Cozify HAN- tai Cozify HUB -merkintää ei ole.",
       "han_cannot_connect": "Cozify HANiin ei saatu yhteyttä. Tarkista osoite ja että HAN on samassa verkossa."

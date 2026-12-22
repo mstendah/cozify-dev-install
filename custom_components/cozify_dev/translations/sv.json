@@ -40,10 +40,15 @@
       },
       "han_reconfigure": {
         "title": "Cozify HAN",
-        "description": "En ny IP-adress för den här Cozify HAN. Den HAN som svarar där måste vara densamma.",
+        "description": "En ny IP-adress för den här Cozify HAN. Om en annan HAN svarar där får du en fråga innan posten flyttas dit.",
         "data": {
           "host": "IP-adress"
         }
+      },
+      "han_reconfigure_move": {
+        "title": "Använd den här HAN i stället",
+        "description": "En annan Cozify HAN svarar på {host}, och ingen annan post använder den. Fortsätt för att flytta den här posten dit: allt posten har lärt sig, dess entiteter och instrumentpaneler finns kvar. Stäng fönstret för att behålla den nuvarande HAN.",
+        "submit": "Använd den nya adressen och behåll det som lärts"
       },
       "hub": {
         "title": "Anslut en Cozify HUB",
@@ -209,7 +214,7 @@
       "cloud_incomplete": "Cozify-molnet listade inte alla kontots HUB:ar. Försök igen om en stund.",
       "no_choice": "Välj en HUB eller ange en IP-adress.",
       "no_identity": "Enheten svarade men berättade inte vilken Cozify HAN den är.",
-      "another_han": "En annan Cozify HAN svarar på den här adressen.",
+      "another_han": "En annan Cozify HAN svarar på den här adressen, och en annan post använder redan den.",
       "old_still_loaded": "{title} används fortfarande. Inaktivera den först (Inställningar → Enheter och tjänster → integrationen → ⋮ → Inaktivera) och försök igen.",
       "nothing_to_move": "Det finns ingen Cozify HAN- eller Cozify HUB-post att flytta.",
       "han_cannot_connect": "Kunde inte ansluta till Cozify HAN. Kontrollera adressen och att den finns i samma nätverk."

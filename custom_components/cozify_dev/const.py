@@ -25,6 +25,7 @@ NAME = "Cozify (dev)"
 
 # What a config entry is: entry.data[KIND]
 KIND = "kind"
+HOME_ID = "home_id"        # a Cozify HAN entry: the id of the home its teaching is shared under (kept when the HAN is swapped)
 KIND_HAN = "han"            # one Cozify HAN, read over the local network
 KIND_HUB = "hub"            # one Cozify HUB and the devices behind it
 KIND_ENERGY = "energy"      # appliance learning of another integration's meter

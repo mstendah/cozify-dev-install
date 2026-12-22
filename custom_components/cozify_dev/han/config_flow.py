@@ -15,12 +15,14 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .pricing import DEFAULTS as PRICE_DEFAULTS, parse_day_month
 from .const import DEFAULT_INTERVAL, DEFAULT_PREFER_SSE, ENTITY_NAMES, KIND, KIND_HAN, NAMES_ENGLISH, NAMES_LANGUAGE
 from .. import takeover
+from ..const import HOME_ID
 from .identity import async_find_legacy_entry, unique_id_from_info
 
 _LOGGER = logging.getLogger(__name__)
@@ -203,11 +205,51 @@ class HanFlow:
                 if not unique_id_from_info(info):
                     errors["base"] = "no_identity"
                 elif is_another_han(self.hass, entry, info):
-                    errors["base"] = "another_han"
+                    if self._han_in_use(entry, host, info):
+                        errors["base"] = "another_han"          # that HAN already has an entry of its own
+                    else:
+                        self._han_swap = (host, info)
+                        return await self.async_step_han_reconfigure_move()
                 else:
                     return self.async_update_reload_and_abort(entry, data_updates={CONF_HOST: host})
         return self.async_show_form(step_id="han_reconfigure", errors=errors, data_schema=vol.Schema({
             vol.Required(CONF_HOST, default=entry.data.get(CONF_HOST, "")): str}))
+
+    @callback
+    def _han_in_use(self, entry: config_entries.ConfigEntry, host: str, info: dict[str, Any]) -> bool:
+        """Whether another entry that is not ignored already reads the HAN that answers (by its uuid, or by the
+        serial or MAC an older entry was made with)."""
+        uid = unique_id_from_info(info)
+        if any(other.entry_id != entry.entry_id and other.source != config_entries.SOURCE_IGNORE
+               and other.unique_id == uid for other in self.hass.config_entries.async_entries(entry.domain)):
+            return True
+        legacy = async_find_legacy_entry(self.hass, info, host)
+        return legacy is not None and legacy.entry_id != entry.entry_id
+
+    async def async_step_han_reconfigure_move(self, user_input=None):
+        """A different HAN answers at the new address and nothing else uses it. Moving the entry there keeps what it
+        has learned, its entities and its dashboards: they belong to the entry, not to the HAN. Asked first, so a
+        wrong address never swaps the HAN by accident."""
+        entry = self._get_reconfigure_entry()
+        host, info = self._han_swap
+        if user_input is not None:
+            new_uid = unique_id_from_info(info)
+            # a discovery the user once ignored holds the HAN's uuid: choosing the HAN here makes that moot
+            for other in self.hass.config_entries.async_entries(entry.domain):
+                if other.entry_id != entry.entry_id and other.source == config_entries.SOURCE_IGNORE \
+                        and other.unique_id == new_uid:
+                    await self.hass.config_entries.async_remove(other.entry_id)
+            # the old HAN's MAC no longer belongs to the device; the uuid and the new MAC follow at the reload
+            registry = dr.async_get(self.hass)
+            for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+                kept = {c for c in device.connections if c[0] != dr.CONNECTION_NETWORK_MAC}
+                if kept != set(device.connections):
+                    registry.async_update_device(device.id, new_connections=kept)
+            return self.async_update_reload_and_abort(
+                entry, unique_id=new_uid,
+                data_updates={CONF_HOST: host, HOME_ID: entry.data.get(HOME_ID) or entry.unique_id})
+        return self.async_show_form(step_id="han_reconfigure_move", data_schema=vol.Schema({}),
+                                    description_placeholders={"host": host})
 
 
 class HanOptionsFlow(LearningOptions, config_entries.OptionsFlow):

@@ -17,7 +17,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from ..const import KIND, KIND_HAN, KIND_HUB
+from ..const import HOME_ID, KIND, KIND_HAN, KIND_HUB
 from .nilm.store import SAME_MODE_TOL, Store, signature_id
 
 _LOGGER = logging.getLogger(__name__)
@@ -32,7 +32,7 @@ def home_key(learning) -> str | None:
         return None
     kind = host.data.get(KIND)
     if kind == KIND_HAN:
-        return str(uid)
+        return str(host.data.get(HOME_ID) or uid)     # the home outlives a swapped HAN
     if kind == KIND_HUB and getattr(learning, "device_id", None):
         return f"{uid}_{learning.device_id}"
     return None
