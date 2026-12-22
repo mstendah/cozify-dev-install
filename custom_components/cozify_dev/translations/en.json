@@ -1112,6 +1112,18 @@
     }
   },
   "issues": {
+    "dashboard_han": {
+      "title": "Add the ready-made Cozify HAN dashboard",
+      "description": "The Cozify HAN comes with ready-made dashboards: power, price and cost (Cozify HAN) and the appliances it recognises (Cozify Energy). Add them under Settings → Dashboards → Add dashboard → Community dashboards. This message goes away once the dashboard exists, or you can ignore it."
+    },
+    "dashboard_hub": {
+      "title": "Add the ready-made Cozify HUB dashboard",
+      "description": "The Cozify HUB comes with a ready-made dashboard: rooms, scenes, sensors and rules. Add it under Settings → Dashboards → Add dashboard → Community dashboards → Cozify HUB. This message goes away once the dashboard exists, or you can ignore it."
+    },
+    "dashboard_energy": {
+      "title": "Add the ready-made Cozify Energy dashboard",
+      "description": "Cozify Energy comes with a ready-made dashboard: the appliances it recognises, what it asks about, and its settings. Add it under Settings → Dashboards → Add dashboard → Community dashboards → Cozify Energy. This message goes away once the dashboard exists, or you can ignore it."
+    },
     "unassigned_areas": {
       "title": "Rooms not assigned to a meter",
       "description": "These rooms have devices but belong to no Cozify Energy meter: {rooms}. Open Configure → Rooms for the right meter and tick them, so their consumption is learned by the right meter."

@@ -1347,8 +1347,10 @@ class CozifyAiCard extends HTMLElement {
   _l() { return lang(this._hass); }
   _services() {
     const st = (this._hass && this._hass.states) || {};
-    return Object.keys(st).filter((id) => id.startsWith("ai_task.")).sort()
+    const all = Object.keys(st).filter((id) => id.startsWith("ai_task.")).sort()
       .map((id) => ({ id, name: (st[id].attributes && st[id].attributes.friendly_name) || id }));
+    // two services with the same name could not be told apart: those get their entity id after the name
+    return all.map((x) => (all.filter((y) => y.name === x.name).length > 1 ? { ...x, name: `${x.name} (${x.id.slice("ai_task.".length)})` } : x));
   }
   _render() {
     if (!this._config) return;

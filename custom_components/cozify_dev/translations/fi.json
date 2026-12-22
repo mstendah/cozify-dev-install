@@ -1112,6 +1112,18 @@
     }
   },
   "issues": {
+    "dashboard_han": {
+      "title": "Lisää valmis Cozify HAN -kojelauta",
+      "description": "Cozify HANin mukana tulee valmiita kojelautoja: teho, hinta ja kustannus (Cozify HAN) sekä tunnistetut laitteet (Cozify Energy). Lisää ne kohdassa Asetukset → Kojelaudat → Lisää kojelauta → Yhteisön kojelaudat. Tämä ilmoitus poistuu, kun kojelauta on olemassa, tai voit sivuuttaa sen."
+    },
+    "dashboard_hub": {
+      "title": "Lisää valmis Cozify HUB -kojelauta",
+      "description": "Cozify HUBin mukana tulee valmis kojelauta: huoneet, tilanteet, anturit ja säännöt. Lisää se kohdassa Asetukset → Kojelaudat → Lisää kojelauta → Yhteisön kojelaudat → Cozify HUB. Tämä ilmoitus poistuu, kun kojelauta on olemassa, tai voit sivuuttaa sen."
+    },
+    "dashboard_energy": {
+      "title": "Lisää valmis Cozify Energy -kojelauta",
+      "description": "Cozify Energyn mukana tulee valmis kojelauta: tunnistetut laitteet, kysymykset ja asetukset. Lisää se kohdassa Asetukset → Kojelaudat → Lisää kojelauta → Yhteisön kojelaudat → Cozify Energy. Tämä ilmoitus poistuu, kun kojelauta on olemassa, tai voit sivuuttaa sen."
+    },
     "unassigned_areas": {
       "title": "Huoneita ei ole liitetty mihinkään mittariin",
       "description": "Näissä huoneissa on laitteita, mutta ne eivät kuulu millekään Cozify Energy -mittarille: {rooms}. Avaa oikean mittarin Määritä → Huoneet ja valitse ne, niin oikea mittari oppii niiden kulutuksen."

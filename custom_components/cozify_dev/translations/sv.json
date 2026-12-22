@@ -1112,6 +1112,18 @@
     }
   },
   "issues": {
+    "dashboard_han": {
+      "title": "Lägg till den färdiga Cozify HAN-instrumentpanelen",
+      "description": "Cozify HAN levereras med färdiga instrumentpaneler: effekt, pris och kostnad (Cozify HAN) och de apparater den känner igen (Cozify Energy). Lägg till dem under Inställningar → Instrumentpaneler → Lägg till instrumentpanel → Community-instrumentpaneler. Det här meddelandet försvinner när instrumentpanelen finns, eller så kan du ignorera det."
+    },
+    "dashboard_hub": {
+      "title": "Lägg till den färdiga Cozify HUB-instrumentpanelen",
+      "description": "Cozify HUB levereras med en färdig instrumentpanel: rum, scener, sensorer och regler. Lägg till den under Inställningar → Instrumentpaneler → Lägg till instrumentpanel → Community-instrumentpaneler → Cozify HUB. Det här meddelandet försvinner när instrumentpanelen finns, eller så kan du ignorera det."
+    },
+    "dashboard_energy": {
+      "title": "Lägg till den färdiga Cozify Energy-instrumentpanelen",
+      "description": "Cozify Energy levereras med en färdig instrumentpanel: apparaterna den känner igen, vad den frågar om och dess inställningar. Lägg till den under Inställningar → Instrumentpaneler → Lägg till instrumentpanel → Community-instrumentpaneler → Cozify Energy. Det här meddelandet försvinner när instrumentpanelen finns, eller så kan du ignorera det."
+    },
     "unassigned_areas": {
       "title": "Rum som inte hör till någon mätare",
       "description": "De här rummen har enheter men hör inte till någon Cozify Energy-mätare: {rooms}. Öppna Konfigurera → Rum för rätt mätare och kryssa i dem, så lärs förbrukningen av rätt mätare."

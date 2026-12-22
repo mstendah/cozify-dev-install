@@ -37,6 +37,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: EnergyConfigEntry) -> bo
     entry.async_on_unload(entry.add_update_listener(update_listener))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     await async_start_all(hass, entry, [learning], meter)
+    from ..dashboard_hint import async_check
+    await async_check(hass, "energy")
     return True
 
 

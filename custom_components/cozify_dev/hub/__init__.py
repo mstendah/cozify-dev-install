@@ -141,6 +141,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: CozifyHubConfigEntry) ->
     coordinator.options = dict(entry.options)
     entry.async_on_unload(entry.add_update_listener(_options_changed))
     await async_start_all(hass, entry, hub_learnings(entry))
+    from ..dashboard_hint import async_check
+    await async_check(hass, "hub")
     return True
 
 

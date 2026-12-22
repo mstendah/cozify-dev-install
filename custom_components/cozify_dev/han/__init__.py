@@ -57,6 +57,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HanConfigEntry) -> bool:
     # appliance learning, after the HAN's own entities exist (it finds the meter by them)
     from ..energy.learning import async_start_all, han_learning
     await async_start_all(hass, entry, [han_learning(entry)])
+    from ..dashboard_hint import async_check
+    await async_check(hass, "han")
     return True
 
 
