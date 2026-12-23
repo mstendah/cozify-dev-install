@@ -71,7 +71,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.",
     set_show: "Show in dashboard", set_show_d: "Gives this meter its own tab in the Cozify Energy dashboard.", set_hidden: "Meters not in use", set_unnamed: "Unnamed meter",
     set_rooms: "Rooms", set_rooms_d: "Which devices are in which room", choose_rooms: "Choose rooms",
-    ask_title: "AI Assistant (Beta)", ask_off: "AI Assistant (Beta): off", ask_off_d: "Switch on: Settings > AI Assistant", ask_hint: "Ask, tell or correct", ask_send: "Send", ask_failed: "I did not get a usable answer from {0}. Try again, or word it differently.", ask_uses: "Answers come from the AI service of the AI Assistant: {0}", ask_done: "Done.", ch_add: "Add {0} as an appliance?", ch_stop: "Stop using the sensor of {0}?", ch_link: "{0} always charges {1}: name and link them?", ch_remember: "Remember: {1}", ch_undo: "Undo", ch_undone: "Taken back.", ch_skipped: "Not understood:", ask_name: "Name this event {1}?", ask_do: "Do it", fix_reading: "Reading what you wrote…", fix_rename: "Rename {0} to {1}?", fix_merge: "Merge {0} into {1}?", fix_remove: "Remove {0} and what was learned about it?", fix_change_type: "Change the type of {0} to {1}?", fix_failed: "I could not tell which appliance and what to change. Try again.", fix_done: "Done.", tell_confirm: "Name these steps", tell_reading: "Reading what you wrote…", tell_waiting: "Waiting for the time window to end, then I will look at it.", tell_proposal: "I found {0} step(s) to name as {1}. Tap to confirm.", tell_blocked: "That cannot be learned from one window.", tell_none: "I found no steps in that window.", tell_failed: "I could not read that. Try again.", tell_done: "Done. Learning has stored it.", q_explain: "Why this suggestion?", q_ai_explains: "Explanation:", q_ask: "Ask the AI Assistant (Beta)", q_asking: "Asking…", q_ask_failed: "No answer. Try again", q_ai_note: "AI suggestion:", q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
+    ask_title: "AI Assistant (Beta)", ask_off: "AI Assistant (Beta): off", ask_off_d: "Switch on: Settings > AI Assistant", ask_hint: "Ask, tell or correct", ask_about: "About this event", ask_scope: "The AI Assistant sees this one event and your appliances, not the other tiles.", ask_send: "Send", ask_failed: "I did not get a usable answer from {0}. Try again, or word it differently.", ask_uses: "Answers come from the AI service of the AI Assistant: {0}", ask_done: "Done.", ch_add: "Add {0} as an appliance?", ch_stop: "Stop using the sensor of {0}?", ch_link: "{0} always charges {1}: name and link them?", ch_remember: "Remember: {1}", ch_undo: "Undo", ch_undone: "Taken back.", ch_skipped: "Not understood:", ask_name: "Name this event {1}?", ask_do: "Do it", fix_reading: "Reading what you wrote…", fix_rename: "Rename {0} to {1}?", fix_merge: "Merge {0} into {1}?", fix_remove: "Remove {0} and what was learned about it?", fix_change_type: "Change the type of {0} to {1}?", fix_failed: "I could not tell which appliance and what to change. Try again.", fix_done: "Done.", tell_confirm: "Name these steps", tell_reading: "Reading what you wrote…", tell_waiting: "Waiting for the time window to end, then I will look at it.", tell_proposal: "I found {0} step(s) to name as {1}. Tap to confirm.", tell_blocked: "That cannot be learned from one window.", tell_none: "I found no steps in that window.", tell_failed: "I could not read that. Try again.", tell_done: "Done. Learning has stored it.", q_explain: "Why this suggestion?", q_ai_explains: "Explanation:", q_ask: "Ask the AI Assistant (Beta)", q_asking: "Asking…", q_ask_failed: "No answer. Try again", q_ai_note: "AI suggestion:", q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
     settings: "Settings", set_more: "More",
     set_configure: "Change settings", set_configure_d: "House and rooms, household, learning, entity names",
     set_report: "Report a problem", set_report_d: "A finished mail to support",
@@ -132,7 +132,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.",
     set_show: "Visa på dashboarden", set_show_d: "Ger mätaren en egen flik i dashboarden Cozify Energy.", set_hidden: "Mätare som inte används", set_unnamed: "Namnlös mätare",
     set_rooms: "Rum", set_rooms_d: "Vilka enheter som finns i vilket rum", choose_rooms: "Välj rum",
-    ask_title: "AI-assistent (beta)", ask_off: "AI-assistent (beta): av", ask_off_d: "Slå på: Inställningar > AI-assistent", ask_hint: "Fråga, berätta eller rätta", ask_send: "Skicka", ask_failed: "Jag fick inget användbart svar från {0}. Försök igen, eller formulera om.", ask_uses: "Svaren kommer från AI-assistentens AI-tjänst: {0}", ask_done: "Klart.", ch_add: "Lägga till {0} som apparat?", ch_stop: "Sluta använda sensorn för {0}?", ch_link: "{0} laddar alltid {1}: namnge och koppla ihop?", ch_remember: "Kom ihåg: {1}", ch_undo: "Ångra", ch_undone: "Ångrat.", ch_skipped: "Förstod inte:", ask_name: "Namnge den här händelsen {1}?", ask_do: "Gör det", fix_reading: "Läser det du skrev…", fix_rename: "Byta namn på {0} till {1}?", fix_merge: "Slå ihop {0} med {1}?", fix_remove: "Ta bort {0} och det som lärts om den?", fix_change_type: "Ändra typ för {0} till {1}?", fix_failed: "Kunde inte avgöra vilken apparat och vad som ska ändras. Försök igen.", fix_done: "Klart.", tell_confirm: "Namnge dessa steg", tell_reading: "Läser det du skrev…", tell_waiting: "Väntar tills tidsfönstret är slut och tittar sedan.", tell_proposal: "Hittade {0} steg att namnge som {1}. Tryck för att bekräfta.", tell_blocked: "Det går inte att lära sig av ett enda fönster.", tell_none: "Hittade inga steg i det fönstret.", tell_failed: "Kunde inte läsa det. Försök igen.", tell_done: "Klart. Inlärningen har sparat det.", q_explain: "Varför detta förslag?", q_ai_explains: "Förklaring:", q_ask: "Fråga AI-assistenten (beta)", q_asking: "Frågar…", q_ask_failed: "Inget svar. Försök igen", q_ai_note: "AI-förslag:", q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
+    ask_title: "AI-assistent (beta)", ask_off: "AI-assistent (beta): av", ask_off_d: "Slå på: Inställningar > AI-assistent", ask_hint: "Fråga, berätta eller rätta", ask_about: "Om den här händelsen", ask_scope: "AI-assistenten ser just den här händelsen och dina apparater, inte de andra rutorna.", ask_send: "Skicka", ask_failed: "Jag fick inget användbart svar från {0}. Försök igen, eller formulera om.", ask_uses: "Svaren kommer från AI-assistentens AI-tjänst: {0}", ask_done: "Klart.", ch_add: "Lägga till {0} som apparat?", ch_stop: "Sluta använda sensorn för {0}?", ch_link: "{0} laddar alltid {1}: namnge och koppla ihop?", ch_remember: "Kom ihåg: {1}", ch_undo: "Ångra", ch_undone: "Ångrat.", ch_skipped: "Förstod inte:", ask_name: "Namnge den här händelsen {1}?", ask_do: "Gör det", fix_reading: "Läser det du skrev…", fix_rename: "Byta namn på {0} till {1}?", fix_merge: "Slå ihop {0} med {1}?", fix_remove: "Ta bort {0} och det som lärts om den?", fix_change_type: "Ändra typ för {0} till {1}?", fix_failed: "Kunde inte avgöra vilken apparat och vad som ska ändras. Försök igen.", fix_done: "Klart.", tell_confirm: "Namnge dessa steg", tell_reading: "Läser det du skrev…", tell_waiting: "Väntar tills tidsfönstret är slut och tittar sedan.", tell_proposal: "Hittade {0} steg att namnge som {1}. Tryck för att bekräfta.", tell_blocked: "Det går inte att lära sig av ett enda fönster.", tell_none: "Hittade inga steg i det fönstret.", tell_failed: "Kunde inte läsa det. Försök igen.", tell_done: "Klart. Inlärningen har sparat det.", q_explain: "Varför detta förslag?", q_ai_explains: "Förklaring:", q_ask: "Fråga AI-assistenten (beta)", q_asking: "Frågar…", q_ask_failed: "Inget svar. Försök igen", q_ai_note: "AI-förslag:", q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
     settings: "Inställningar", set_more: "Mer",
     set_configure: "Ändra inställningar", set_configure_d: "Hus och rum, hushåll, inlärning, entitetsnamn",
     set_report: "Rapportera ett fel", set_report_d: "Ett färdigt mejl till supporten",
@@ -195,7 +195,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.",
     set_show: "Näytä kojelaudalla", set_show_d: "Antaa mittarille oman välilehden Cozify Energy -kojelaudalla.", set_hidden: "Käyttämättömät mittarit", set_unnamed: "Nimetön mittari",
     set_rooms: "Huoneet", set_rooms_d: "Mitkä laitteet ovat missäkin huoneessa", choose_rooms: "Valitse huoneet",
-    ask_title: "Tekoälyavustaja (beta)", ask_off: "Tekoälyavustaja (beta): pois", ask_off_d: "Ota käyttöön: Asetukset > Tekoälyavustaja", ask_hint: "Kysy, kerro tai korjaa", ask_send: "Lähetä", ask_failed: "En saanut käyttökelpoista vastausta palvelulta {0}. Yritä uudelleen tai muotoile toisin.", ask_uses: "Vastaukset tulevat tekoälyavustajan tekoälypalvelusta: {0}", ask_done: "Valmis.", ch_add: "Lisätäänkö {0} laitteeksi?", ch_stop: "Lopetetaanko laitteen {0} anturin käyttö?", ch_link: "{0} lataa aina laitetta {1}: nimetäänkö ja yhdistetäänkö?", ch_remember: "Muista: {1}", ch_undo: "Kumoa", ch_undone: "Kumottu.", ch_skipped: "En ymmärtänyt:", ask_name: "Nimetäänkö tämä tapahtuma {1}?", ask_do: "Tee se", fix_reading: "Luetaan kirjoittamaasi…", fix_rename: "Nimetäänkö {0} uudelleen: {1}?", fix_merge: "Yhdistetäänkö {0} kohteeseen {1}?", fix_remove: "Poistetaanko {0} ja siitä opittu?", fix_change_type: "Vaihdetaanko laitteen {0} tyypiksi {1}?", fix_failed: "En saanut selvää, mikä laite ja mitä muutetaan. Yritä uudelleen.", fix_done: "Valmis.", tell_confirm: "Nimeä nämä vaiheet", tell_reading: "Luetaan kirjoittamaasi…", tell_waiting: "Odotetaan aikaikkunan päättymistä, sitten katsotaan.", tell_proposal: "Löytyi {0} vaihetta nimettäväksi: {1}. Vahvista napauttamalla.", tell_blocked: "Tätä ei voi oppia yhdestä ikkunasta.", tell_none: "Ikkunasta ei löytynyt vaiheita.", tell_failed: "En saanut selvää. Yritä uudelleen.", tell_done: "Valmis. Oppiminen on tallentanut sen.", q_explain: "Miksi tämä ehdotus?", q_ai_explains: "Selitys:", q_ask: "Kysy tekoälyavustajalta (beta)", q_asking: "Kysytään…", q_ask_failed: "Ei vastausta. Yritä uudelleen", q_ai_note: "Tekoälyn ehdotus:", q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
+    ask_title: "Tekoälyavustaja (beta)", ask_off: "Tekoälyavustaja (beta): pois", ask_off_d: "Ota käyttöön: Asetukset > Tekoälyavustaja", ask_hint: "Kysy, kerro tai korjaa", ask_about: "Tästä tapahtumasta", ask_scope: "Tekoälyavustaja näkee vain tämän tapahtuman ja laitteesi, ei muita ruutuja.", ask_send: "Lähetä", ask_failed: "En saanut käyttökelpoista vastausta palvelulta {0}. Yritä uudelleen tai muotoile toisin.", ask_uses: "Vastaukset tulevat tekoälyavustajan tekoälypalvelusta: {0}", ask_done: "Valmis.", ch_add: "Lisätäänkö {0} laitteeksi?", ch_stop: "Lopetetaanko laitteen {0} anturin käyttö?", ch_link: "{0} lataa aina laitetta {1}: nimetäänkö ja yhdistetäänkö?", ch_remember: "Muista: {1}", ch_undo: "Kumoa", ch_undone: "Kumottu.", ch_skipped: "En ymmärtänyt:", ask_name: "Nimetäänkö tämä tapahtuma {1}?", ask_do: "Tee se", fix_reading: "Luetaan kirjoittamaasi…", fix_rename: "Nimetäänkö {0} uudelleen: {1}?", fix_merge: "Yhdistetäänkö {0} kohteeseen {1}?", fix_remove: "Poistetaanko {0} ja siitä opittu?", fix_change_type: "Vaihdetaanko laitteen {0} tyypiksi {1}?", fix_failed: "En saanut selvää, mikä laite ja mitä muutetaan. Yritä uudelleen.", fix_done: "Valmis.", tell_confirm: "Nimeä nämä vaiheet", tell_reading: "Luetaan kirjoittamaasi…", tell_waiting: "Odotetaan aikaikkunan päättymistä, sitten katsotaan.", tell_proposal: "Löytyi {0} vaihetta nimettäväksi: {1}. Vahvista napauttamalla.", tell_blocked: "Tätä ei voi oppia yhdestä ikkunasta.", tell_none: "Ikkunasta ei löytynyt vaiheita.", tell_failed: "En saanut selvää. Yritä uudelleen.", tell_done: "Valmis. Oppiminen on tallentanut sen.", q_explain: "Miksi tämä ehdotus?", q_ai_explains: "Selitys:", q_ask: "Kysy tekoälyavustajalta (beta)", q_asking: "Kysytään…", q_ask_failed: "Ei vastausta. Yritä uudelleen", q_ai_note: "Tekoälyn ehdotus:", q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
     settings: "Asetukset", set_more: "Lisää",
     set_configure: "Muuta asetuksia", set_configure_d: "Talo ja huoneet, kotitalous, oppiminen, entiteettien nimet",
     set_report: "Ilmoita viasta", set_report_d: "Valmis viesti tukeen",
@@ -622,6 +622,14 @@ function luxAppliancesView(m, e, l, hass, sankey) {
     naming.push(heading(T(l, "q_title"), "mdi:help-circle-outline"));
     naming.push({ type: `custom:${TYPE}-event-card`, grid_options: { columns: "full", rows: "auto" },
       entities: { pick, choices: [1, 2, 3].map((i) => e["nilm_choice_" + i]).filter(Boolean) }, comma,
+      // the AI box is part of this card (one question, one card)
+      ask: e.nilm_ask && e.nilm_ask_go ? { entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick },
+        labels: { about: T(l, "ask_about"), scope: T(l, "ask_scope"), ai: T(l, "ask_title"), day: [T(l, "q_today"), T(l, "q_yesterday")], min: T(l, "q_min"), suggest: T(l, "q_ask"), asking: T(l, "q_asking"), explain: T(l, "q_explain"), hint: T(l, "ask_hint"), send: T(l, "ask_send"), do: T(l, "ask_do"), uses: T(l, "ask_uses"),
+          reading: T(l, "tell_reading"), failed: T(l, "ask_failed"), done: T(l, "ask_done"), waiting: T(l, "tell_waiting"),
+          blocked: T(l, "tell_blocked"), none: T(l, "tell_none"), tell_proposal: T(l, "tell_proposal"), name_proposal: T(l, "ask_name"),
+          rename: T(l, "fix_rename"), merge: T(l, "fix_merge"), remove: T(l, "fix_remove"), change_type: T(l, "fix_change_type"),
+          add: T(l, "ch_add"), stop: T(l, "ch_stop"), link: T(l, "ch_link"), remember: T(l, "ch_remember"),
+          undo: T(l, "ch_undo"), undone: T(l, "ch_undone"), skipped: T(l, "ch_skipped") } } : undefined,
       labels: { day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), started: T(l, "q_started"),
         for: T(l, "q_for"), min: T(l, "q_min"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done") } });
@@ -629,18 +637,6 @@ function luxAppliancesView(m, e, l, hass, sankey) {
     const ask = { condition: "state", entity: pick, state_not: "–" };
     // The one box: a correction, a name, what happened or a question. The AI Task works out which; a change is
     // shown in plain words and done only by one tap
-    if (e.nilm_ask && e.nilm_ask_go) {
-      const on = { condition: "state", entity: e.nilm_ask_go, state_not: "unavailable" };
-      naming.push({ type: "conditional", conditions: [on], card: {
-        type: `custom:${TYPE}-ask-card`, entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick },
-        labels: { suggest: T(l, "q_ask"), asking: T(l, "q_asking"), explain: T(l, "q_explain"), hint: T(l, "ask_hint"), send: T(l, "ask_send"), do: T(l, "ask_do"), uses: T(l, "ask_uses"),
-          reading: T(l, "tell_reading"), failed: T(l, "ask_failed"), done: T(l, "ask_done"), waiting: T(l, "tell_waiting"),
-          blocked: T(l, "tell_blocked"), none: T(l, "tell_none"), tell_proposal: T(l, "tell_proposal"), name_proposal: T(l, "ask_name"),
-          rename: T(l, "fix_rename"), merge: T(l, "fix_merge"), remove: T(l, "fix_remove"), change_type: T(l, "fix_change_type"),
-          add: T(l, "ch_add"), stop: T(l, "ch_stop"), link: T(l, "ch_link"), remember: T(l, "ch_remember"),
-          undo: T(l, "ch_undo"), undone: T(l, "ch_undone"), skipped: T(l, "ch_skipped") },
-        grid_options: { columns: "full", rows: "auto" } } });
-    }
     // AI switched off: one line on where to switch it on, instead of nothing
     if (e.nilm_ask_go) {
       naming.push({ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_ask_go, state: "unavailable" }],
@@ -1086,8 +1082,13 @@ const FRAME_CSS = `
 `;
 // The amber frame: when and how big it was, what the AI noted, and the tap answers
 class CozifyEventCard extends HTMLElement {
-  setConfig(config) { this._c = config; if (!this._root) { this._root = this.attachShadow({ mode: "open" }); } }
-  getCardSize() { return 4; }
+  setConfig(config) {
+    this._c = config;
+    if (!this._root) { this._root = this.attachShadow({ mode: "open" }); }
+    // the AI box belongs to this question: it lives inside this card, under the tap answers
+    if (config.ask && !this._ask) { this._ask = document.createElement(`${TYPE}-ask-card`); this._ask.setConfig({ ...config.ask, embedded: true }); }
+  }
+  getCardSize() { return 6; }
   set hass(hass) { this._hass = hass; this._paint(); }
   _paint() {
     const h = this._hass, c = this._c, L = c.labels;
@@ -1115,12 +1116,17 @@ class CozifyEventCard extends HTMLElement {
         (x.waiting ? `<div class="muted" style="padding-top:8px">${esc(L.waiting.replace("{0}", x.waiting))}</div>` : "") + `</div>`;
       this._ids = choices.map(([, id]) => id);
     }
+    const goId = c.ask && c.ask.entities.go, aiOn = !!(this._ask && goId && h.states[goId] && h.states[goId].state !== "unavailable");
+    if (aiOn) html = html.replace(/<\/div>$/, '<div class="askhost"></div></div>');
     if (this._html !== html) {
       this._html = html;
       this._root.innerHTML = `<style>${FRAME_CSS}</style>` + html;
       this._root.querySelectorAll("button.opt").forEach((b) => b.addEventListener("click", () =>
         h.callService("button", "press", { entity_id: this._ids[Number(b.dataset.i)] })));
+      const host = this._root.querySelector(".askhost");
+      if (host && this._ask) host.append(this._ask);
     }
+    if (aiOn) this._ask.hass = h;
   }
 }
 
@@ -1135,7 +1141,9 @@ class CozifyAskCard extends HTMLElement {
   getCardSize() { return 3; }
   _build() {
     this._root = this.attachShadow({ mode: "open" });
+    const emb = !!this._c.embedded;
     this._root.innerHTML = `<style>${FRAME_CSS}
+      .emb { border-top: 1px solid rgba(186,104,200,0.45); margin-top: 14px; padding-top: 12px; }
       .box { border-radius: 18px; padding: 6px 6px 6px 14px; min-height: 60px; box-sizing: border-box; display: flex; align-items: flex-end; gap: 8px;
         background: rgba(0,0,0,0.25); border: 1px solid rgba(186,104,200,0.35); transition: box-shadow .2s, border-color .2s; }
       .box:focus-within { border-color: rgba(186,104,200,0.9); box-shadow: 0 0 14px rgba(186,104,200,0.35); }
@@ -1146,6 +1154,8 @@ class CozifyAskCard extends HTMLElement {
         background: linear-gradient(135deg, #ba68c8, #7e57c2); box-shadow: 0 0 12px rgba(186,104,200,0.5); display: grid; place-items: center; }
       button.send:disabled { opacity: .35; cursor: default; box-shadow: none; }
       button.send ha-icon { --mdc-icon-size: 22px; }
+      .who { padding: 0 2px 10px; } .who .ai { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #ce93d8; font-size: 14px; }
+      .who .ai ha-icon { --mdc-icon-size: 18px; } .who .ev { font-size: 15px; padding-top: 3px; } .who .sc { padding-top: 3px; line-height: 1.35; }
       .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 2px 0; }
       .chip { border: 1px solid rgba(186,104,200,0.5); background: rgba(186,104,200,0.1); color: var(--primary-text-color); border-radius: 16px;
         padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
@@ -1165,7 +1175,7 @@ class CozifyAskCard extends HTMLElement {
         background: linear-gradient(135deg, rgba(102,187,106,0.3), rgba(102,187,106,0.06)); border: 1px solid rgba(102,187,106,0.6); box-shadow: 0 0 14px rgba(102,187,106,0.25); }
       button.do:active, button.send:active { transform: scale(.97); }
     </style>
-    <div class="frame violet"><div class="box"><textarea rows="2"></textarea><button class="send" type="button"><ha-icon icon="mdi:arrow-up"></ha-icon></button></div>
+    <div class="${emb ? "emb" : "frame violet"}"><div class="who"><div class="ai"><ha-icon icon="mdi:creation"></ha-icon><span class="t"></span></div><div class="ev" ${emb ? "hidden" : ""}></div><div class="muted sc"></div></div><div class="box"><textarea rows="2"></textarea><button class="send" type="button"><ha-icon icon="mdi:arrow-up"></ha-icon></button></div>
     <div class="foot"><span class="chips"></span><span class="uses"></span></div><div class="out"></div></div>`;
     this._ta = this._root.querySelector("textarea");
     this._btn = this._root.querySelector("button.send");
@@ -1202,6 +1212,17 @@ class CozifyAskCard extends HTMLElement {
     if (!h || !this._root) return;
     const pick = h.states[c.entities.pick], x = (pick && pick.attributes.ask) || {};
     const aiName = (pick && pick.attributes.ai_name) || "";
+    // which question this box belongs to: the event of the amber card above, named the same way
+    const pa = (pick && pick.attributes) || {};
+    if (pa.start != null && !this._c.embedded) {
+      const d = new Date(pa.start * 1000), now = new Date(), p2 = (n) => String(n).padStart(2, "0");
+      const mid = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
+      const age = Math.round((mid(now) - mid(d)) / 86400000);
+      const day = age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + ".";
+      this._root.querySelector(".who .ev").textContent = `${L.about}: ${day} ${p2(d.getHours())}:${p2(d.getMinutes())} · ${(pa.power_w / 1000).toFixed(1)} kW · ${Math.max(1, Math.round(((pa.end || pa.start) - pa.start) / 60))} ${L.min}`;
+    }
+    this._root.querySelector(".who .t").textContent = L.ai;
+    this._root.querySelector(".who .sc").textContent = L.scope;
     const typed = (h.states[c.entities.text] || {}).state || "";
     const refill = x.state === "failed" && !this._ta.value && typed && typed !== "unknown";
     if ((refill || this._root.activeElement !== this._ta) && this._ta.value !== typed && !this._sending) { this._ta.value = typed === "unknown" ? "" : typed; this._grow(); }

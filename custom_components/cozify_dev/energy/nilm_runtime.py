@@ -148,6 +148,7 @@ SAUNA_WARM_C = 40.0     # a sauna heater that pulses is in a warm sauna (a senso
 SAUNA_RISE_C = 1.5      # or in one getting warmer (in the last 15 minutes)
 SINGLE = {"sauna", "ev"}   # a recognised guess of these is not shown next to your own appliance of the same kind
 _SERIAL = re.compile(r",?\s*(SN|S/N|serial)\s*[:#]?\s*\w+$", re.I)
+MAX_REPLY = 600         # the longest answer the one box shows, several remarks answered together
 MEMORY_S = 600          # how long the one box remembers the last sentence
 EDIT_OPEN_S = 300       # the details of a picked appliance close after this long
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
@@ -1611,7 +1612,7 @@ class NilmRuntime:
 
         got = await parse(text)
         if got and got["kind"] == "several":        # one change each, proposed together
-            items, skipped = [], []
+            items, skipped, said = [], [], []
             for part in got["parts"]:
                 one = await parse(part)
                 if one and one["kind"] == "changes":
@@ -1619,9 +1620,16 @@ class NilmRuntime:
                 elif one and one["kind"] == "fix":
                     act = one["action"]
                     items.append({"do": act["action"], "a": act["appliance"], "b": act["new_name"] or act["type"]})
+                elif one and one["kind"] == "answer":
+                    said.append(one["answer"])          # a remark that is not a change is answered, not dropped
                 else:
                     skipped.append(part)
-            got = {"kind": "changes", "items": items, "skipped": skipped} if items else None
+            if items:
+                got = {"kind": "changes", "items": items, "skipped": skipped}
+            elif said:
+                got = {"kind": "answer", "answer": " ".join(said)[:MAX_REPLY]}
+            else:
+                got = None
         if got:
             self._last_ask = (_now(), text, got.get("answer") or got.get("note") or got["kind"])
         if got is None:

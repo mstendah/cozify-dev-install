@@ -86,6 +86,12 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "put the condition and what the event facts say about it in the answer; the owner confirms it anyway. "
         "Event facts may include learning_guesses and charger_changed_near_start (true or false; absent when it "
         "is not known). If it is unclear, choose other and say what is unclear in the answer.\n"
+        "A sentence can be a free remark or hold several remarks (for example not knowing what the event was, how "
+        "an appliance behaves, a fact about the chargers). A lasting fact about how an appliance or charger "
+        "behaves (power, phases, current) is intent remember. 'I do not know' about the event means it can be "
+        "skipped: choose other and say so. Use several only when more than one change is asked for. Otherwise, "
+        "or when part of it is something you cannot do, choose other and answer each part in turn: say what "
+        "you noted or will do with it and what you cannot do, never reply with only a general apology.\n"
         f"Current local time: {now.strftime('%Y-%m-%dT%H:%M')}\n"
         f"Existing appliances: {json.dumps(appliances, ensure_ascii=False)}\n"
         "Measured devices have a power sensor of their own, so they are known without learning: "
@@ -109,8 +115,11 @@ def _brief(devices: dict) -> list[dict]:
 
 def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict | None = None) -> dict | None:
     """One checked result {"kind": "fix"|"tell"|"name"|"answer", ...}, or None when it is not usable."""
-    if not isinstance(data, dict) or data.get("intent") not in INTENTS:
+    if not isinstance(data, dict):
         return None
+    if data.get("intent") not in INTENTS:       # it replied, only not in the shape asked for: a reply in words still counts
+        answer = _plain(data.get("answer"), MAX_ANSWER)
+        return {"kind": "answer", "answer": answer} if answer else None
     intent = data["intent"]
     if intent in DEVICE_INTENTS:
         device = (devices or {}).get(data.get("device"))
@@ -134,7 +143,10 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
         return {"kind": "tell", "request": req} if req else None
     if intent == "name_event":
         name = re.sub(r"[<>`]", "", str(data.get("event_name") or "")).strip()[:40]
-        return {"kind": "name", "name": name, "note": _plain(data.get("answer"), MAX_ANSWER)} if name and has_event else None
+        if name and has_event:
+            return {"kind": "name", "name": name, "note": _plain(data.get("answer"), MAX_ANSWER)}
+        answer = _plain(data.get("answer"), MAX_ANSWER)         # no name or no event on screen: the words still answer
+        return {"kind": "answer", "answer": answer} if answer else None
     answer = _plain(data.get("answer"), MAX_ANSWER)
     return {"kind": "answer", "answer": answer} if answer else None
 
@@ -155,6 +167,11 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
                  "instructions": _instructions(sentence, appliances, event, now, devices or {}, remembered or [], last),
                  "structure": _structure(appliances, list(devices or {}))}, blocking=True, return_response=True)
     except Exception as err:        # a missing, slow or wrong service must never break anything
-        _LOGGER.debug("AI Task did not answer: %s", err)
+        _LOGGER.warning("The AI Task did not answer the box (%s): %s", type(err).__name__, err)
         return None
-    return clean((result or {}).get("data"), appliances, event is not None, now, devices)
+    got = clean((result or {}).get("data"), appliances, event is not None, now, devices)
+    if got is None:
+        _LOGGER.warning("The AI Task answered the box, but not with anything that can be used (%s)",
+                        sorted((result or {}).get("data") or {}) if isinstance((result or {}).get("data"), dict)
+                        else type((result or {}).get("data")).__name__)
+    return got
