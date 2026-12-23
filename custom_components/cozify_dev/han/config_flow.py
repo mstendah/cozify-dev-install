@@ -226,6 +226,29 @@ class HanFlow:
         legacy = async_find_legacy_entry(self.hass, info, host)
         return legacy is not None and legacy.entry_id != entry.entry_id
 
+    @callback
+    def _move_han_device(self, entry: config_entries.ConfigEntry, new_uid: str, info: dict[str, Any]) -> None:
+        """Give the entry's HAN device the new HAN's identity here, before the entry reloads, so that the device (its
+        id, area and name, with all its entities) is the one that stays. Left to the reload, a second device of the
+        entry could be taken for it. Another device that already has the new identity is left alone (the reload
+        then does what it can)."""
+        old_uid = entry.unique_id
+        registry = dr.async_get(self.hass)
+        for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+            if (entry.domain, old_uid) not in device.identifiers or old_uid == new_uid:
+                continue
+            mac = info.get("mac")
+            connections = {c for c in device.connections if c[0] != dr.CONNECTION_NETWORK_MAC}
+            if mac:
+                connections.add((dr.CONNECTION_NETWORK_MAC, dr.format_mac(str(mac))))
+            try:
+                registry.async_update_device(
+                    device.id, new_identifiers={*(i for i in device.identifiers if i != (entry.domain, old_uid)),
+                                                (entry.domain, new_uid)},
+                    new_connections=connections)
+            except (dr.DeviceCollisionError, dr.DeviceConnectionCollisionError):
+                _LOGGER.warning("The HAN device of %s could not be moved to the new HAN's identity", entry.title)
+
     async def async_step_han_reconfigure_move(self, user_input=None):
         """A different HAN answers at the new address and nothing else uses it. Moving the entry there keeps what it
         has learned, its entities and its dashboards: they belong to the entry, not to the HAN. Asked first, so a
@@ -239,12 +262,7 @@ class HanFlow:
                 if other.entry_id != entry.entry_id and other.source == config_entries.SOURCE_IGNORE \
                         and other.unique_id == new_uid:
                     await self.hass.config_entries.async_remove(other.entry_id)
-            # the old HAN's MAC no longer belongs to the device; the uuid and the new MAC follow at the reload
-            registry = dr.async_get(self.hass)
-            for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
-                kept = {c for c in device.connections if c[0] != dr.CONNECTION_NETWORK_MAC}
-                if kept != set(device.connections):
-                    registry.async_update_device(device.id, new_connections=kept)
+            self._move_han_device(entry, new_uid, info)
             return self.async_update_reload_and_abort(
                 entry, unique_id=new_uid,
                 data_updates={CONF_HOST: host, HOME_ID: entry.data.get(HOME_ID) or entry.unique_id})

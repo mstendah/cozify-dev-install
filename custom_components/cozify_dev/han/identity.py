@@ -129,11 +129,15 @@ def _known_macs(hass: HomeAssistant, entry: ConfigEntry) -> set[str]:
 
 
 def _han_device(hass: HomeAssistant, entry: ConfigEntry) -> dr.DeviceEntry | None:
-    """The entry's own HAN device, whatever identified it (the uuid, the MAC, or the entry id)."""
-    for device in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id):
-        if any(domain == DOMAIN for domain, _ in device.identifiers):
+    """The entry's own HAN device, whatever identified it (the uuid, the MAC, or the entry id). The device that
+    carries the entry's own uuid comes first: an entry can have another device of ours that must not be taken
+    for the HAN's."""
+    found = [d for d in dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+             if any(domain == DOMAIN for domain, _ in d.identifiers)]
+    for device in found:
+        if entry.unique_id and (DOMAIN, entry.unique_id) in device.identifiers:
             return device
-    return None
+    return found[0] if found else None
 
 
 def _uuid_taken(hass: HomeAssistant, entry: ConfigEntry, uuid: str) -> bool:

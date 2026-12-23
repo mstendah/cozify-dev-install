@@ -1089,14 +1089,14 @@ class NilmRuntime:
         return out
 
     def run_of(self, name: str) -> dict:
-        """An appliance's uses today: from its recognised cycles, or from the power of the device that measures it."""
-        run = self.runs.get(name)
-        if run:
-            return run
+        """An appliance's uses today: from the power of the device that measures it, else from its recognised cycles.
+
+        A measuring device sees every use (as its energy does); the recognised cycles can be fewer, for example when
+        later uses are masked as a car's charging."""
         m = self.metered_appliances().get(name)
         if m is not None and m.runs:
             return {"count": m.runs, "start": m.run_start, "end": m.run_end, "wh": m.run_wh}
-        return {}
+        return self.runs.get(name) or {}
 
     def period_kwh(self, key: str, name: str) -> float:
         """An appliance's energy over the last 7 days or this month (0 when it is not in the table)."""
