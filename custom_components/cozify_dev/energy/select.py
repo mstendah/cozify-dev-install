@@ -49,6 +49,7 @@ class EventSelect(NamingEntity, SelectEntity):
                 "similar": ev.get("similar"), "start": ev.get("start"), "end": ev.get("end"),
                 "power_w": ev.get("power_w"), "phases": ev.get("phases"),
                 "waiting": max(0, len(self._events()) - 1) if ev else 0,
+                "undo": self._rt.undo_kind,         # what the last naming or ignoring was, while it can be taken back
                 "ai_on": self._rt.ai_ask_on, "ai_name": self._rt.ai_name, "ai_state": self._rt.ai_state,
                 "ai_note": (self._rt.ai_answers.get(ev.get("id")) or {}).get("note") or "",
                 "ask": self._rt.ask_view(), "ask_state": self._rt.ask_view()["state"],

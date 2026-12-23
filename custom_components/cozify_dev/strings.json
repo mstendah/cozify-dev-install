@@ -836,6 +836,9 @@
       "nilm_ignore": {
         "name": "Ignore event"
       },
+      "nilm_undo": {
+        "name": "Undo last"
+      },
       "nilm_skip": {
         "name": "Skip event"
       },
@@ -871,6 +874,9 @@
       },
       "nilm_ask_confirm": {
         "name": "Do it"
+      },
+      "nilm_ask_new": {
+        "name": "New chat"
       }
     },
     "number": {

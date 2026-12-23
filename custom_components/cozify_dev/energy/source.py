@@ -107,6 +107,8 @@ class Meter:
     total: str | None = None
     energy: str | None = None
     price: str | None = None
+    fuse: str | None = None                             # the main fuse size (A): only a Cozify HAN reports it
+    cost_today: str | None = None                       # what the electricity cost today: only a Cozify HAN has it
     devices: set[str] = field(default_factory=set)      # the meter's own devices: never followed as loads
     entry_id: str | None = None                         # the Cozify HAN or HUB entry the meter is in
     coordinator: Any = None                             # that entry's coordinator (internal readings)
@@ -176,7 +178,7 @@ def _han(hass: HomeAssistant, entry_id: str) -> Meter | None:
     coordinator = han.runtime_data.coordinator
     meter = Meter(power=power, export=export if all(export) else [], reactive=reactive if all(reactive) else [],
                   total=find(HAN_KEYS[TOTAL_POWER]), energy=find(HAN_KEYS[ENERGY]), price=find(HAN_KEYS[PRICE]),
-                  entry_id=entry_id, coordinator=coordinator,
+                  fuse=find("conf_fuse"), cost_today=find("cost_today"), entry_id=entry_id, coordinator=coordinator,
                   reader=lambda: han_sample(coordinator.data) if coordinator.last_update_success else None)
     meter.devices = {e.device_id for e in er.async_entries_for_config_entry(reg, entry_id) if e.device_id}
     return meter

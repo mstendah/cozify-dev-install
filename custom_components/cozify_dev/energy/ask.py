@@ -26,7 +26,10 @@ _LOGGER = logging.getLogger(__name__)
 TASK_NAME = "Cozify ask"
 TIMEOUT_S = 40
 MAX_SENTENCE = 400
-MAX_ANSWER = 400
+MAX_ANSWER = 900            # an answer may run to a few sentences
+MAX_FACT = 400
+MAX_TURNS = 6               # how many earlier turns of the conversation the AI Task is shown
+MAX_TURN_CHARS = 300        # each earlier sentence and reply is cut to this
 FIX_INTENTS = fix.ACTIONS
 DEVICE_INTENTS = {"add_appliance": "add", "stop_following": "stop", "link_charger": "link"}
 INTENTS = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "question", "other")
@@ -63,7 +66,7 @@ def _structure(appliances: list[str], devices: list[str]) -> dict:
                                     "the home (for example 'a sauna always draws 6.8 kW'), as a short sentence of its "
                                     "own. Leave out when there is none.",
                      "required": False, "selector": {"text": {"multiple": True}}},
-        "answer": {"description": "Always give it: the reply to the owner as 'you', one to three short plain "
+        "answer": {"description": "Always give it: the reply to the owner as 'you', one to six short plain "
                                   "sentences that take each thing the owner said in turn, using only the facts given. "
                                   "Say what you checked, what the facts show, and what you cannot do or verify.",
                    "required": False, "selector": text},
@@ -119,9 +122,15 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "you noted or will do with it and what you cannot do, never reply with only a general apology.\n"
         "A lasting fact the owner states (how much an appliance draws, how a charger behaves) goes into remember "
         "whichever intent you choose; the owner confirms it before it is kept.\n"
+        "Write the answer in everyday words, as to a neighbour: say 'this event', never 'the unnamed event'; leave out "
+        "scores and technical terms (do not quote the learning's scores: say it 'seems likely' or 'is a weak guess'); "
+        "do not start with 'from these facts'. Where it helps, you may add what is generally true of typical appliances "
+        "(for example how long or how much power a sauna heater usually uses) but mark it clearly as general knowledge "
+        "('In general, ...') and never as a fact about this home. Never invent facts about this home, its appliances "
+        "or the times they ran. Use the time exactly as given in started_local; never round it.\n"
         "Always fill in the answer, and address every part of the sentence in it. When the sentence claims something "
         "about the unnamed event (what it was, what it cannot be), check the claim against the event facts: power_kw, "
-        "minutes, phases, hour_of_day, learning_guesses, charger_changed_near_start and measured_devices_near_event "
+        "minutes, phases, started_local (the local date and time of the start), learning_guesses, charger_changed_near_start and measured_devices_near_event "
         "(each measured device's changes in watts around the event; a positive change means it started drawing). Say "
         "what the facts support and what they contradict, with the numbers, and what cannot be checked from them; "
         "never claim a check that the facts do not allow.\n"
@@ -131,14 +140,34 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "Measured devices have a power sensor of their own, so they are known without learning: "
         f"{json.dumps(_brief(devices), ensure_ascii=False)}\n"
         f"Facts the owner asked to remember: {json.dumps(remembered, ensure_ascii=False)}\n"
-        f"The sentence before this one and what came of it (null if none): "
-        f"{json.dumps(list(last) if last else None, ensure_ascii=False)}\n"
+        f"The conversation so far, oldest first, each as [sentence, your reply]; the sentence below may be a "
+        f"follow-up to it (null if none): "
+        f"{json.dumps(history(last) or None, ensure_ascii=False)}\n"
         f"Unnamed event on screen (null if none): {json.dumps(event, ensure_ascii=False)}\n"
         f"Sentence: {sentence[:MAX_SENTENCE]}")
 
 
 def _plain(value: Any, limit: int) -> str:
     return short_text(value, 2, limit) if isinstance(value, str) else ""
+
+
+def _answer(value: Any) -> str:
+    """The reply to the owner: up to six sentences."""
+    return short_text(value, 6, MAX_ANSWER) if isinstance(value, str) else ""
+
+
+def history(turns) -> list[list[str]]:
+    """The conversation so far as [sentence, reply] pairs: the last MAX_TURNS, each cut short, nothing else."""
+    out = []
+    for turn in turns or []:
+        try:
+            q, a = turn[0], turn[1]
+        except (TypeError, IndexError, KeyError):
+            continue
+        q, a = " ".join(str(q or "").split())[:MAX_TURN_CHARS], " ".join(str(a or "").split())[:MAX_TURN_CHARS]
+        if q:
+            out.append([q, a])
+    return out[-MAX_TURNS:]
 
 
 def _brief(devices: dict) -> list[dict]:
@@ -155,7 +184,7 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
     got = _clean_one(data, appliances, has_event, now, devices)
     facts = []
     for f in data.get("remember") if isinstance(data.get("remember"), list) else []:
-        f = _plain(f, MAX_ANSWER) if isinstance(f, str) else ""
+        f = _plain(f, MAX_FACT) if isinstance(f, str) else ""
         if f and f.lower() not in [x.lower() for x in facts]:
             facts.append(f)
     if got is not None and facts and got["kind"] not in ("changes", "several"):
@@ -171,7 +200,7 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
 def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices: dict | None) -> dict | None:
     data = _norm(data, appliances, devices)
     if data.get("intent") not in INTENTS:       # it replied, only not in the shape asked for: a reply in words still counts
-        answer = _plain(data.get("answer"), MAX_ANSWER)
+        answer = _answer(data.get("answer"))
         return {"kind": "answer", "answer": answer} if answer else None
     intent = data["intent"]
     if intent in DEVICE_INTENTS:
@@ -183,7 +212,7 @@ def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices:
         return {"kind": "changes", "items": [{"do": DEVICE_INTENTS[intent], "a": device["name"], "b": car,
                                               "eid": device["entity"]}]}
     if intent == "remember":
-        fact = _plain(data.get("fact"), MAX_ANSWER)
+        fact = _plain(data.get("fact"), MAX_FACT)
         return {"kind": "changes", "items": [{"do": "remember", "a": "", "b": fact}]} if fact else None
     if intent == "several":
         parts = [p.strip()[:MAX_SENTENCE] for p in data.get("parts") or [] if isinstance(p, str) and p.strip()]
@@ -197,10 +226,10 @@ def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices:
     if intent == "name_event":
         name = re.sub(r"[<>`]", "", str(data.get("event_name") or "")).strip()[:40]
         if name and has_event and name.lower() not in {k.lower() for k in (devices or {})}:
-            return {"kind": "name", "name": name, "note": _plain(data.get("answer"), MAX_ANSWER)}
-        answer = _plain(data.get("answer"), MAX_ANSWER)         # no name or no event on screen: the words still answer
+            return {"kind": "name", "name": name, "note": _answer(data.get("answer"))}
+        answer = _answer(data.get("answer"))         # no name or no event on screen: the words still answer
         return {"kind": "answer", "answer": answer} if answer else None
-    answer = _plain(data.get("answer"), MAX_ANSWER)
+    answer = _answer(data.get("answer"))
     return {"kind": "answer", "answer": answer} if answer else None
 
 
@@ -230,7 +259,7 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
         _LOGGER.warning("The AI Task did not accept the box's question with a structure (%s): %s; asking again "
                         "in plain words", type(err).__name__, err)
         try:
-            data = await _call(hass, entity_id, instructions + "\nReply in one to three short plain sentences "
+            data = await _call(hass, entity_id, instructions + "\nReply in up to six short plain sentences "
                                "that address every part of the sentence.", None)
         except Exception as err2:   # noqa: BLE001
             _LOGGER.warning("The AI Task did not answer the box (%s): %s", type(err2).__name__, err2)

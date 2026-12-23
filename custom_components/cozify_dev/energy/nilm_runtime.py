@@ -149,8 +149,11 @@ SAUNA_RISE_C = 1.5      # or in one getting warmer (in the last 15 minutes)
 SINGLE = {"sauna", "ev"}   # a recognised guess of these is not shown next to your own appliance of the same kind
 _SERIAL = re.compile(r",?\s*(SN|S/N|serial)\s*[:#]?\s*\w+$", re.I)
 NEAR_EVENT_S = 180      # how far around an event the measured devices' changes are told to the AI
-MAX_REPLY = 600         # the longest answer the one box shows, several remarks answered together
-MEMORY_S = 600          # how long the one box remembers the last sentence
+MAX_REPLY = 1200        # the longest answer the one box shows, several remarks answered together
+MEMORY_S = 600          # how long the one box keeps a conversation going after the last reply
+UNDO_S = 600.0         # a naming or an ignoring can be taken back for this long
+GUEST_CAR = {"en": "Guest car", "sv": "Gästbil", "fi": "Vieras auto"}      # a charging session of a car that is not ours
+THREAD_TURNS = 6        # how many turns of it the AI Task is shown
 EDIT_OPEN_S = 300       # the details of a picked appliance close after this long
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
 THERMAL_EVERY_S = 600   # how often the temperature series of fridges and freezers are read again
@@ -226,7 +229,11 @@ class NilmRuntime:
         self.meters.pinned = set(self.notes["pinned"])
         self._stopped: dict[str, tuple] = {}        # sensors stopped since the start, to take back
         self._undo: list = []                       # how to take back what the last tap did
-        self._last_ask: tuple[float, str, str] | None = None
+        self._ask_thread: list[tuple[float, str, str]] = []     # the one box's conversation: (time, sentence, reply)
+        self._ask_pending = ""                                  # the sentence being read now
+        self._ask_subject = None                                # the event the conversation is about
+        self._ask_for = None                                    # the event the answer on screen was given for
+        self._undo_event = None                                 # the last naming or ignoring, to take back
         self._meter_sums = store.load_meters()
         self._daily = store.load_daily(dt_util.now().date().isoformat())   # metered energy so far today
         self._counters: dict[str, str] = {}         # power sensor -> the same device's energy counter
@@ -285,6 +292,10 @@ class NilmRuntime:
         self.cost_today: dict[str, float] = {}
         self.energy_today: dict[str, float] = {}
         self._energy_day: str | None = None
+        # What the chargers' sessions were for (charging.py): charger name -> who -> {kwh, cost} today, and the names
+        # of the cars (and the guest car) that have had charging booked, kept over restarts so their tiles stay
+        self.charge_split: dict[str, dict[str, dict]] = {}
+        self._charge_labels: set[str] = set(store.note("charge_labels") or [])
         self.refresh_energy()
         self.on_new_appliance = None   # set by the binary_sensor platform
         self.last_history: dict | None = None
@@ -775,6 +786,7 @@ class NilmRuntime:
 
     def refresh_stats(self) -> None:
         """Executor: a compact summary for the learning status sensor."""
+        self.refresh_charging()
         if _now() - self._reliability_at > 600:
             self._reliability_at = _now()
             self.refresh_reliability()
@@ -889,6 +901,8 @@ class NilmRuntime:
             out.setdefault(name, category)
         for name in self.thermal:
             out.setdefault(name, "cooling")
+        for name in self._charge_labels:            # the cars a charger's energy is booked to (refresh_charging)
+            out.setdefault(name, "ev")
         for name, category in self._auto_names.items():
             if name in hidden or (category == "ev" and "ev" in measured.values()):
                 continue
@@ -900,6 +914,8 @@ class NilmRuntime:
     def source(self, name: str) -> str:
         """named (by the user), measured (a device reports it), derived (seen in its own
         temperature) or recognised (automatic)."""
+        if name in self._charge_labels:
+            return "measured"
         if any(sig.source == "personal" and sig.name == name for sig in self.engine.library.sigs):
             return "named"
         if name in self.thermal:
@@ -969,7 +985,89 @@ class NilmRuntime:
         """Read today? Between midnight and the next reading the figures are still yesterday's."""
         return self.thermal[name].get("day") == dt_util.start_of_local_day().timestamp()
 
+    # --- charging booked to the car it was for ----------------------------------
+    def _charge_scale(self, charger: str) -> float:
+        """Booked sessions are added up from the charger's own readings; the day's figure is its counter. When the
+        sessions add up to more, they are scaled down, so a charger's cars and what is left of it always add up to
+        what the charger measured (never more, never a gap)."""
+        booked = sum(v["kwh"] for v in self.charge_split.get(charger, {}).values())
+        return min(1.0, self._own_kwh(charger) / booked) if booked > 0 else 1.0
+
+    def _booked_to(self, label: str) -> list[tuple[str, dict]]:
+        return [(c, rows[label]) for c, rows in self.charge_split.items() if label in rows]
+
+    def guest_name(self) -> str:
+        return GUEST_CAR.get(str(self.hass.config.language).split("-")[0].lower(), GUEST_CAR["en"])
+
+    def is_charge_row(self, name: str) -> bool:
+        """A car (or the guest car) a charger's energy is booked to, not a device or appliance of its own."""
+        return name in self._charge_labels
+
     def energy_kwh(self, name: str) -> float:
+        """Energy today. A car's is the sessions booked to it; a charger's is what is left after its cars."""
+        if name in self._charge_labels:
+            return round(sum(v["kwh"] * self._charge_scale(c) for c, v in self._booked_to(name)), 3)
+        own = self._own_kwh(name)
+        if name in self.charge_split:
+            scale = self._charge_scale(name)
+            return round(max(0.0, own - sum(round(v["kwh"] * scale, 3) for v in self.charge_split[name].values())), 3)
+        return own
+
+    def cost_of(self, name: str) -> float | None:
+        if name in self._charge_labels:
+            booked = [(c, v) for c, v in self._booked_to(name)]
+            if not booked:
+                return None
+            return None if any(v["cost"] is None for _c, v in booked) else round(
+                sum(v["cost"] * self._charge_scale(c) for c, v in booked), 3)
+        own = self._cost_of_own(name)
+        if name in self.charge_split and own is not None:
+            scale = self._charge_scale(name)
+            return round(max(0.0, own - sum((v["cost"] or 0.0) * scale for v in self.charge_split[name].values())), 3)
+        return own
+
+    def refresh_charging(self) -> None:
+        """Executor: book the chargers' closed sessions to their cars from what the cars have reported so far, keep
+        them, and work out today's split. Sessions before the first booking (earlier versions did not keep any) stay
+        with the charger, as they were."""
+        midnight = dt_util.start_of_local_day().timestamp()
+        booked = self.meters.charging_booked(midnight)
+        if booked:
+            if self.store.note("charging_since") is None:
+                self.store.set_note("charging_since", min(b["start"] for b in booked))
+            self.store.save_charges(booked)
+        rows = self.store.charges_since(midnight)
+        taken = {*self.metered_appliances(), *self.thermal, *self._auto_names,
+                 *(sig.name for sig in self.engine.library.sigs if sig.source == "personal")}
+        split: dict[str, dict[str, dict]] = {}
+        for r in rows:
+            charger = self.meters.meters.get(r["charger"])
+            if charger is None or charger.name not in self.metered_appliances():
+                continue
+            label = None
+            if r["kind"] == "guest":
+                label = self.guest_name()
+            elif r["kind"] == "car":
+                car = self.meters.meters.get(r["car"])
+                label = car.name if car is not None else None
+            if not label or (label in taken and label not in self._charge_labels) or label == charger.name:
+                continue                    # unclear (or a name that is already something else): stays with the charger
+            row = split.setdefault(charger.name, {}).setdefault(label, {"kwh": 0.0, "cost": 0.0})
+            row["kwh"] += r["kwh"] or 0.0
+            row["cost"] = None if r["cost"] is None or row["cost"] is None else row["cost"] + r["cost"]
+        self.charge_split = split
+        labels = self._charge_labels | {label for rows_ in split.values() for label in rows_}
+        if labels != self._charge_labels:
+            self._charge_labels = labels
+            self.store.set_note("charge_labels", sorted(labels))
+            if self.on_new_appliance:
+                self.hass.loop.call_soon_threadsafe(self.on_new_appliance)
+
+    def charging_since(self) -> float | None:
+        """From when charging is booked per car. Earlier energy stays with the charger."""
+        return self.store.note("charging_since")
+
+    def _own_kwh(self, name: str) -> float:
         """Energy today: the device's own counter, else its power added up, else its cycles."""
         if name in self.thermal:
             return round(self.thermal[name]["kwh"], 3) if self._thermal_today(name) else 0.0
@@ -982,7 +1080,7 @@ class NilmRuntime:
             return round(today * m.scale(), 3)            # a heat pump's own counter is an estimate too
         return round(max(kwh, m.wh / 1000.0), 3)
 
-    def cost_of(self, name: str) -> float | None:
+    def _cost_of_own(self, name: str) -> float | None:
         if name in self.thermal:
             return self.thermal[name]["cost"] if self._thermal_today(name) else None
         cost = self.cost_today.get(name)
@@ -1041,7 +1139,7 @@ class NilmRuntime:
         Measured devices are exact. Appliances known from their cycles are estimates (power times
         time), so they are scaled down when they add up to more than the meter has left for them.
         """
-        measured = {*self.metered_appliances(), *self.thermal}
+        measured = {*self.metered_appliances(), *self.thermal, *self._charge_labels}
         rows = [{"name": n, "kwh": self.energy_kwh(n), "cost": self.cost_of(n), "measured": n in measured}
                 for n in self.appliances()]
         total = self.total_today() if self.total_today else None
@@ -1155,6 +1253,8 @@ class NilmRuntime:
     # --- correcting what the dashboard shows --------------------------------
     async def async_rename(self, old: str, new: str) -> None:
         """Rename an appliance, or merge it into another one by giving it that name."""
+        if self.is_charge_row(old):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="measured_name")
         new = (new or "").strip()
         if old not in self.appliances():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
@@ -1200,6 +1300,8 @@ class NilmRuntime:
 
     async def async_forget(self, name: str) -> None:
         """Remove an appliance; its events are asked about again and the name is not guessed any more."""
+        if self.is_charge_row(name):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="measured_name")
         if name not in self.appliances():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
         if name in self.metered_appliances() or name in self.thermal:
@@ -1226,6 +1328,8 @@ class NilmRuntime:
 
     async def async_confirm(self, name: str) -> None:
         """A recognised guess is right: make it one of your own appliances."""
+        if self.is_charge_row(name):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="measured_name")
         if name not in self.appliances():
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
         if self.source(name) != "recognised":
@@ -1460,8 +1564,8 @@ class NilmRuntime:
     def _facts_for(self, ev: dict) -> dict:
         """The facts of one event that may leave Home Assistant (ai.event_facts) plus, when chargers are measured
         and their recent changes reach back to the event, whether a charger changed power near its start."""
-        hour = dt_util.as_local(dt_util.utc_from_timestamp(ev["start"])).hour
-        facts = event_facts(ev, list(self.appliances()), hour, ev.get("guesses"))
+        started = dt_util.as_local(dt_util.utc_from_timestamp(ev["start"])).strftime("%Y-%m-%d %H:%M")
+        facts = event_facts(ev, list(self.appliances()), started, ev.get("guesses"))
         chargers = [m for m in self.meters.meters.values() if m.role == "charger"]
         oldest = [min(t for t, _ in m.changes) for m in chargers if m.changes]
         if chargers and oldest and min(oldest) <= ev["start"]:
@@ -1607,6 +1711,8 @@ class NilmRuntime:
         self.tell = {"state": "idle", "assign": [], "names": [], "advice": ""}
         self.ask_text = ""                      # the box empties when the sentence is sent, like a chat
         self.ask = {"state": "reading", "kind": None, "answer": "", "name": ""}
+        self._ask_pending = text
+        self._ask_for = self.naming.get("cycle_id")
         self._write_naming()
         ev = self.unknown_event(self.naming.get("cycle_id"))
         facts = None
@@ -1614,12 +1720,16 @@ class NilmRuntime:
             facts = self._facts_for(ev)
         self._undo = []
         known = changes.devices(self)
-        last = self._last_ask if self._last_ask and _now() - self._last_ask[0] < MEMORY_S else None
+        subject = self.naming.get("cycle_id")
+        if subject != self._ask_subject:        # another event: a conversation of its own
+            self._ask_thread, self._ask_subject = [], subject
+        self._ask_thread = self._live_thread()
+        last = [[q, a] for _t, q, a in self._ask_thread] or None
 
         async def parse(sentence: str) -> dict | None:
             return await ask_mod.async_parse(
                 self.hass, self.entry.options.get(AI_ENTITY), sentence, sorted(self.appliances()), facts,
-                devices=known, remembered=self.notes["facts"], last=last and last[1:])
+                devices=known, remembered=self.notes["facts"], last=last)
 
         got = await parse(text)
         if got and got["kind"] == "several":        # one change each, proposed together
@@ -1645,8 +1755,10 @@ class NilmRuntime:
         if got and facts and got["kind"] == "answer":       # the answer comes with facts to keep: one tap keeps them
             got = {"kind": "changes", "answer": got["answer"], "skipped": [],
                    "items": [{"do": "remember", "a": "", "b": f} for f in facts]}
+        self._ask_pending = ""
         if got:
-            self._last_ask = (_now(), text, got.get("answer") or got.get("note") or got["kind"])
+            reply = got.get("answer") or got.get("note") or ""
+            self._ask_thread = (self._ask_thread + [(_now(), text, reply)])[-THREAD_TURNS:]
         if got is None:
             self.ask_text = text                # keep the sentence so that it can be sent again
             self.ask = {"state": "failed", "kind": None, "answer": "", "name": ""}
@@ -1670,8 +1782,34 @@ class NilmRuntime:
             await self._tell_begin(got["request"])
         self._write_naming()
 
+    def _live_thread(self) -> list[tuple[float, str, str]]:
+        """The conversation still going: a pause of MEMORY_S ends it."""
+        if self._ask_thread and _now() - self._ask_thread[-1][0] >= MEMORY_S:
+            self._ask_thread = []
+        return self._ask_thread
+
+    async def async_ask_new(self) -> None:
+        """A new question: forget the conversation so far and empty the box."""
+        self._ask_thread = []
+        self._ask_pending = ""
+        self._ask_for = None
+        if self.ask["state"] != "reading":
+            self.ask = {"state": "idle", "kind": None, "answer": "", "name": ""}
+            self.ask_text = ""
+            self._undo = []
+        self._write_naming()
+
     def ask_view(self) -> dict:
-        """What the one box shows: a state and the words to fill in, from whichever part is working on it."""
+        """What the one box shows, with the conversation so far."""
+        view = self._ask_state_view()
+        view["thread"] = [{"q": q, "a": a} for _t, q, a in self._live_thread()]
+        view["subject"] = self._ask_for          # the event this answer was given for: it belongs in that event's chat only
+        if self._ask_pending:
+            view["pending"] = self._ask_pending
+        return view
+
+    def _ask_state_view(self) -> dict:
+        """A state and the words to fill in, from whichever part is working on it."""
         kind = self.ask.get("kind")
         if kind == "fix":
             act = self.fix.get("action") or {}
@@ -1921,6 +2059,7 @@ class NilmRuntime:
         make, model = self.naming.get("make") or "", self.naming.get("model") or ""
         await self.hass.async_add_executor_job(self.store.allow, name)
         await self.hass.async_add_executor_job(self.engine.label, cid, name, category)
+        self._undo_event = {"kind": "name", "cid": cid, "name": name, "at": _now()}
         if make or model or kind != "other":
             await self.async_save_details(name, make, model, kind=kind)
         self.naming = self._blank_naming()
@@ -2019,11 +2158,38 @@ class NilmRuntime:
         if cid is None or self.unknown_event(cid) is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
         await self.hass.async_add_executor_job(self.store.ignore, cid)
+        self._undo_event = {"kind": "ignore", "cid": cid, "at": _now()}
         self.naming = self._blank_naming()
         await self.hass.async_add_executor_job(self.refresh_stats)
         self.async_auto_pick()
         for ent in self.listeners:
             ent.async_write_ha_state()
+
+    @property
+    def undo_kind(self) -> str | None:
+        """"name" or "ignore" while the last naming or ignoring can be taken back (for ten minutes), else None."""
+        last = self._undo_event
+        return last["kind"] if last and _now() - last.get("at", 0.0) < UNDO_S else None
+
+    async def async_undo_last(self) -> str | None:
+        """Take back the last naming or ignoring of an event: it is unknown again and picked again. A naming also
+        takes its example out of the learning (the signatures are learnt again from the events still named), so
+        nothing of it is left. Returns what was taken back, None when there was nothing to take back."""
+        last, self._undo_event = (self._undo_event if self.undo_kind else None), None
+        if not last:
+            return None
+        if not await self.hass.async_add_executor_job(self.store.reopen, last["cid"], "labelled" if last["kind"] == "name" else "ignored"):
+            return None                     # the event was changed in the meantime (named again, or removed)
+        if last["kind"] == "name":
+            await self.hass.async_add_executor_job(self.store.rebuild_personal)
+            self.engine.refresh_personal()
+            await self.async_appliances_changed()
+        await self.hass.async_add_executor_job(self.refresh_stats)
+        self._skipped.discard(last["cid"])
+        self.async_pick(last["cid"])
+        for ent in self.listeners:
+            ent.async_write_ha_state()
+        return last["kind"]
 
     # --- data in ---------------------------------------------------------
     def _integrate(self, now: float, p: list[float]) -> None:

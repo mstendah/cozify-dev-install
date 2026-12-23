@@ -836,6 +836,9 @@
       "nilm_ignore": {
         "name": "Ohita tapahtuma"
       },
+      "nilm_undo": {
+        "name": "Kumoa viimeisin"
+      },
       "nilm_skip": {
         "name": "Ohita tapahtuma toistaiseksi"
       },
@@ -871,6 +874,9 @@
       },
       "nilm_ask_confirm": {
         "name": "Tee se"
+      },
+      "nilm_ask_new": {
+        "name": "Uusi keskustelu"
       }
     },
     "number": {

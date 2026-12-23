@@ -836,6 +836,9 @@
       "nilm_ignore": {
         "name": "Ignorera händelsen"
       },
+      "nilm_undo": {
+        "name": "Ångra senaste"
+      },
       "nilm_skip": {
         "name": "Hoppa över händelse"
       },
@@ -871,6 +874,9 @@
       },
       "nilm_ask_confirm": {
         "name": "Gör det"
+      },
+      "nilm_ask_new": {
+        "name": "Ny chatt"
       }
     },
     "number": {

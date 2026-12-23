@@ -98,14 +98,15 @@ def short_text(text: str, sentences: int = 2, limit: int = 260) -> str:
     return " ".join(parts[:sentences])[:limit].rstrip()
 
 
-def event_facts(ev: dict, named: list[str], hour: int, guesses: list[dict] | None = None) -> dict:
+def event_facts(ev: dict, named: list[str], started: str, guesses: list[dict] | None = None) -> dict:
     """The facts about one unknown event that may leave Home Assistant: nothing else is ever added.
-    `guesses` are what the built-in learning thinks, with its scores: the AI weighs them, it does not replace them."""
+    `guesses` are what the built-in learning thinks, with its scores: the AI weighs them, it does not replace them.
+    `started` is the local date and time of the start, to the minute ("2026-12-20 18:28"): never rounded to the hour."""
     facts = {
         "power_kw": round((ev.get("power_w") or 0) / 1000, 1),
         "minutes": max(1, round(((ev.get("end") or ev.get("start") or 0) - (ev.get("start") or 0)) / 60)),
         "phases": ev.get("phases"),
-        "hour_of_day": hour,
+        "started_local": started,
         "times_lately": ev.get("similar") or 1,
         "already_named": sorted(named)[:30],
     }
@@ -172,8 +173,9 @@ def _explain_instructions(facts: dict) -> str:
     return (
         "A home electricity meter learned to recognise appliances. Explain in one or two plain sentences why the "
         "learning offers the names it does for this event. Use only the facts below: power, duration, phases, "
-        "time of day, how often it happened, and the learning guesses with their scores. Do not invent anything "
-        "else; if the facts are not enough to explain, say exactly: not enough information. No technical jargon.\n"
+        "when it started, how often it happened, and what the learning thinks. Do not invent anything "
+        "else; if the facts are not enough to explain, say exactly: not enough information. Plain everyday words: "
+        "no scores or numbers for how sure the learning is, no technical jargon.\n"
         f"Facts: {json.dumps(facts, ensure_ascii=False)}")
 
 

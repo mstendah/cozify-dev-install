@@ -17,6 +17,8 @@ from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from . import charging
+
 MIN_CHANGE_W = 150.0        # device changes smaller than this are not used
 SHARE_MIN_CHANGE_W = 300.0  # minute-to-minute change needed to learn phase shares
 CAL_MIN_OBS = 12            # observations before an estimating device (a heat pump) is corrected to the meter
@@ -93,7 +95,11 @@ class Meter:
     run_wh: float = 0.0
     session_start: float = 0.0   # a charger or a car: the charging going on ...
     session_peak: float = 0.0
-    sessions: deque = field(default_factory=lambda: deque(maxlen=4))   # ... and the last ones (start, end, W)
+    sessions: deque = field(default_factory=lambda: deque(maxlen=12))   # ... and the last ones (start, end, W)
+    last_ts: float = 0.0         # when the last reading came
+    last_report: float = 0.0     # a car: when it last said anything (a late cloud sensor is told from a silent one)
+    session_wh: float = 0.0      # a charger: the energy of the session going on
+    charges: deque = field(default_factory=lambda: deque(maxlen=60))   # a charger: closed sessions (start, end, W, kWh)
 
     def note_use(self, t0: float, t1: float, wh: float) -> None:
         """Power was drawn from t0 to t1: one more use, or the same use going on."""
@@ -198,6 +204,11 @@ class Meters:
                 m.up_ts = ts
             elif m.up_ts and ts - m.up_ts <= PULSE_S:
                 m.short += 1
+        if m.role == "charger" and m.session_start and m.last_ts and ts > m.last_ts:
+            m.session_wh += m.watts * min(ts - m.last_ts, MAX_GAP_S) / 3600.0       # the energy of this session
+        m.last_ts = ts
+        if m.role == "vehicle":
+            m.last_report = ts
         m.watts = watts
         if m.role in ("charger", "vehicle"):
             self._note_session(m, ts, watts)
@@ -215,11 +226,13 @@ class Meters:
     def _note_session(self, m: Meter, ts: float, watts: float) -> None:
         if watts >= TWIN_MIN_W:
             if not m.session_start:
-                m.session_start, m.session_peak = ts, 0.0
+                m.session_start, m.session_peak, m.session_wh = ts, 0.0, 0.0
             m.session_peak = max(m.session_peak, watts)
         elif m.session_start:
             if ts - m.session_start >= SESSION_MIN_S:
                 m.sessions.append((m.session_start, ts, m.session_peak))
+                if m.role == "charger":
+                    m.charges.append((m.session_start, ts, m.session_peak, m.session_wh / 1000.0))
                 self._match_session(m)
             m.session_start = 0.0
 
@@ -254,6 +267,15 @@ class Meters:
             self._session_hits[pair] = self._session_hits.get(pair, 0) + 1
             if self._session_hits[pair] >= SESSION_HITS:
                 self._join(m.entity_id, o.entity_id)
+
+    def charging_booked(self, since: float = 0.0) -> list[dict]:
+        """Every charging session of the chargers from `since` on, with the car it was for (see charging.py):
+        decided session by session from the cars' own data, so a late report from a car settles it afterwards."""
+        cars = [charging.CarData(m.entity_id, tuple(m.sessions), m.last_report)
+                for m in self.meters.values() if m.role == "vehicle"]
+        charges = [charging.Charge(m.entity_id, s, e, p, kwh) for m in self.meters.values() if m.role == "charger"
+                   for s, e, p, kwh in m.charges if s >= since]
+        return charging.book(sorted(charges, key=lambda c: c.start), cars, self.price_at)
 
     def _join(self, a: str, b: str) -> None:
         """a and b are one load, and so is whatever already was one load with either."""

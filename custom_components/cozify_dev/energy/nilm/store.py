@@ -53,7 +53,12 @@ CREATE TABLE IF NOT EXISTS twins (a TEXT, b TEXT, PRIMARY KEY (a, b));
 CREATE TABLE IF NOT EXISTS meters (
   entity TEXT PRIMARY KEY, sxx REAL, sxy1 REAL, sxy2 REAL, sxy3 REAL, n INTEGER
 );
+CREATE TABLE IF NOT EXISTS charges (
+  charger TEXT, start REAL, end REAL, kwh REAL, cost REAL, kind TEXT, car TEXT, PRIMARY KEY (charger, start)
+);
 """
+# `charges` (the car of each charging session, see charging.py) is a table of its own that earlier versions never
+# read or write, so the schema version stays: a database saved by this version loads in the earlier one unchanged.
 
 SCHEMA_VERSION = 5          # 2: one personal signature per power level of a named appliance
                             # 3: phase shares relearned from one load at a time
@@ -188,6 +193,35 @@ class Store:
     def ignore(self, cid: int) -> None:
         self.db.execute("UPDATE cycles SET status='ignored' WHERE id=?", (cid,))
         self.db.commit()
+
+    @_locked
+    def reopen(self, cid: int, status: str) -> bool:
+        """Take back a naming ('labelled') or an ignoring ('ignored'): the event is unknown again. False when it
+        is not in that state any more (it was changed in the meantime)."""
+        n = self.db.execute("UPDATE cycles SET label=NULL, label_src=NULL, sig_id=NULL, score=NULL, status='new'"
+                            " WHERE id=? AND status=?", (cid, status)).rowcount
+        self.db.commit()
+        return n > 0
+
+    @_locked
+    def save_charges(self, booked: list[dict]) -> None:
+        """Keep the decided charging sessions over a restart. A decision that named a car (or a guest) is never
+        replaced by "unclear": the cars' own data that settled it may be gone by then."""
+        for b in booked:
+            self.db.execute(
+                "INSERT INTO charges(charger,start,end,kwh,cost,kind,car) VALUES (?,?,?,?,?,?,?)"
+                " ON CONFLICT(charger,start) DO UPDATE SET end=excluded.end, kwh=excluded.kwh, cost=excluded.cost,"
+                " kind=CASE WHEN excluded.kind='unclear' AND charges.kind IN ('car','guest') THEN charges.kind"
+                " ELSE excluded.kind END,"
+                " car=CASE WHEN excluded.kind='unclear' AND charges.kind IN ('car','guest') THEN charges.car"
+                " ELSE excluded.car END",
+                (b["charger"], b["start"], b["end"], b["kwh"], b["cost"], b["kind"], b["car"]))
+        self.db.commit()
+
+    @_locked
+    def charges_since(self, since: float) -> list[dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT charger, start, end, kwh, cost, kind, car FROM charges WHERE start>=? ORDER BY start", (since,))]
 
     @_locked
     def count(self, status: str) -> int:

@@ -17,6 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         LabelButton(entry, rt, "nilm_label", "mdi:tag-check"),
         IgnoreButton(entry, rt, "nilm_ignore", "mdi:eye-off"),
         SkipButton(entry, rt, "nilm_skip", "mdi:skip-next"),
+        UndoButton(entry, rt, "nilm_undo", "mdi:undo"),
         TogetherButton(entry, rt, "nilm_together", "mdi:layers-plus"),
         EditButton(entry, rt, "nilm_rename", "mdi:rename", "rename"),
         EditButton(entry, rt, "nilm_confirm", "mdi:check-decagram", "confirm"),
@@ -25,6 +26,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         ExplainAiButton(entry, rt, "nilm_explain_ai", "mdi:help-circle-outline"),
         AskButton(entry, rt, "nilm_ask_go", "mdi:send", "go"),
         AskButton(entry, rt, "nilm_ask_confirm", "mdi:check", "confirm"),
+        AskButton(entry, rt, "nilm_ask_new", "mdi:message-plus-outline", "new"),
         *(ChoiceButton(entry, rt, f"nilm_choice_{i + 1}", "mdi:tag", i) for i in range(3)),
     ])
 
@@ -37,6 +39,13 @@ class LabelButton(NamingEntity, ButtonEntity):
 class IgnoreButton(NamingEntity, ButtonEntity):
     async def async_press(self) -> None:
         await self._rt.async_ignore_picked()
+
+
+class UndoButton(NamingEntity, ButtonEntity):
+    """Take back the last naming or ignoring of an event."""
+
+    async def async_press(self) -> None:
+        await self._rt.async_undo_last()
 
 
 class SkipButton(NamingEntity, ButtonEntity):
@@ -98,7 +107,7 @@ class ExplainAiButton(NamingEntity, ButtonEntity):
 
 
 class AskButton(NamingEntity, ButtonEntity):
-    """Send the sentence from the one box (go), or accept the proposal (confirm). Unavailable while the AI help is off."""
+    """Send the sentence from the one box (go), accept the proposal (confirm), or start a new question (new). Unavailable while the AI help is off."""
 
     def __init__(self, entry, runtime, key, icon, action: str) -> None:
         super().__init__(entry, runtime, key, icon)
@@ -112,4 +121,5 @@ class AskButton(NamingEntity, ButtonEntity):
         return self._rt.ask_view()["state"] == "proposal" if self._action == "confirm" else True
 
     async def async_press(self) -> None:
-        await (self._rt.async_ask_send if self._action == "go" else self._rt.async_ask_confirm)()
+        await {"go": self._rt.async_ask_send, "new": self._rt.async_ask_new,
+               "confirm": self._rt.async_ask_confirm}[self._action]()
