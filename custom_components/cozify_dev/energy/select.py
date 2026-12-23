@@ -84,7 +84,7 @@ class EditSelect(NamingEntity, SelectEntity):
         rt, name = self._rt, self._rt.editing.get("name")
         if name not in rt.appliances():
             return {"source": None}
-        run = rt.runs.get(name) or {}
+        run = rt.run_of(name)
         last = rt.seen.get(name) or {}
         period = lambda key: (rt.period_rows.get(key) or {}).get(name) or {}  # noqa: E731
         return {

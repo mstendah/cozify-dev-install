@@ -148,6 +148,7 @@ SAUNA_WARM_C = 40.0     # a sauna heater that pulses is in a warm sauna (a senso
 SAUNA_RISE_C = 1.5      # or in one getting warmer (in the last 15 minutes)
 SINGLE = {"sauna", "ev"}   # a recognised guess of these is not shown next to your own appliance of the same kind
 _SERIAL = re.compile(r",?\s*(SN|S/N|serial)\s*[:#]?\s*\w+$", re.I)
+NEAR_EVENT_S = 180      # how far around an event the measured devices' changes are told to the AI
 MAX_REPLY = 600         # the longest answer the one box shows, several remarks answered together
 MEMORY_S = 600          # how long the one box remembers the last sentence
 EDIT_OPEN_S = 300       # the details of a picked appliance close after this long
@@ -1465,6 +1466,16 @@ class NilmRuntime:
         oldest = [min(t for t, _ in m.changes) for m in chargers if m.changes]
         if chargers and oldest and min(oldest) <= ev["start"]:
             facts["charger_changed_near_start"] = self.meters.charger_busy(ev["start"])
+        # the measured devices' own power changes around the event: evidence to check a claim against
+        lo, hi = ev["start"] - NEAR_EVENT_S, (ev.get("end") or ev["start"]) + NEAR_EVENT_S
+        near = []
+        for m in self.meters.meters.values():
+            if m.mirror or not m.changes or min(t for t, _ in m.changes) > lo:
+                continue            # its recent changes do not reach back to the event: nothing to say about it
+            rows = [round(d) for t, d in m.changes if lo <= t <= hi and abs(d) >= 100]
+            near.append({"device": str(m.name)[:60], "role": m.role or "device", "changes_w": rows[:8]})
+        if near:
+            facts["measured_devices_near_event"] = near[:8]
         return facts
 
     async def async_ask_ai(self) -> None:
@@ -1630,6 +1641,10 @@ class NilmRuntime:
                 got = {"kind": "answer", "answer": " ".join(said)[:MAX_REPLY]}
             else:
                 got = None
+        facts = (got or {}).get("facts") or []
+        if got and facts and got["kind"] == "answer":       # the answer comes with facts to keep: one tap keeps them
+            got = {"kind": "changes", "answer": got["answer"], "skipped": [],
+                   "items": [{"do": "remember", "a": "", "b": f} for f in facts]}
         if got:
             self._last_ask = (_now(), text, got.get("answer") or got.get("note") or got["kind"])
         if got is None:
@@ -1640,10 +1655,11 @@ class NilmRuntime:
         elif got["kind"] == "changes":
             for item in got["items"]:
                 item["merge"] = item["do"] == "rename" and item["b"] in self.appliances()
-            self.ask = {"state": "proposal", "kind": "changes", "answer": "", "name": "", "items": got["items"],
-                        "skipped": got.get("skipped") or []}
+            self.ask = {"state": "proposal", "kind": "changes", "answer": got.get("answer") or "", "name": "",
+                        "items": got["items"], "skipped": got.get("skipped") or []}
         elif got["kind"] == "name":
-            self.ask = {"state": "proposal", "kind": "name", "answer": got["note"], "name": got["name"]}
+            self.ask = {"state": "proposal", "kind": "name", "answer": got["note"], "name": got["name"],
+                        "items": [{"do": "remember", "a": "", "b": f} for f in facts]}
         elif got["kind"] == "fix":
             self.fix = {"state": "proposal", "action": got["action"]}
             self.ask = {"state": "delegated", "kind": "fix", "answer": "", "name": ""}
@@ -1669,8 +1685,11 @@ class NilmRuntime:
         if kind == "changes":
             return {"state": self.ask["state"], "kind": kind, "undo": bool(self._undo),
                     "items": [{k: v for k, v in i.items() if k != "eid"} for i in self.ask.get("items") or []],
-                    "skipped": self.ask.get("skipped") or []}
-        return {"state": self.ask["state"], "kind": kind, "answer": self.ask["answer"], "b": self.ask["name"]}
+                    "skipped": self.ask.get("skipped") or [], "answer": self.ask.get("answer") or ""}
+        view = {"state": self.ask["state"], "kind": kind, "answer": self.ask["answer"], "b": self.ask["name"]}
+        if self.ask.get("items"):       # lasting facts that come with the proposal, kept when it is confirmed
+            view["items"] = [{k: v for k, v in i.items() if k != "eid"} for i in self.ask["items"]]
+        return view
 
     async def async_ask_confirm(self) -> None:
         """One tap: do what the proposal says, with the same code as the buttons."""
@@ -1711,6 +1730,8 @@ class NilmRuntime:
             if (self.naming.get("type") or "other") == "other":
                 self.naming["type"] = guess_type(self.ask["name"])
             await self.async_label_picked()
+            kept = [await changes.apply(self, i) for i in self.ask.get("items") or []]      # facts that came with it
+            self._undo = [u for u in kept if u]
         self.ask = {"state": "done", "kind": kind, "answer": "", "name": ""}
         self.ask_text = ""
         self._write_naming()

@@ -31,48 +31,73 @@ FIX_INTENTS = fix.ACTIONS
 DEVICE_INTENTS = {"add_appliance": "add", "stop_following": "stop", "link_charger": "link"}
 INTENTS = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "question", "other")
 MAX_PARTS = 4
+INTENTS_SMALL = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "question")
 
 
 def _structure(appliances: list[str], devices: list[str]) -> dict:
-    out = {
+    """A small schema: one choice of seven words and a few plain text fields. The names of appliances, devices and
+    types are not listed here (a long list makes some AI services refuse the schema as too complex); they are in
+    the instructions and every answer is checked against them in clean()."""
+    text = {"text": {}}
+    return {
         "intent": {"description": (
-            "What the sentence is. rename/remove/change_type: it corrects an existing appliance. name_event: it says "
-            "what the unnamed event on screen was. tell: it says which appliances ran and when. question: the owner "
-            "asks something. add_appliance: a measured device should be an appliance. stop_following: a measured "
-            "sensor should not be used. link_charger: a charger always charges one car. remember: another lasting "
-            "fact about the home. several: more than one change is asked for. other: anything else."),
-            "required": True, "selector": {"select": {"options": list(INTENTS)}}},
-        "car": {"description": "link_charger: the car's name.", "required": False, "selector": {"text": {}}},
-        "fact": {"description": "remember: the fact as one short sentence.", "required": False,
-                 "selector": {"text": {}}},
+            "rename, remove or change_type: correct an existing appliance. name_event: what the unnamed event on "
+            "screen was. tell: which appliances ran and when. add_appliance, stop_following or link_charger: about "
+            "a measured device. remember: a lasting fact about the home. several: more than one change is asked "
+            "for. question: anything else, answered in the answer field."),
+            "required": True, "selector": {"select": {"options": list(INTENTS_SMALL)}}},
+        "name": {"description": "The appliance, measured device or event name the sentence is about, as listed.",
+                 "required": False, "selector": text},
+        "value": {"description": "rename: the new name. change_type: the new type. link_charger: the car's name. "
+                                 "remember: the fact as one short sentence. tell: 'ordered' only when the owner said "
+                                 "which came first.", "required": False, "selector": text},
         "parts": {"description": "several: each change as a sentence of its own that can be understood alone.",
                   "required": False, "selector": {"text": {"multiple": True}}},
-        "new_name": {"description": "rename: the new name.", "required": False, "selector": {"text": {}}},
-        "type": {"description": "change_type: the new type.", "required": False,
-                 "selector": {"select": {"options": sorted(TYPE_KEYS)}}},
-        "event_name": {"description": "name_event: the name of the appliance, as the owner wrote it.",
-                       "required": False, "selector": {"text": {}}},
-        "appliances": {"description": "tell: the appliances named, in the order they came when that was said.",
+        "appliances": {"description": "tell: the appliances named, in the order they came.",
                        "required": False, "selector": {"text": {"multiple": True}}},
-        "ordered": {"description": "tell: true only when the owner said which came first.", "required": False,
-                    "selector": {"boolean": {}}},
         "start": {"description": "tell: local start as YYYY-MM-DDTHH:MM ('now' = the current time).",
-                  "required": False, "selector": {"text": {}}},
+                  "required": False, "selector": text},
         "end": {"description": "tell: local end as YYYY-MM-DDTHH:MM; leave out when not said.", "required": False,
-                "selector": {"text": {}}},
-        "answer": {"description": "question or other: the reply. name_event: one short sentence with any condition or "
-                                  "doubt the owner voiced and what the facts say about it. Written to the owner "
-                                  "as 'you', at most two short plain sentences, using only the facts given; if a fact "
-                                  "that is needed is not given, say which.", "required": False,
-                   "selector": {"text": {}}},
+                "selector": text},
+        "remember": {"description": "With any intent: each lasting fact the owner states about an appliance, a charger or "
+                                    "the home (for example 'a sauna always draws 6.8 kW'), as a short sentence of its "
+                                    "own. Leave out when there is none.",
+                     "required": False, "selector": {"text": {"multiple": True}}},
+        "answer": {"description": "Always give it: the reply to the owner as 'you', one to three short plain "
+                                  "sentences that take each thing the owner said in turn, using only the facts given. "
+                                  "Say what you checked, what the facts show, and what you cannot do or verify.",
+                   "required": False, "selector": text},
     }
-    if appliances:
-        out["appliance"] = {"description": "rename/remove/change_type: the existing appliance it is about.",
-                            "required": False, "selector": {"select": {"options": appliances}}}
-    if devices:
-        out["device"] = {"description": "add_appliance/stop_following/link_charger: the measured device (for "
-                                        "link_charger the charger).",
-                         "required": False, "selector": {"select": {"options": devices}}}
+
+
+def _norm(data: dict, appliances: list[str], devices: dict | None) -> dict:
+    """The small schema's name/value fields read into the keys the checks below use. Names are matched without
+    regard to case; a name that is not known stays unknown, and clean() then refuses it."""
+    out = dict(data)
+    name = str(data.get("name") or "").strip()
+    value = str(data.get("value") or "").strip()
+    intent = data.get("intent")
+    known = {a.lower(): a for a in appliances}
+    dev = {k.lower(): k for k in (devices or {})}
+    if intent in FIX_INTENTS and out.get("appliance") is None:
+        out["appliance"] = known.get(name.lower())
+    if intent == "rename" and out.get("new_name") is None:
+        out["new_name"] = value
+    if intent == "change_type" and out.get("type") is None:
+        key = value.lower().replace(" ", "_").replace("-", "_")
+        out["type"] = key if key in TYPE_KEYS else None
+    if intent in DEVICE_INTENTS and out.get("device") is None:
+        out["device"] = dev.get(name.lower())
+    if intent == "link_charger" and out.get("car") is None:
+        out["car"] = value
+    if intent == "name_event" and out.get("event_name") is None:
+        out["event_name"] = name
+    if intent == "remember" and out.get("fact") is None:
+        out["fact"] = value
+    if intent == "tell" and out.get("ordered") is None:
+        out["ordered"] = value.lower() == "ordered"
+    if intent in ("question", "other"):
+        out["intent"] = "other"
     return out
 
 
@@ -85,15 +110,24 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "conditional (for example 'looks like sauna, unless a charger ran'), choose name_event with that name and "
         "put the condition and what the event facts say about it in the answer; the owner confirms it anyway. "
         "Event facts may include learning_guesses and charger_changed_near_start (true or false; absent when it "
-        "is not known). If it is unclear, choose other and say what is unclear in the answer.\n"
+        "is not known). If it is unclear, choose question and say what is unclear in the answer.\n"
         "A sentence can be a free remark or hold several remarks (for example not knowing what the event was, how "
         "an appliance behaves, a fact about the chargers). A lasting fact about how an appliance or charger "
         "behaves (power, phases, current) is intent remember. 'I do not know' about the event means it can be "
-        "skipped: choose other and say so. Use several only when more than one change is asked for. Otherwise, "
-        "or when part of it is something you cannot do, choose other and answer each part in turn: say what "
+        "skipped: choose question and say so. Use several only when more than one change is asked for. Otherwise, "
+        "or when part of it is something you cannot do, choose question and answer each part in turn: say what "
         "you noted or will do with it and what you cannot do, never reply with only a general apology.\n"
+        "A lasting fact the owner states (how much an appliance draws, how a charger behaves) goes into remember "
+        "whichever intent you choose; the owner confirms it before it is kept.\n"
+        "Always fill in the answer, and address every part of the sentence in it. When the sentence claims something "
+        "about the unnamed event (what it was, what it cannot be), check the claim against the event facts: power_kw, "
+        "minutes, phases, hour_of_day, learning_guesses, charger_changed_near_start and measured_devices_near_event "
+        "(each measured device's changes in watts around the event; a positive change means it started drawing). Say "
+        "what the facts support and what they contradict, with the numbers, and what cannot be checked from them; "
+        "never claim a check that the facts do not allow.\n"
         f"Current local time: {now.strftime('%Y-%m-%dT%H:%M')}\n"
-        f"Existing appliances: {json.dumps(appliances, ensure_ascii=False)}\n"
+        f"Existing appliances (use these names exactly): {json.dumps(appliances, ensure_ascii=False)}\n"
+        f"Appliance types for change_type (use the key exactly): {json.dumps(sorted(TYPE_KEYS))}\n"
         "Measured devices have a power sensor of their own, so they are known without learning: "
         f"{json.dumps(_brief(devices), ensure_ascii=False)}\n"
         f"Facts the owner asked to remember: {json.dumps(remembered, ensure_ascii=False)}\n"
@@ -114,9 +148,28 @@ def _brief(devices: dict) -> list[dict]:
 
 
 def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict | None = None) -> dict | None:
-    """One checked result {"kind": "fix"|"tell"|"name"|"answer", ...}, or None when it is not usable."""
+    """One checked result {"kind": "fix"|"tell"|"name"|"answer", ...}, or None when it is not usable. Lasting
+    facts the owner stated come with it as "facts" (a list of short sentences), whichever kind it is."""
     if not isinstance(data, dict):
         return None
+    got = _clean_one(data, appliances, has_event, now, devices)
+    facts = []
+    for f in data.get("remember") if isinstance(data.get("remember"), list) else []:
+        f = _plain(f, MAX_ANSWER) if isinstance(f, str) else ""
+        if f and f.lower() not in [x.lower() for x in facts]:
+            facts.append(f)
+    if got is not None and facts and got["kind"] not in ("changes", "several"):
+        got["facts"] = facts[:3]
+    elif got is None and facts:
+        got = {"kind": "changes", "items": [{"do": "remember", "a": "", "b": f} for f in facts[:3]]}
+    elif got is not None and facts and got["kind"] == "changes":
+        have = {i["b"].lower() for i in got["items"] if i["do"] == "remember"}
+        got["items"] += [{"do": "remember", "a": "", "b": f} for f in facts[:3] if f.lower() not in have]
+    return got
+
+
+def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices: dict | None) -> dict | None:
+    data = _norm(data, appliances, devices)
     if data.get("intent") not in INTENTS:       # it replied, only not in the shape asked for: a reply in words still counts
         answer = _plain(data.get("answer"), MAX_ANSWER)
         return {"kind": "answer", "answer": answer} if answer else None
@@ -143,7 +196,7 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
         return {"kind": "tell", "request": req} if req else None
     if intent == "name_event":
         name = re.sub(r"[<>`]", "", str(data.get("event_name") or "")).strip()[:40]
-        if name and has_event:
+        if name and has_event and name.lower() not in {k.lower() for k in (devices or {})}:
             return {"kind": "name", "name": name, "note": _plain(data.get("answer"), MAX_ANSWER)}
         answer = _plain(data.get("answer"), MAX_ANSWER)         # no name or no event on screen: the words still answer
         return {"kind": "answer", "answer": answer} if answer else None
@@ -151,27 +204,40 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
     return {"kind": "answer", "answer": answer} if answer else None
 
 
+async def _call(hass, entity_id: str, instructions: str, structure: dict | None) -> Any:
+    data = {"entity_id": entity_id, "task_name": TASK_NAME, "instructions": instructions}
+    if structure is not None:
+        data["structure"] = structure
+    async with asyncio.timeout(TIMEOUT_S):
+        result = await hass.services.async_call("ai_task", "generate_data", data, blocking=True, return_response=True)
+    return (result or {}).get("data")
+
+
 async def async_parse(hass, entity_id: str | None, sentence: str, appliances: list[str],
                       event: dict | None, *, devices: dict | None = None, remembered: list[str] | None = None,
                       last=None) -> dict | None:
-    """What the AI Task made of the sentence, checked; None when off, failed or not usable."""
+    """What the AI Task made of the sentence, checked; None when off, failed or not usable. When the service refuses
+    the structure (some refuse any they find too complex) the question is asked again in plain words and the
+    reply in words is the answer."""
     sentence = (sentence or "").strip()
     if not entity_id or not sentence:
         return None
     now = dt_util.now()
+    instructions = _instructions(sentence, appliances, event, now, devices or {}, remembered or [], last)
     try:
-        async with asyncio.timeout(TIMEOUT_S):
-            result = await hass.services.async_call(
-                "ai_task", "generate_data",
-                {"entity_id": entity_id, "task_name": TASK_NAME,
-                 "instructions": _instructions(sentence, appliances, event, now, devices or {}, remembered or [], last),
-                 "structure": _structure(appliances, list(devices or {}))}, blocking=True, return_response=True)
+        data = await _call(hass, entity_id, instructions, _structure(appliances, list(devices or {})))
     except Exception as err:        # a missing, slow or wrong service must never break anything
-        _LOGGER.warning("The AI Task did not answer the box (%s): %s", type(err).__name__, err)
-        return None
-    got = clean((result or {}).get("data"), appliances, event is not None, now, devices)
+        _LOGGER.warning("The AI Task did not accept the box's question with a structure (%s): %s; asking again "
+                        "in plain words", type(err).__name__, err)
+        try:
+            data = await _call(hass, entity_id, instructions + "\nReply in one to three short plain sentences "
+                               "that address every part of the sentence.", None)
+        except Exception as err2:   # noqa: BLE001
+            _LOGGER.warning("The AI Task did not answer the box (%s): %s", type(err2).__name__, err2)
+            return None
+        data = {"intent": "question", "answer": data} if isinstance(data, str) else data
+    got = clean(data, appliances, event is not None, now, devices)
     if got is None:
         _LOGGER.warning("The AI Task answered the box, but not with anything that can be used (%s)",
-                        sorted((result or {}).get("data") or {}) if isinstance((result or {}).get("data"), dict)
-                        else type((result or {}).get("data")).__name__)
+                        sorted(data) if isinstance(data, dict) else type(data).__name__)
     return got
