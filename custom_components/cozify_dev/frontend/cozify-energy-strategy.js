@@ -1231,9 +1231,23 @@ const FRAME_CSS = `
 class CozifyEventCard extends HTMLElement {
   setConfig(config) {
     this._c = config;
-    if (!this._root) { this._root = this.attachShadow({ mode: "open" }); }
+    if (!this._root) {
+      this._root = this.attachShadow({ mode: "open" });
+      // The frame, the tap answers and the AI box are made once and only updated after that: a redraw that moved the AI box
+      // would drop the keyboard of a phone and the text being typed.
+      this._root.innerHTML = `<style>${FRAME_CSS}</style><div class="frame amber"><div class="body"></div><div class="askhost" hidden></div></div>`;
+      this._frame = this._root.querySelector(".frame"); this._body = this._root.querySelector(".body"); this._host = this._root.querySelector(".askhost");
+      this._body.addEventListener("click", (ev) => {
+        const b = ev.target.closest && ev.target.closest("button.opt");
+        if (b && this._hass && this._ids) this._hass.callService("button", "press", { entity_id: this._ids[Number(b.dataset.i)] });
+      });
+      this._frame.addEventListener("click", (ev) => {
+        if (this._frame.classList.contains("compact") && !this._host.contains(ev.target) && this._hass && this._sel)
+          this._hass.callService("select", "select_option", { entity_id: this._sel, option: "–" });
+      });
+    }
     // the AI box belongs to this question: it lives inside this card, under the tap answers
-    if (config.ask && !this._ask) { this._ask = document.createElement(`${TYPE}-ask-card`); this._ask.setConfig({ ...config.ask, embedded: true }); }
+    if (config.ask && !this._ask) { this._ask = document.createElement(`${TYPE}-ask-card`); this._ask.setConfig({ ...config.ask, embedded: true }); this._host.append(this._ask); }
   }
   getCardSize() { return 6; }
   set hass(hass) { this._hass = hass; this._paint(); }
@@ -1270,17 +1284,12 @@ class CozifyEventCard extends HTMLElement {
       html = `<div class="frame amber compact" data-close="1"><div class="kick">${esc(L.kicker)}</div><div class="head">${d2.getDate()}.${d2.getMonth() + 1}. ${p3(d2.getHours())}:${p3(d2.getMinutes())} · <b>${(x.power_w / 1000).toFixed(1).replace(".", c.comma)} kW</b> <span class="muted">· ${esc(L.open)}</span></div></div>`;
     }
     const goId = c.ask && c.ask.entities.go, aiOn = !tileOpen && !!(this._ask && goId && h.states[goId] && h.states[goId].state !== "unavailable");
-    if (aiOn) html = html.replace(/<\/div>$/, '<div class="askhost"></div></div>');
-    if (this._html !== html) {
-      this._html = html;
-      this._root.innerHTML = `<style>${FRAME_CSS}</style>` + html;
-      this._root.querySelectorAll("button.opt").forEach((b) => b.addEventListener("click", () =>
-        h.callService("button", "press", { entity_id: this._ids[Number(b.dataset.i)] })));
-      const compact = this._root.querySelector(".compact");
-      if (compact) compact.addEventListener("click", () => h.callService("select", "select_option", { entity_id: selId, option: "–" }));
-      const host = this._root.querySelector(".askhost");
-      if (host && this._ask) host.append(this._ask);
-    }
+    // html is one frame: its class and its inside go to the frame and body that stay in the page
+    const m = /^<div class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(html) || [];
+    this._sel = selId;
+    if (this._frame.className !== m[1]) this._frame.className = m[1];
+    if (this._html !== m[2]) { this._html = m[2]; this._body.innerHTML = m[2]; }
+    this._host.hidden = !aiOn;
     if (aiOn) this._ask.hass = h;
   }
 }
@@ -1295,6 +1304,8 @@ function replyBelongs(key, last, x, pa, scoped) {
   return last === undefined && !scoped && x.subject != null && x.subject === pa.cycle_id;      // an answer waiting when the page was opened
 }
 window.__cozifyDevAskInternals = { replyBelongs };
+
+function pre0(typed, pre) { return pre && typed.startsWith(pre) ? typed.slice(pre.length) : typed; }
 
 class CozifyAskCard extends HTMLElement {
   setConfig(config) {
@@ -1354,7 +1365,8 @@ class CozifyAskCard extends HTMLElement {
     this._ta = this._root.querySelector("textarea");
     this._btn = this._root.querySelector("button.send");
     this._ta.placeholder = this._c.labels.hint;
-    this._ta.addEventListener("input", () => { this._grow(); this._btn.disabled = !this._ta.value.trim(); });
+    // the draft is kept per subject, so no redraw, reattach or other event can lose what is being typed
+    this._ta.addEventListener("input", () => { this._log().draft = this._ta.value; this._grow(); this._btn.disabled = !this._ta.value.trim(); });
     this._ta.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); this._send(); }
     });
@@ -1377,11 +1389,11 @@ class CozifyAskCard extends HTMLElement {
   _log() {
     const all = (window.__cozifyDevAskChats = window.__cozifyDevAskChats || {});
     const k = this._subject();
-    return (all[k] = all[k] || { items: [], seen: "", dismissed: "" });
+    return (all[k] = all[k] || { items: [], seen: "", dismissed: "", draft: "" });
   }
   async _fresh() {
     const chat = this._log(), h = this._hass, c = this._c;
-    chat.items = []; chat.seen = ""; chat.dismissed = this._sig || "";
+    chat.items = []; chat.seen = ""; chat.dismissed = this._sig || ""; chat.draft = "";
     this._ta.value = ""; this._grow(); this._btn.disabled = true;
     const b = c.entities.fresh && h && h.states[c.entities.fresh];
     if (b && b.state !== "unavailable") { try { await h.callService("button", "press", { entity_id: c.entities.fresh }); } catch (err) { /* the chat on screen is cleared anyway */ } }
@@ -1404,7 +1416,7 @@ class CozifyAskCard extends HTMLElement {
       }
       window.__cozifyDevAskLast = key;
       await this._hass.callService("text", "set_value", { entity_id: text, value: (this._prefix || "") + v });
-      this._ta.value = ""; this._grow(); this._btn.disabled = true;
+      this._ta.value = ""; chat.draft = ""; this._grow(); this._btn.disabled = true;
       await this._hass.callService("button", "press", { entity_id: go });
     } catch (err) { /* the answer area shows the state the integration reports */ }
     setTimeout(() => { this._sending = false; this._paint(); }, 800);
@@ -1433,11 +1445,18 @@ class CozifyAskCard extends HTMLElement {
     }
     this._root.querySelector(".who .t").textContent = L.ai;
     if (!scope) { this._prefix = ""; this._root.querySelector(".who .sc").textContent = L.scope; }
+    // The box keeps what is typed. It changes only when the subject changes (that subject's own draft comes back) or a
+    // failed question gives its text back; a state update never touches the text, the focus or the cursor.
     const typed = (h.states[c.entities.text] || {}).state || "";
-    const pre = this._prefix || "";
-    const typedShown = pre && typed.startsWith(pre) ? typed.slice(pre.length) : typed;
-    const refill = x.state === "failed" && !this._ta.value && typedShown && typedShown !== "unknown";
-    if ((refill || this._root.activeElement !== this._ta) && this._ta.value !== typedShown && !this._sending) { this._ta.value = typedShown === "unknown" ? "" : typedShown; this._grow(); }
+    const typedShown = pre0(typed, this._prefix);
+    const draft = chat0 => chat0.draft || "";
+    const subj = this._subject(), mine = this._log();
+    if (this._shown !== subj) {
+      this._shown = subj;
+      if (this._ta.value !== draft(mine)) { this._ta.value = draft(mine); this._grow(); }
+    } else if (x.state === "failed" && !this._ta.value && typedShown && typedShown !== "unknown" && !this._sending) {
+      this._ta.value = typedShown; mine.draft = typedShown; this._grow();
+    }
     this._btn.disabled = !this._ta.value.trim();
     const uses = this._root.querySelector(".uses");
     uses.innerHTML = aiName ? `<ha-icon icon="mdi:creation"></ha-icon>` : "";
@@ -1785,7 +1804,7 @@ class CozifyTeachCard extends HTMLElement {
       const day = age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + ".";
       const opt = options.find((o) => String(o).startsWith("#" + ev.id + " "));
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
-      return { opt, sel: !!opt && opt === picked, day, time: `${p2(d.getHours())}:${p2(d.getMinutes())}`, what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW · ${mins} ${L.min}` };
+      return { id: ev.id, opt, sel: !!opt && opt === picked, day, time: `${p2(d.getHours())}:${p2(d.getMinutes())}`, what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW · ${mins} ${L.min}` };
     };
     // Similar events, the way the integration counts them (the same number of phases, within 20 % of the power): one row that opens into the
     // single events. Display only: each event is named on its own; naming one usually names the similar ones too (never promised).
@@ -1799,10 +1818,10 @@ class CozifyTeachCard extends HTMLElement {
     const rows = [];
     groups.forEach((g) => {
       const first = g.items[0];
-      if (g.items.length === 1) { rows.push({ ...first, when: `${first.day} ${first.time}`, n: g.n > 1 ? g.n : 0 }); return; }
+      if (g.items.length === 1) { rows.push({ ...first, rk: "e" + first.id, when: `${first.day} ${first.time}`, n: g.n > 1 ? g.n : 0 }); return; }
       const sel = g.items.some((x) => x.sel), exp = sel || !!this._open[g.key];
-      rows.push({ head: true, key: g.key, exp, sel: false, n: g.n, when: `${first.day} ${first.time}`, what: first.what });
-      if (exp) g.items.forEach((x) => rows.push({ ...x, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
+      rows.push({ head: true, rk: "h" + g.key, key: g.key, exp, sel: false, n: g.n, when: `${first.day} ${first.time}`, what: first.what });
+      if (exp) g.items.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     this._rows = rows;
     // Undo the last naming or ignoring: only when the backend has the button and says there is something to take back
@@ -1815,26 +1834,52 @@ class CozifyTeachCard extends HTMLElement {
     this._root.querySelector(".kick").textContent = L.header.replace("{0}", events.length);
     this._root.querySelector(".frame").hidden = !events.length;
     this._stack();
-    const html = rows.map((r, i) => `<button class="row${r.sel ? " sel" : ""}${r.sub ? " sub" : ""}" type="button" data-i="${i}" aria-pressed="${r.sel}"><ha-icon icon="${r.head ? (r.exp ? "mdi:chevron-down" : "mdi:chevron-right") : "mdi:help-circle-outline"}"></ha-icon>` +
-      `<span class="t"><span class="when">${esc(r.when)}</span>${r.what ? `<span class="what">${esc(r.what)}${r.n > 1 ? ` · ${esc(L.similar.replace("{0}", r.n))}` : ""}</span>` : ""}</span></button>`).join("");
+    // The rows are kept and updated in place (a state update changes a row's text, never its place), and the opened event is moved only
+    // when another event is opened: moving it would drop the keyboard of a phone and the text being typed.
     const box = this._root.querySelector(".rows");
-    this._side.append(this._detail);        // keep the opened event out of the rows while they are redrawn
-    if (box.dataset.html !== html) {
-      box.innerHTML = html; box.dataset.html = html;
-      box.querySelectorAll(".row").forEach((b) => b.addEventListener("click", async () => {
-        const r = this._rows[Number(b.dataset.i)];
+    if (!this._rowEls) {
+      this._rowEls = new Map();
+      box.addEventListener("click", async (ev) => {
+        const b = ev.target.closest && ev.target.closest("button.row");
+        const r = b && b._r;
         if (!r) return;
-        if (r.head) { this._open[r.key] = !r.exp; box.dataset.html = ""; this._paint(); return; }
+        if (r.head) { this._open[r.key] = !r.exp; this._paint(); return; }
         if (!r.opt) return;
         // tapping the open row again closes it
-        await this._hass.callService("select", "select_option", { entity_id: c.entities.pick, option: r.sel ? "–" : r.opt });
+        await this._hass.callService("select", "select_option", { entity_id: this._c.entities.pick, option: r.sel ? "–" : r.opt });
         if (!r.sel) requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) this._detail.scrollIntoView({ behavior: "smooth", block: "nearest" }); }));
-      }));
+      });
     }
-    // the opened event: right under the tapped row on a phone, in the right column on a wide screen
-    const open = box.querySelector(".row.sel");
+    const wide = !!(window.matchMedia && window.matchMedia("(min-width: 900px)").matches);
+    const want = [], seen = new Set();
+    rows.forEach((r) => {
+      let b = this._rowEls.get(r.rk);
+      if (!b) {
+        b = document.createElement("button"); b.type = "button";
+        b.innerHTML = `<ha-icon></ha-icon><span class="t"><span class="when"></span><span class="what"></span></span>`;
+        this._rowEls.set(r.rk, b);
+      }
+      seen.add(r.rk); b._r = r;
+      const cls = `row${r.sel ? " sel" : ""}${r.sub ? " sub" : ""}`;
+      if (b.className !== cls) b.className = cls;
+      b.setAttribute("aria-pressed", String(!!r.sel));
+      const icon = r.head ? (r.exp ? "mdi:chevron-down" : "mdi:chevron-right") : "mdi:help-circle-outline", ic = b.firstChild;
+      if (ic.getAttribute("icon") !== icon) ic.setAttribute("icon", icon);
+      const [wh, wt] = b.querySelectorAll(".when, .what");
+      const what = r.what ? `${r.what}${r.n > 1 ? ` · ${L.similar.replace("{0}", r.n)}` : ""}` : "";
+      if (wh.textContent !== r.when) wh.textContent = r.when;
+      if (wt.textContent !== what) wt.textContent = what;
+      wt.hidden = !what;
+      want.push(b);
+    });
+    for (const [k, b] of this._rowEls) if (!seen.has(k)) { b.remove(); this._rowEls.delete(k); }
+    const at = rows.findIndex((r) => r.sel), open = at >= 0 ? want[at] : null;
     this._detail.hidden = !open;
-    if (open && !(window.matchMedia && window.matchMedia("(min-width: 900px)").matches)) open.after(this._detail);
+    if (open && !wide) want.splice(want.indexOf(open) + 1, 0, this._detail);      // a phone: right under the tapped row
+    else if (this._detail.parentNode !== this._side) this._side.append(this._detail);   // a wide screen: the right column
+    let cur = box.firstChild;
+    for (const n of want) { if (n === cur) cur = cur.nextSibling; else box.insertBefore(n, cur); }
+    while (cur) { const nx = cur.nextSibling; cur.remove(); cur = nx; }
     if (this._st) this._st.hass = h;
   }
   async _stack() {
