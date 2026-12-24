@@ -98,15 +98,22 @@ def short_text(text: str, sentences: int = 2, limit: int = 260) -> str:
     return " ".join(parts[:sentences])[:limit].rstrip()
 
 
+def when_text(moment, now) -> str:
+    """A local time as people say it: "today 18:28", "yesterday 18:28" or "Sunday 20 Dec 18:28" (the minute is kept)."""
+    days = (now.date() - moment.date()).days
+    day = "today" if days == 0 else "yesterday" if days == 1 else moment.strftime("%A %d %b")
+    return f"{day} {moment:%H:%M}"
+
+
 def event_facts(ev: dict, named: list[str], started: str, guesses: list[dict] | None = None) -> dict:
     """The facts about one unknown event that may leave Home Assistant: nothing else is ever added.
     `guesses` are what the built-in learning thinks, with its scores: the AI weighs them, it does not replace them.
-    `started` is the local date and time of the start, to the minute ("2026-12-20 18:28"): never rounded to the hour."""
+    `started` is the local day and time of the start as people say it, to the minute (when_text): never rounded to the hour."""
     facts = {
         "power_kw": round((ev.get("power_w") or 0) / 1000, 1),
         "minutes": max(1, round(((ev.get("end") or ev.get("start") or 0) - (ev.get("start") or 0)) / 60)),
         "phases": ev.get("phases"),
-        "started_local": started,
+        "started_local": started,          # "yesterday 18:28" (see when_text): never an ISO date, the AI repeats what it is given
         "times_lately": ev.get("similar") or 1,
         "already_named": sorted(named)[:30],
     }
@@ -120,7 +127,8 @@ def _ask_instructions(facts: dict, allowed: list[str]) -> str:
         "A household electricity meter saw something start that the owner has not named yet. Suggest what it "
         "most likely was. Choose only from the allowed names; if none fits, choose none. Never invent a brand "
         "or model. If learning_guesses are given they come from the built-in learning: keep them first unless "
-        "the facts clearly contradict them. Also give one short, plain sentence (at most 25 words) that says why, in English.\n"
+        "the facts clearly contradict them. Also give one short, plain sentence (at most 25 words) that says why, in English: "
+        "everyday words, no scores, no field names, no dates like 2026-12-20 (say 18:28, yesterday or the weekday).\n"
         f"Facts: {json.dumps(facts, ensure_ascii=False)}\nAllowed names: {json.dumps(allowed, ensure_ascii=False)}")
 
 
@@ -175,7 +183,8 @@ def _explain_instructions(facts: dict) -> str:
         "learning offers the names it does for this event. Use only the facts below: power, duration, phases, "
         "when it started, how often it happened, and what the learning thinks. Do not invent anything "
         "else; if the facts are not enough to explain, say exactly: not enough information. Plain everyday words: "
-        "no scores or numbers for how sure the learning is, no technical jargon.\n"
+        "no scores or numbers for how sure the learning is, no technical jargon, no field names, and never the word "
+        "'facts'; say times as 18:28 and days as today, yesterday or the weekday, never as 2026-12-20.\n"
         f"Facts: {json.dumps(facts, ensure_ascii=False)}")
 
 

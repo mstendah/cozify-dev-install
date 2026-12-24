@@ -67,8 +67,9 @@ def _structure(appliances: list[str], devices: list[str]) -> dict:
                                     "own. Leave out when there is none.",
                      "required": False, "selector": {"text": {"multiple": True}}},
         "answer": {"description": "Always give it: the reply to the owner as 'you', one to six short plain "
-                                  "sentences that take each thing the owner said in turn, using only the facts given. "
-                                  "Say what you checked, what the facts show, and what you cannot do or verify.",
+                                  "sentences that take each thing the owner said in turn, using only what you were told. "
+                                  "Say what you noted, what fits and what does not, and what you cannot do or check. "
+                                  "Everyday words: no field names, no scores, no dates like 2026-12-21.",
                    "required": False, "selector": text},
     }
 
@@ -124,7 +125,9 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "whichever intent you choose; the owner confirms it before it is kept.\n"
         "Write the answer in everyday words, as to a neighbour: say 'this event', never 'the unnamed event'; leave out "
         "scores and technical terms (do not quote the learning's scores: say it 'seems likely' or 'is a weak guess'); "
-        "do not start with 'from these facts'. Where it helps, you may add what is generally true of typical appliances "
+        "never use the words 'facts', 'data', 'score' or any field name of the information you were given, and never "
+        "start with 'from these facts' or 'based on'. Write times as a clock time (18:28) and days as today, yesterday "
+        "or the weekday and day (Sunday 20 December), never as a date like 2026-12-20. Where it helps, you may add what is generally true of typical appliances "
         "(for example how long or how much power a sauna heater usually uses) but mark it clearly as general knowledge "
         "('In general, ...') and never as a fact about this home. Never invent facts about this home, its appliances "
         "or the times they ran. Use the time exactly as given in started_local; never round it.\n"
@@ -132,9 +135,9 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "about the unnamed event (what it was, what it cannot be), check the claim against the event facts: power_kw, "
         "minutes, phases, started_local (the local date and time of the start), learning_guesses, charger_changed_near_start and measured_devices_near_event "
         "(each measured device's changes in watts around the event; a positive change means it started drawing). Say "
-        "what the facts support and what they contradict, with the numbers, and what cannot be checked from them; "
-        "never claim a check that the facts do not allow.\n"
-        f"Current local time: {now.strftime('%Y-%m-%dT%H:%M')}\n"
+        "what fits and what does not fit what the owner said, using the power and the length of the event in plain "
+        "units (for example '2.1 kW for 90 minutes'), and what cannot be checked; never claim a check you cannot make.\n"
+        f"Current local time: {now.strftime('%A %d %B %Y, %H:%M')}\n"
         f"Existing appliances (use these names exactly): {json.dumps(appliances, ensure_ascii=False)}\n"
         f"Appliance types for change_type (use the key exactly): {json.dumps(sorted(TYPE_KEYS))}\n"
         "Measured devices have a power sensor of their own, so they are known without learning: "

@@ -37,7 +37,7 @@ from .nilm.store import signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
 from . import tell
-from .ai import AI_ASK, AI_ENTITY, async_explain, async_suggest, event_facts
+from .ai import AI_ASK, AI_ENTITY, async_explain, async_suggest, event_facts, when_text
 from .contribute import async_export
 from .library_sync import community_entries
 from .source import Meter, Price, kwh as to_kwh, watts as to_watts
@@ -1564,7 +1564,7 @@ class NilmRuntime:
     def _facts_for(self, ev: dict) -> dict:
         """The facts of one event that may leave Home Assistant (ai.event_facts) plus, when chargers are measured
         and their recent changes reach back to the event, whether a charger changed power near its start."""
-        started = dt_util.as_local(dt_util.utc_from_timestamp(ev["start"])).strftime("%Y-%m-%d %H:%M")
+        started = when_text(dt_util.as_local(dt_util.utc_from_timestamp(ev["start"])), dt_util.now())
         facts = event_facts(ev, list(self.appliances()), started, ev.get("guesses"))
         chargers = [m for m in self.meters.meters.values() if m.role == "charger"]
         oldest = [min(t for t, _ in m.changes) for m in chargers if m.changes]

@@ -411,12 +411,38 @@ function setLocNames(meters, l) {
   window[LOC_KEY + "Lang"] = l;
 }
 
-// The name an appliance shows everywhere: a "<charger>, <car>" name leads with the car and keeps the charger as the small second line.
+// Words for the rooms of a home (English, Swedish, Finnish): a part of a name that contains one of them is a room, even
+// when the home's areas are not known to the dashboard. The areas of Home Assistant are used too.
+const ROOM_WORDS = /garage|garaget|autotalli|kitchen|k[öo]k|keitti[öo]|living ?room|vardagsrum|olohuone|bed ?room|sovrum|makuuhuone|bath ?room|badrum|kylpyhuone|hallway|tambur|eteinen|cellar|k[äa]llare|kellari|basement|attic|ullakko|office|kontor|ty[öo]huone|laundry room|tv[äa]ttstuga|pesutupa|balcon|balkong|parveke|yard|tr[äa]dg[åa]rd|piha|upstairs|downstairs|[öo]vre v[åa]ning|nedre v[åa]ning|yl[äa]kerta|alakerta|sauna room|bastu|utility room|b[äa]ckrum/i;
+
+function isRoom(hass, text, own) {
+  const t = String(text || "").trim().toLowerCase();
+  if (!t) return false;
+  const areas = [own, ...Object.values((hass && hass.areas) || {}).map((a) => a && a.name)].filter(Boolean).map((a) => String(a).toLowerCase());
+  return areas.includes(t) || ROOM_WORDS.test(t);
+}
+
+// The name an appliance shows everywhere, as {main, sub}. A name with a comma is two parts, and which one is the
+// name depends on what the appliance is:
+//  - a charger ("<charger>, <car>"): the car leads and the charger is the small line;
+//  - anything else: if one part is a room or area of the home ("<thing>, <room>" or "<room>, <thing>") the other
+//    part is the name and the room the small line, whichever order they come in;
+//  - when that cannot be told: the first part is the name.
 function labelOf(hass, id, max) {
   const full = shortName(hass, id).replace(/…$/, "");
   const parts = full.split(",").map((x) => x.trim()).filter(Boolean);
-  const main = parts.length > 1 ? parts[parts.length - 1] : full;
-  return { main: shortApplianceName(main, max), sub: parts.length > 1 ? shortApplianceName(parts.slice(0, -1).join(", "), max) : "" };
+  const out = (main, sub) => ({ main: shortApplianceName(main, max), sub: sub ? shortApplianceName(sub, max) : "" });
+  if (parts.length < 2) return out(full, "");
+  const st = hass.states[id];
+  const category = st && st.attributes ? st.attributes.category : "";
+  if (category === "ev") return out(parts[parts.length - 1], parts.slice(0, -1).join(", "));
+  const ent = (hass.entities || {})[id], dev = ent && (hass.devices || {})[ent.device_id];
+  const own = (ent && ent.area_id && hass.areas && hass.areas[ent.area_id] && hass.areas[ent.area_id].name)
+    || (dev && dev.area_id && hass.areas && hass.areas[dev.area_id] && hass.areas[dev.area_id].name) || "";
+  const first = parts[0], last = parts[parts.length - 1];
+  if (isRoom(hass, last, own) && !isRoom(hass, first, own)) return out(parts.slice(0, -1).join(", "), last);
+  if (isRoom(hass, first, own) && !isRoom(hass, last, own)) return out(parts.slice(1).join(", "), first);
+  return out(first, parts.slice(1).join(", "));
 }
 
 function shortName(hass, id) {
@@ -707,7 +733,7 @@ function fuseMaxKw(hass, meter, phases, fallback) {
   return Number.isFinite(amps) && amps >= 10 && amps <= 630 ? Math.round((amps * 230 * (phases >= 3 ? 3 : 1)) / 100) / 10 : fallback;
 }
 
-window.__cozifyDevEnergyInternals = { fuseMaxKw };
+window.__cozifyDevEnergyInternals = { fuseMaxKw, labelOf };
 
 function nowView(m, e, l, hass, sankey, apex, cfg) {
   const meter = m.meter || {};
