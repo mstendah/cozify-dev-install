@@ -11,11 +11,11 @@ from collections.abc import Awaitable, Callable
 
 from homeassistant.core import callback
 from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.util import dt as dt_util
 
 from .appliance_types import TYPE_KEYS
 
 NOTE = "changes"
-MAX_FACTS = 20
 MAX_FACT = 200
 
 Undo = Callable[[], Awaitable[None]]
@@ -51,14 +51,17 @@ def devices(rt) -> dict[str, dict]:
 
 
 async def _remember(rt, fact: str) -> Undo:
-    fact = fact[:MAX_FACT]
-    before = list(rt.notes["facts"])
-    rt.notes["facts"] = [*(f for f in before if f != fact), fact][-MAX_FACTS:]
-    await _save(rt)
+    """Keep a fact the owner told (chat.py): lasting, or for a period when it says so. Undo takes it away again."""
+    from . import chat
+
+    now = dt_util.utcnow().timestamp()
+    parsed = chat.parse_fact(fact, now, dt_util.DEFAULT_TIME_ZONE) or {"text": fact[:MAX_FACT], "from": None, "to": None}
+    row, created = rt.memory.add(parsed, now)
+    await rt._save_memory()
 
     async def undo() -> None:
-        rt.notes["facts"] = before
-        await _save(rt)
+        if created and rt.memory.remove(row["id"]):
+            await rt._save_memory()
 
     return undo
 

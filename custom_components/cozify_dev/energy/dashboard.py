@@ -19,7 +19,7 @@ from homeassistant.helpers import entity_registry as er
 
 from ..web import async_serve
 from .const import DOMAIN, SOURCE
-from .ai import AI_ASK, AI_ENTITY
+from .ai import AI_ASK, AI_CHAT, AI_ENTITY, AI_QUICK, model_hints
 from .ai_decide import AI_DECIDE
 from .household import HAVE, HEATING, HEATINGS, KINDS, MODELS
 from .household import answered as household_answered
@@ -29,6 +29,9 @@ from .report import PROBLEM_REPORT
 JS_FILE = "cozify-energy-strategy.js"
 WS_TYPE = f"{DOMAIN}/energy_dashboard"
 WS_SAVE = f"{DOMAIN}/energy_settings_save"
+WS_CHAT = f"{DOMAIN}/energy_chat"
+WS_MEMORY = f"{DOMAIN}/energy_memory"
+WS_AI_HOME = f"{DOMAIN}/energy_ai_home"
 _DONE = f"{DOMAIN}_energy_dashboard_ready"
 
 
@@ -39,7 +42,11 @@ async def async_setup_dashboard(hass: HomeAssistant) -> None:
     hass.data[_DONE] = True
     websocket_api.async_register_command(hass, ws_dashboard)
     websocket_api.async_register_command(hass, ws_save)
+    websocket_api.async_register_command(hass, ws_chat)
+    websocket_api.async_register_command(hass, ws_memory)
+    websocket_api.async_register_command(hass, ws_ai_home)
     await hass.async_add_executor_job(_seed_names)      # read the file off the event loop
+    await hass.async_add_executor_job(model_hints)      # (the model families of the suggestion in Settings are read once)
     await async_serve(hass, JS_FILE)
 
 
@@ -78,28 +85,42 @@ def household_changes(values: dict) -> dict:
     return {HEATING: clean.get("heating"), HAVE: have, MODELS: models}
 
 
-def ai_of(options) -> dict:
+def ai_of(options, home: str = "off") -> dict:
     """The AI Assistant's settings as the dashboard's Settings tab shows them (it is on while a service is picked)."""
-    return {"entity": options.get(AI_ENTITY) or "", "decide": bool(options.get(AI_DECIDE)), "ask": bool(options.get(AI_ASK))}
+    return {"entity": options.get(AI_ENTITY) or "", "decide": bool(options.get(AI_DECIDE)), "ask": bool(options.get(AI_ASK)),
+            "home": home, "chat": options.get(AI_CHAT) or "", "quick": options.get(AI_QUICK) or "",
+            "models": model_hints()}
 
 
 _AI = vol.Schema({
     vol.Optional("entity", default=""): vol.All(str, vol.Length(max=255)),
     vol.Optional("decide", default=False): bool,
     vol.Optional("ask", default=False): bool,
+    vol.Optional("home"): vol.Any(None, bool),        # the answer to looking at the home; left out = unchanged
+    vol.Optional("chat", default=""): vol.All(str, vol.Length(max=255)),
+    vol.Optional("quick", default=""): vol.All(str, vol.Length(max=255)),
 }, extra=vol.REMOVE_EXTRA)
+
+
+def _ai_task(hass: HomeAssistant, entity: str) -> str:
+    """An AI Task entity of Home Assistant (or empty): anything else is refused."""
+    entity = entity.strip()
+    if entity and (not entity.startswith("ai_task.") or (hass.states.get(entity) is None and er.async_get(hass).async_get(entity) is None)):
+        raise vol.Invalid("Not an AI Task entity of Home Assistant")
+    return entity
 
 
 def ai_changes(hass: HomeAssistant, values: dict) -> dict:
     """The AI Assistant settings as options, checked as Configure checks them: the service must be an AI Task
-    entity of Home Assistant, and with no service everything is off (a cleared service is off)."""
+    entity of Home Assistant, and with no service everything is off (a cleared service is off). The AI Tasks for the
+    chat and for quick jobs are optional: empty means the main one, and they go with it when it is cleared."""
     clean = _AI(values)
-    entity = clean["entity"].strip()
+    entity = _ai_task(hass, clean["entity"])
     if not entity:
-        return {AI_ENTITY: "", AI_DECIDE: False, AI_ASK: False}
-    if not entity.startswith("ai_task.") or (hass.states.get(entity) is None and er.async_get(hass).async_get(entity) is None):
-        raise vol.Invalid("Not an AI Task entity of Home Assistant")
-    return {AI_ENTITY: entity, AI_DECIDE: clean["decide"], AI_ASK: clean["ask"]}
+        return {AI_ENTITY: "", AI_DECIDE: False, AI_ASK: False, AI_CHAT: "", AI_QUICK: ""}
+    chat, quick = _ai_task(hass, clean["chat"]), _ai_task(hass, clean["quick"])
+    return {AI_ENTITY: entity, AI_DECIDE: clean["decide"], AI_ASK: clean["ask"],
+            AI_CHAT: "" if chat == entity else chat, AI_QUICK: "" if quick == entity else quick}
 
 
 def meters(hass: HomeAssistant) -> list[dict]:
@@ -141,7 +162,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
             "report": PROBLEM_REPORT,
             "setup": bool(options.get("setup_done") or options.get("test_device") or household_answered(options)),
             "household": household_of(options),
-            "ai": ai_of(options),
+            "ai": ai_of(options, getattr(getattr(runtime_of(entry), "nilm", None), "ai_home_state", "off")),
             "choices": {"heating": HEATINGS, "kinds": KINDS},
             # the house meter's own sensors, for the charts: total power (or the phases) and the price
             "meter": {"power": list(meter.power) if meter else [], "total": meter.total if meter else None,
@@ -189,8 +210,8 @@ def ws_dashboard(hass, connection, msg) -> None:
     vol.Required("section"): vol.In(["household", "ai"]),
     vol.Required("values"): dict,
 })
-@callback
-def ws_save(hass, connection, msg) -> None:
+@websocket_api.async_response
+async def ws_save(hass, connection, msg) -> None:
     """Save one group of settings from the dashboard's Settings tab: what Configure saves, by the same rules.
     The entry reloads as it does after Configure."""
     from .learning import get
@@ -204,5 +225,81 @@ def ws_save(hass, connection, msg) -> None:
     except vol.Invalid as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return
+    rt = getattr(learning, "nilm", None)
+    if msg["section"] == "ai" and rt is not None and changes.get(AI_ASK):
+        said = msg["values"].get("home")
+        turned_on = not learning.options.get(AI_ASK)
+        if isinstance(said, bool) or turned_on:        # someone who switches the chat on says Yes by doing so
+            await rt.async_set_home_consent(said if isinstance(said, bool) else True, changes.get(AI_CHAT) or changes[AI_ENTITY])
     hass.config_entries.async_update_entry(learning.host, options=learning.host_options(changes))
     connection.send_result(msg["id"], {"saved": True})
+
+
+def _runtime_for(hass, entry_id: str):
+    from .learning import get
+
+    learning = get(hass, entry_id)
+    return getattr(learning, "nilm", None) if learning else None
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_CHAT,
+    vol.Required("entry_id"): str,
+    vol.Required("ids"): [int],
+    vol.Optional("group", default=False): bool,
+})
+@callback
+def ws_chat(hass, connection, msg) -> None:
+    """The whole conversation of one question (the state attribute only carries the last turns)."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    from .chat import Chats
+
+    found = rt.chats.find(msg["ids"], msg["group"])
+    connection.send_result(msg["id"], {"summary": (found or {}).get("summary", ""), "turns": Chats.full(found),
+                                       "ruled_out": list((found or {}).get("rejected") or [])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_MEMORY,
+    vol.Required("entry_id"): str,
+    vol.Optional("action", default="list"): vol.In(["list", "delete", "edit"]),
+    vol.Optional("id"): str,
+    vol.Optional("text"): vol.All(str, vol.Length(max=400)),
+})
+@websocket_api.async_response
+async def ws_memory(hass, connection, msg) -> None:
+    """What the home knows (the facts told to the chat): listed, changed or deleted from the Settings tab."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    changed = False
+    if msg["action"] == "delete" and msg.get("id"):
+        changed = rt.memory.remove(msg["id"])
+    elif msg["action"] == "edit" and msg.get("id") and msg.get("text"):
+        changed = rt.memory.edit(msg["id"], msg["text"])
+    if changed:
+        await rt._save_memory()
+    connection.send_result(msg["id"], {"facts": rt.memory.facts, "changed": changed})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_AI_HOME,
+    vol.Required("entry_id"): str,
+    vol.Required("answer"): bool,
+})
+@websocket_api.async_response
+async def ws_ai_home(hass, connection, msg) -> None:
+    """The Yes or No to "may I also look at when someone was home and what else ran at the same time?"."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None or not rt.ai_ask_on:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No AI chat to answer for")
+        return
+    await rt.async_set_home_consent(msg["answer"])
+    connection.send_result(msg["id"], {"home": rt.ai_home_state})

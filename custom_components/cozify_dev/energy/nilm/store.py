@@ -195,6 +195,25 @@ class Store:
         self.db.commit()
 
     @_locked
+    def cycles_between(self, lo: float, hi: float, limit: int = 60) -> list[dict]:
+        """The finished events that started in a period, the newest first: when, how big, how long and the name if any
+        (a read for the chat's look-ups)."""
+        rows = self.db.execute(
+            "SELECT start, end, dp1, dp2, dp3, label FROM cycles WHERE end IS NOT NULL AND start>=? AND start<=?"
+            " ORDER BY start DESC LIMIT ?", (lo, hi, limit)).fetchall()
+        return [{"start": r["start"], "power_w": abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"]),
+                 "minutes": (r["end"] - r["start"]) / 60, "label": r["label"]} for r in rows]
+
+    @_locked
+    def hours_of(self, label: str, since: float, tz) -> list[int]:
+        """The hours of the day (local) at which the events with this name started since a time, as a histogram of 24."""
+        from datetime import datetime
+        hist = [0] * 24
+        for r in self.db.execute("SELECT start FROM cycles WHERE label=? AND start>=?", (label, since)):
+            hist[datetime.fromtimestamp(r["start"], tz).hour] += 1
+        return hist
+
+    @_locked
     def still_new(self, ids: list[int]) -> list[int]:
         """Those of the events that are still unnamed (not named, ignored or removed in the meantime), in the order given."""
         if not ids:

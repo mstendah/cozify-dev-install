@@ -1,20 +1,36 @@
 """Optional help from the user's own AI Task (a Home Assistant AI service).
 
-Off unless the user picks an AI Task entity under Configure (Devices that help). When it is on, the words the
-user wrote about an appliance (its name, brand and model, and the free text) are sent once, when the description
-is saved, to that standard Home Assistant AI Task, and it answers with what kind of appliance it is, when it is
-used and how long it runs. The answer is checked here and only fills what the built-in word list did not
-understand; it never overrides it. If the service fails or answers badly, nothing changes. Nothing else leaves
-Home Assistant: no readings, no names of rooms, no addresses.
+Off unless the user picks an AI Task entity under Configure (Devices that help). What is sent, in three steps that
+the user switches on one at a time:
 
-A second, separate opt-in (AI_ASK) adds an "Ask" button to the question about an unknown event. Pressing it sends
-the facts of that one event (power, duration, phases, time of day, how often it happened, the names of the
-appliances already named) and gets back at most three suggested names and one sentence. A name is kept only when
-it is in the built-in library or is an appliance already named; the sentence is shown as written, as text only.
+1. The AI Task alone: when an appliance is described, the words the user wrote about it (its name, brand and model,
+   and the free text) are sent once, when the description is saved. The answer says what kind of appliance it is,
+   when it is used and how long it runs, is checked here and only fills what the built-in word list did not
+   understand; it never overrides it.
+2. "Ask about events" (AI_ASK): the Ask, Explain and chat buttons of the question about an unknown event. A request
+   sends the numbers of that event or group of events (power, length, phases, time of day, spacing, how often),
+   the numbers of the app's own learning around it (other groups of unnamed events, the appliances already
+   named with their usual power, length and hours, how much the whole house drew before and after), the names of
+   the appliances already named and of measured devices with their power, the facts the owner has told the chat
+   and the conversation so far. No names of rooms, people or places, and no addresses, unless the user types them.
+   The AI may ask for a look-up of those same numbers (an appliance's profile, the events of a period); the
+   look-up is read only and at most three calls are made for one message.
+3. Home context, part of step 2 and answered with a Yes or No that is kept in the learning's own database: also the
+   name of the home in Home Assistant, the names of its areas, the meters with their names and serial numbers,
+   whether someone was home at the time of each event (only "someone home" or "nobody home", never who), and which
+   other devices (names and what they did) changed within a couple of minutes of the events when that repeats.
+   Never coordinates, addresses, tokens or the names of people. Someone who switches the chat on in Settings says
+   Yes by doing so (the text beside the switch says what is sent); someone who had it on before is asked once in
+   the chat, and until the answer is Yes nothing of it is sent. The question is asked again when the AI Task of
+   the chat comes from another integration, because the information would then go to another provider.
+
+The answers are shown as text only; a name is kept only after one tap, and a change to appliances too. A fact the
+owner states is kept at once and can be undone, seen and removed in Settings.
 """
 from __future__ import annotations
 
 import asyncio
+import functools
 import json
 import logging
 import re
@@ -26,6 +42,8 @@ _LOGGER = logging.getLogger(__name__)
 
 AI_ENTITY = "ai_task_entity"        # option: an ai_task.* entity id, empty = off
 AI_ASK = "ai_ask_events"            # option: also let the AI Task suggest names for unknown events (opt-in, off)
+AI_CHAT = "ai_task_entity_chat"     # option: the AI Task for the chat and reasoning (empty = the main one)
+AI_QUICK = "ai_task_entity_quick"   # option: the AI Task for quick jobs (empty = the main one)
 TASK_NAME = "Cozify appliance"
 TIMEOUT_S = 40
 MAX_TEXT = 600
@@ -213,3 +231,17 @@ async def async_explain(hass, entity_id: str | None, facts: dict) -> str:
     if not isinstance(text, str):
         return ""
     return short_text(text, 2, 2 * MAX_NOTE)
+
+
+@functools.lru_cache(maxsize=1)
+def model_hints() -> dict:
+    """The model families of the suggestion in Settings (ai_models.json): patterns for small and fast, and for larger."""
+    import json
+    from pathlib import Path
+
+    try:
+        data = json.loads((Path(__file__).parent / "ai_models.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"small": [], "large": []}
+    return {"small": [p for p in data.get("small", []) if isinstance(p, str)],
+            "large": [p for p in data.get("large", []) if isinstance(p, str)]}

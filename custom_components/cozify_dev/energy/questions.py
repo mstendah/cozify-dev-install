@@ -96,7 +96,7 @@ def async_ask_same(hass: HomeAssistant, rt, device: str, appliance: str, when: s
 
 async def _ask_with_ai(hass: HomeAssistant, rt, device: str, appliance: str, when: str, last: str) -> None:
     facts = rt.same_facts(device, appliance)
-    result = await async_decide(hass, rt.entry.options.get(AI_ENTITY), facts) if facts else None
+    result = await async_decide(hass, rt.quick_entity, facts) if facts else None
     if rt.entry.options.get(AI_DECIDE) and automatic(result):
         await rt.async_answer_same(device, appliance, "different")
         _post_decided(hass, rt, device, appliance, result["reason"])

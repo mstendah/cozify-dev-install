@@ -1,0 +1,30 @@
+{
+ "_about": "Families of AI models by name, for the suggestion in Settings. The first matching pattern in `small` or `large` decides; a model that matches none gets no label. A pattern is a regular expression on the lower-case model name of the AI Task's device (or its name).",
+ "small": [
+  "flash-lite",
+  "flash",
+  "haiku",
+  "mini",
+  "nano",
+  "lite",
+  "instant",
+  "tiny",
+  "small",
+  "gemma",
+  "phi-?\\d",
+  "\\b(1|2|3|4|7|8|9|10|11|12|13|14)b\\b"
+ ],
+ "large": [
+  "opus",
+  "sonnet",
+  "fable",
+  "\\bpro\\b",
+  "ultra",
+  "large",
+  "gpt-?5",
+  "gpt-?4\\.1",
+  "gpt-?4o",
+  "\\bo[1-9]\\b",
+  "\\b(30|32|34|70|72|90|120|235|405)b\\b"
+ ]
+}

@@ -28,7 +28,7 @@ from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, category_of_type, guess_type
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W
-from . import changes, describe, household, teaching
+from . import changes, chat as chat_mod, describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
 from .nilm import groups as groups_mod
 from .nilm import series as series_mod
@@ -38,7 +38,8 @@ from .nilm.store import signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
 from . import tell
-from .ai import AI_ASK, AI_ENTITY, async_explain, async_suggest, event_facts, when_text
+from .ai import AI_ASK, AI_CHAT, AI_ENTITY, AI_QUICK, async_explain, async_suggest, event_facts, when_text
+from .homecontext import HomeContext
 from .contribute import async_export
 from .library_sync import community_entries
 from .source import Meter, Price, kwh as to_kwh, watts as to_watts
@@ -150,11 +151,11 @@ SAUNA_RISE_C = 1.5      # or in one getting warmer (in the last 15 minutes)
 SINGLE = {"sauna", "ev"}   # a recognised guess of these is not shown next to your own appliance of the same kind
 _SERIAL = re.compile(r",?\s*(SN|S/N|serial)\s*[:#]?\s*\w+$", re.I)
 NEAR_EVENT_S = 180      # how far around an event the measured devices' changes are told to the AI
+ASK_CALLS = 3          # a question is sent to the AI Task at most this often (look-ups in between)
+ASK_TIME_S = 75         # and takes at most this long in all
 MAX_REPLY = 1200        # the longest answer the one box shows, several remarks answered together
-MEMORY_S = 600          # how long the one box keeps a conversation going after the last reply
 UNDO_S = 600.0         # a naming or an ignoring can be taken back for this long
 GUEST_CAR = {"en": "Guest car", "sv": "Gästbil", "fi": "Vieras auto"}      # a charging session of a car that is not ours
-THREAD_TURNS = 6        # how many turns of it the AI Task is shown
 EDIT_OPEN_S = 300       # the details of a picked appliance close after this long
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
 THERMAL_EVERY_S = 600   # how often the temperature series of fridges and freezers are read again
@@ -230,9 +231,17 @@ class NilmRuntime:
         self.meters.pinned = set(self.notes["pinned"])
         self._stopped: dict[str, tuple] = {}        # sensors stopped since the start, to take back
         self._undo: list = []                       # how to take back what the last tap did
-        self._ask_thread: list[tuple[float, str, str]] = []     # the one box's conversation: (time, sentence, reply)
+        # What the chat remembers (chat.py): a conversation for each question, kept in the database, and the facts told to it
+        self.chats = chat_mod.Chats(store.note(chat_mod.NOTE_CHATS))
+        self._home_note = dict(store.note(chat_mod.NOTE_AI_HOME) or {})
+        self.memory = chat_mod.Memory(store.note(chat_mod.NOTE_MEMORY), legacy=self.notes.get("facts") or [])
+        if self.notes.get("facts"):                 # facts kept by an earlier version now live with the others
+            self.notes["facts"] = []
+            store.set_note(chat_mod.NOTE_MEMORY, self.memory.dump())
+            store.set_note(changes.NOTE, self.notes)
         self._ask_pending = ""                                  # the sentence being read now
-        self._ask_subject = None                                # the event the conversation is about
+        self._ai_used = ""                                      # the AI Task that answered last
+        self.ai_notice = ""                                     # said once: the chosen AI Task failed or is gone, the main one answered
         self._ask_for = None                                    # the event the answer on screen was given for
         self._undo_event = None                                 # the last naming or ignoring, to take back
         self._meter_sums = store.load_meters()
@@ -1630,10 +1639,65 @@ class NilmRuntime:
         """The user switched on asking their own AI Task about unknown events (both options, off by default)."""
         return bool(self.entry.options.get(AI_ASK) and self.entry.options.get(AI_ENTITY))
 
+    def _ai_for(self, key: str) -> str:
+        """The AI Task for a kind of job: the one picked for it, or the main one when none is picked or the picked one is
+        gone (the notice says so once)."""
+        main = self.entry.options.get(AI_ENTITY) or ""
+        chosen = self.entry.options.get(key) or ""
+        if chosen and chosen != main:
+            state = self.hass.states.get(chosen)
+            if state is not None and state.state != "unavailable":
+                return chosen
+            self.ai_notice = "gone"
+        return main
+
+    def _quick(self) -> str:
+        entity = self.quick_entity
+        self._ai_used = entity
+        return entity
+
+    @property
+    def chat_entity(self) -> str:
+        """The AI Task for the chat and reasoning."""
+        return self._ai_for(AI_CHAT)
+
+    @property
+    def quick_entity(self) -> str:
+        """The AI Task for quick jobs: reading a description, suggestions, explanations, clear decisions."""
+        return self._ai_for(AI_QUICK)
+
+    def _provider(self, entity_id: str) -> str:
+        """The integration an AI Task belongs to: the information goes to its provider."""
+        reg = er.async_get(self.hass).async_get(entity_id) if entity_id else None
+        return (reg.platform if reg else "") or "unknown"
+
+    @property
+    def ai_home_state(self) -> str:
+        """The answer to "may I also look at the home?": off (no chat), yes, no, or ask (not answered for the AI Task's
+        provider: until it is yes, nothing about the home is sent)."""
+        if not self.ai_ask_on:
+            return "off"
+        note = self._home_note
+        if not isinstance(note.get("answer"), bool) or note.get("provider") != self._provider(self.chat_entity):
+            return "ask"
+        return "yes" if note["answer"] else "no"
+
+    @property
+    def ai_home_on(self) -> bool:
+        """Whether the owner allows sharing more about the home with the AI (presence, devices, areas)."""
+        return self.ai_home_state == "yes"
+
+    async def async_set_home_consent(self, answer: bool, entity_id: str | None = None) -> None:
+        """Keep the answer (for the provider of the chat's AI Task, or of the one about to be saved); the page and the
+        chat show it at once."""
+        self._home_note = {"answer": bool(answer), "provider": self._provider(entity_id or self.chat_entity)}
+        await self.hass.async_add_executor_job(self.store.set_note, chat_mod.NOTE_AI_HOME, self._home_note)
+        self._write_naming()
+
     @property
     def ai_name(self) -> str:
-        """The AI service in use, as Home Assistant names it (nothing is assumed about which one it is)."""
-        entity_id = self.entry.options.get(AI_ENTITY) or ""
+        """The AI Task that answered last (the chat's own before any), as Home Assistant names it."""
+        entity_id = self._ai_used or self.chat_entity
         state = self.hass.states.get(entity_id) if entity_id else None
         return (state.name if state else entity_id) or ""
 
@@ -1700,7 +1764,7 @@ class NilmRuntime:
         self.ai_state = "asking"
         self._write_naming()
         facts = self._facts_for(ev)
-        got = await async_suggest(self.hass, self.entry.options.get(AI_ENTITY), facts, self.ai_allowed_names())
+        got = await async_suggest(self.hass, self._quick(), facts, self.ai_allowed_names())
         if got is None or not (got["names"] or got["note"]):
             self.ai_state = "failed"
             self._write_naming()
@@ -1718,7 +1782,7 @@ class NilmRuntime:
         if self.tell["state"] == "reading":
             return
         self._set_tell("reading")
-        req = await tell.async_parse(self.hass, self.entry.options.get(AI_ENTITY), self.tell_text)
+        req = await tell.async_parse(self.hass, self._quick(), self.tell_text)
         if req is None:
             self._set_tell("failed")
             return
@@ -1755,7 +1819,7 @@ class NilmRuntime:
         self.tell["advice"] = ""
         self._set_tell("blocked" if verdict["reasons"] != ["no_steps"] else "none")
         if verdict["reasons"] != ["no_steps"]:
-            self.tell["advice"] = await tell.async_alternative(self.hass, self.entry.options.get(AI_ENTITY), verdict)
+            self.tell["advice"] = await tell.async_alternative(self.hass, self._quick(), verdict)
             self._write_naming()
 
     @callback
@@ -1789,7 +1853,7 @@ class NilmRuntime:
             return
         self.fix = {"state": "reading", "action": None}
         self._write_naming()
-        got = await fix_mod.async_parse(self.hass, self.entry.options.get(AI_ENTITY), self.fix_text,
+        got = await fix_mod.async_parse(self.hass, self._quick(), self.fix_text,
                                         sorted(self.appliances()))
         self.fix = {"state": "proposal" if got else "failed", "action": got}
         self._write_naming()
@@ -1806,8 +1870,9 @@ class NilmRuntime:
         self._write_naming()
 
     async def async_ask_send(self) -> None:
-        """The one box: the AI Task works out what the sentence is (ask.py) and the matching, checked code takes
-        over. A question is answered; anything that changes something waits for one confirm tap."""
+        """The one box: the AI Task works out what the message is (ask.py) and the matching, checked code takes
+        over. A question is answered, a statement is used as evidence and its facts are kept at once; anything that
+        changes an appliance or names the event waits for one confirm tap."""
         text = self.ask_text.strip()
         if not self.ai_ask_on or not text:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
@@ -1826,18 +1891,62 @@ class NilmRuntime:
             facts = self._facts_for(ev)
         self._undo = []
         known = changes.devices(self)
-        subject = self.subject_key()
-        if subject != self._ask_subject:        # another event, or a group: a conversation of its own
-            self._ask_thread, self._ask_subject = [], subject
-        self._ask_thread = self._live_thread()
-        last = [[q, a] for _t, q, a in self._ask_thread] or None
+        thread = self._thread()
+        ids, _group = self._subject_ids()
+        ctx = HomeContext(self)
+        allow_home = self.ai_home_on
+        context = await ctx.basics(ids)
+        if allow_home:
+            context["home"] = await ctx.home(ids)
+        times = ctx.event_times(ids) or ([ev["start"]] if ev else [])
+        def fmt(ts: float) -> str:
+            """A time in plain words for the Noted line and the AI: "now" when it is the time of the message."""
+            return "now" if abs(ts - _now()) < 120 else when_text(dt_util.as_local(dt_util.utc_from_timestamp(ts)), dt_util.now())
+        told = [f["text"] + (f" ({chat_mod.period_text(f, fmt)})" if chat_mod.period_text(f, fmt) else "")
+                for f in self.memory.relevant(times)]
+        allowed = self.ai_allowed_names()
 
-        async def parse(sentence: str) -> dict | None:
-            return await ask_mod.async_parse(
-                self.hass, self.entry.options.get(AI_ENTITY), sentence, sorted(self.appliances()), facts,
-                devices=known, remembered=self.notes["facts"], last=last)
+        async def parse(sentence: str, entity: str | None = None) -> dict | None:
+            """One message, with up to ASK_CALLS calls when the AI asks for look-ups (read only, one total time limit)."""
+            entity = entity or self.chat_entity
+            results: dict = {}
+            carried: list[str] = []         # facts the AI stated in a call that asked for a look-up are kept, not lost
+            deadline = time.monotonic() + ASK_TIME_S
+            for call in range(1, ASK_CALLS + 1):
+                can_look = call < ASK_CALLS and time.monotonic() < deadline
+                got = await ask_mod.async_parse(
+                    self.hass, entity, sentence, sorted(self.appliances()), facts,
+                    devices=known, remembered=told, last=chat_mod.Chats.shown_to_ai(thread), context=context or None,
+                    results=results or None, rejected=list(thread.get("rejected") or []), allowed=allowed, can_look=can_look)
+                wanted = (got or {}).get("lookups") or []
+                if got and wanted and can_look:
+                    carried += list(got.get("facts") or []) + [i["b"] for i in got.get("items") or [] if i["do"] == "remember"]
+                if not got or not wanted or not can_look:
+                    if got and got["kind"] != "lookup" and carried:
+                        have = {f.lower() for f in (got.get("facts") or [])} | {i["b"].lower() for i in got.get("items") or [] if i["do"] == "remember"}
+                        more = [f for f in dict.fromkeys(carried) if f.lower() not in have]
+                        if got["kind"] == "changes":
+                            got["items"] += [{"do": "remember", "a": "", "b": f} for f in more]
+                        elif more:
+                            got["facts"] = list(got.get("facts") or []) + more
+                    return None if got and got["kind"] == "lookup" else got
+                for kind, arg in wanted:
+                    if time.monotonic() >= deadline:
+                        break
+                    self.ask = {"state": "reading", "kind": None, "answer": "", "name": "", "checking": {"kind": kind, "arg": arg}}
+                    self._write_naming()
+                    results[f"{kind}: {arg}"] = await ctx.lookup(kind, arg, ids, allow_home)
+            return None
 
-        got = await parse(text)
+        self.ai_notice = ""
+        used = self.chat_entity
+        got = await parse(text, used)
+        main = self.entry.options.get(AI_ENTITY) or ""
+        if got is None and used != main:            # the chosen AI Task did not answer: the main one does, and the owner is told once
+            self.ai_notice = self.ai_notice or "failed"
+            used = main
+            got = await parse(text, used)
+        self._ai_used = used
         if got and got["kind"] == "several":        # one change each, proposed together
             items, skipped, said = [], [], []
             for part in got["parts"]:
@@ -1857,46 +1966,96 @@ class NilmRuntime:
                 got = {"kind": "answer", "answer": " ".join(said)[:MAX_REPLY]}
             else:
                 got = None
-        facts = (got or {}).get("facts") or []
-        if got and facts and got["kind"] == "answer":       # the answer comes with facts to keep: one tap keeps them
-            got = {"kind": "changes", "answer": got["answer"], "skipped": [],
-                   "items": [{"do": "remember", "a": "", "b": f} for f in facts]}
+        noted: list[dict] = []
+        if got:
+            # what the owner told us is kept at once and can be undone with one tap; only changes to names and appliances wait
+            told_now = list(got.get("facts") or [])
+            if got["kind"] == "changes":
+                told_now += [i["b"] for i in got["items"] if i["do"] == "remember"]
+                got["items"] = [i for i in got["items"] if i["do"] != "remember"]
+                if not got["items"]:
+                    got = {**{k: v for k, v in got.items() if k not in ("items", "skipped")}, "kind": "answer",
+                           "answer": got.get("answer") or ""}
+            for fact in told_now:
+                undo = await changes._remember(self, fact)
+                self._undo.append(undo)
+                parsed = chat_mod.parse_fact(fact, _now(), dt_util.DEFAULT_TIME_ZONE)
+                if parsed:
+                    noted.append({"text": parsed["text"], "from": parsed["from"], "to": parsed["to"],
+                                  **({"unclear": True} if parsed.get("unclear") else {})})
+            if got.get("ruled_out"):
+                self.chats.rule_out(thread, got["ruled_out"])
+            if got.get("best") or got.get("ruled_out"):
+                for cid in ids:
+                    if got.get("best"):
+                        self.ai_answers.setdefault(cid, {"names": [], "note": ""})["names"] = list(got["best"])
+                        self.ai_answers[cid]["first"] = True
+                await self.hass.async_add_executor_job(self.refresh_stats)
         self._ask_pending = ""
         if got:
-            reply = got.get("answer") or got.get("note") or ""
-            self._ask_thread = (self._ask_thread + [(_now(), text, reply)])[-THREAD_TURNS:]
+            reply = got.get("answer") or got.get("note") or self._said_instead(got)
+            self.chats.add(thread, text, reply, _now())
+            await self._save_chats()
         if got is None:
             self.ask_text = text                # keep the sentence so that it can be sent again
             self.ask = {"state": "failed", "kind": None, "answer": "", "name": ""}
         elif got["kind"] == "answer":
-            self.ask = {"state": "answer", "kind": "answer", "answer": got["answer"], "name": ""}
+            self.ask = {"state": "answer", "kind": "answer", "answer": got["answer"], "name": "", "noted": noted}
         elif got["kind"] == "changes":
             for item in got["items"]:
                 item["merge"] = item["do"] == "rename" and item["b"] in self.appliances()
             self.ask = {"state": "proposal", "kind": "changes", "answer": got.get("answer") or "", "name": "",
-                        "items": got["items"], "skipped": got.get("skipped") or []}
+                        "items": got["items"], "skipped": got.get("skipped") or [], "noted": noted}
         elif got["kind"] == "name":
-            self.ask = {"state": "proposal", "kind": "name", "answer": got["note"], "name": got["name"],
-                        "items": [{"do": "remember", "a": "", "b": f} for f in facts]}
+            self.ask = {"state": "proposal", "kind": "name", "answer": got["note"], "name": got["name"], "items": [],
+                        "noted": noted}
         elif got["kind"] == "fix":
             self.fix = {"state": "proposal", "action": got["action"]}
-            self.ask = {"state": "delegated", "kind": "fix", "answer": "", "name": ""}
+            self.ask = {"state": "delegated", "kind": "fix", "answer": "", "name": "", "noted": noted}
         else:
             self.tell_text = text
-            self.ask = {"state": "delegated", "kind": "tell", "answer": "", "name": ""}
+            self.ask = {"state": "delegated", "kind": "tell", "answer": "", "name": "", "noted": noted}
             self._set_tell("reading")
             await self._tell_begin(got["request"])
         self._write_naming()
 
-    def _live_thread(self) -> list[tuple[float, str, str]]:
-        """The conversation still going: a pause of MEMORY_S ends it."""
-        if self._ask_thread and _now() - self._ask_thread[-1][0] >= MEMORY_S:
-            self._ask_thread = []
-        return self._ask_thread
+    def _subject_ids(self) -> tuple[list[int], bool]:
+        """The events the conversation is about: the picked group's events, or the picked event."""
+        if self.naming.get("group") and self.naming.get("group_ids"):
+            return list(self.naming["group_ids"]), True
+        cid = self.naming.get("cycle_id")
+        return ([cid] if cid is not None else []), False
+
+    def _thread(self) -> dict:
+        """The conversation of the question on screen (it is made when there is none yet)."""
+        ids, group = self._subject_ids()
+        return self.chats.thread(ids, group, _now())
+
+    async def _save_chats(self) -> None:
+        await self.hass.async_add_executor_job(self.store.set_note, chat_mod.NOTE_CHATS, self.chats.dump())
+
+    async def _save_memory(self) -> None:
+        await self.hass.async_add_executor_job(self.store.set_note, chat_mod.NOTE_MEMORY, self.memory.dump())
+
+    @staticmethod
+    def _said_instead(got: dict) -> str:
+        """The line a conversation keeps for a turn that was answered with a proposal and no words."""
+        kind = got.get("kind")
+        if kind == "name":
+            return f"I proposed naming it {got.get('name')}."
+        if kind == "fix":
+            return "I proposed a correction."
+        if kind == "tell":
+            return "I read it as a note about what ran and when."
+        if kind == "changes":
+            return "I proposed some changes."
+        return ""
 
     async def async_ask_new(self) -> None:
         """A new question: forget the conversation so far and empty the box."""
-        self._ask_thread = []
+        if self.naming.get("cycle_id") is not None:
+            self.chats.clear(self._thread())
+            await self._save_chats()
         self._ask_pending = ""
         self._ask_for = None
         if self.ask["state"] != "reading":
@@ -1915,7 +2074,9 @@ class NilmRuntime:
         view = self._ask_state_view()
         if self.naming.get("group"):
             view["group"] = len(self.naming.get("group_ids") or [])         # a proposal applies to all of them
-        view["thread"] = [{"q": q, "a": a} for _t, q, a in self._live_thread()]
+        ids, group = self._subject_ids()
+        found = self.chats.find(ids, group) if ids else None
+        view["thread"], view["turns_total"] = chat_mod.Chats.view(found)       # the last turns; the whole thread comes by websocket
         view["subject"] = self._ask_for          # the event this answer was given for: it belongs in that event's chat only
         if self._ask_pending:
             view["pending"] = self._ask_pending
@@ -1936,8 +2097,13 @@ class NilmRuntime:
         if kind == "changes":
             return {"state": self.ask["state"], "kind": kind, "undo": bool(self._undo),
                     "items": [{k: v for k, v in i.items() if k != "eid"} for i in self.ask.get("items") or []],
-                    "skipped": self.ask.get("skipped") or [], "answer": self.ask.get("answer") or ""}
+                    "skipped": self.ask.get("skipped") or [], "answer": self.ask.get("answer") or "",
+                    **({"noted": self.ask["noted"]} if self.ask.get("noted") else {})}
         view = {"state": self.ask["state"], "kind": kind, "answer": self.ask["answer"], "b": self.ask["name"]}
+        if self.ask.get("checking"):
+            view["checking"] = self.ask["checking"]
+        if self.ask.get("noted"):               # facts kept from this message: shown with an Undo
+            view["noted"], view["undo"] = self.ask["noted"], bool(self._undo)
         if self.ask.get("items"):       # lasting facts that come with the proposal, kept when it is confirmed
             view["items"] = [{k: v for k, v in i.items() if k != "eid"} for i in self.ask["items"]]
         return view
@@ -1946,6 +2112,13 @@ class NilmRuntime:
         """One tap: do what the proposal says, with the same code as the buttons."""
         kind = self.ask.get("kind")
         state = self.ask_view()["state"]
+        if state == "answer" and self._undo and self.ask.get("noted"):        # "Undo" under a fact that was noted at once
+            todo, self._undo = self._undo, []
+            for undo in reversed(todo):
+                await undo()
+            self.ask = {"state": "undone", "kind": kind, "answer": "", "name": ""}
+            self._write_naming()
+            return
         if state == "done" and self._undo:          # the second tap takes it back
             todo, self._undo = self._undo, []
             for undo in reversed(todo):
@@ -1961,7 +2134,7 @@ class NilmRuntime:
             if not all(changes.possible(self, i) for i in items):
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
             done = [await changes.apply(self, i) for i in items]
-            self._undo = [u for u in done if u]
+            self._undo = self._undo + [u for u in done if u]            # what was noted at once is taken back with it
             await self.async_appliances_changed()
             self.ask = {"state": "done", "kind": kind, "answer": "", "name": "", "items": items}
             self.ask_text = ""
@@ -1982,7 +2155,7 @@ class NilmRuntime:
                 self.naming["type"] = guess_type(self.ask["name"])
             await self.async_label_picked()
             kept = [await changes.apply(self, i) for i in self.ask.get("items") or []]      # facts that came with it
-            self._undo = [u for u in kept if u]
+            self._undo = self._undo + [u for u in kept if u]
         self.ask = {"state": "done", "kind": kind, "answer": "", "name": ""}
         self.ask_text = ""
         self._write_naming()
@@ -2000,7 +2173,7 @@ class NilmRuntime:
         self._write_naming()
         facts = self._facts_for(ev)
         facts["offered_names"] = list(ev.get("choices") or [])
-        text = await async_explain(self.hass, self.entry.options.get(AI_ENTITY), facts)
+        text = await async_explain(self.hass, self._quick(), facts)
         if not text:
             self.ai_state = "failed"
             self._write_naming()
