@@ -33,7 +33,7 @@ from .nilm.history import context_changes, context_state, on_spans, resample, to
 from .nilm import groups as groups_mod
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
-from .nilm.signatures import name_fits
+from .nilm.signatures import BUILT_IN_GUESSES, bucket_of, name_fits
 from .nilm.store import signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
@@ -856,6 +856,7 @@ class NilmRuntime:
         shown = self.appliances()                   # not the names hidden behind a measured device
         mine = [n for n in dict.fromkeys(sig.name for sig in self.engine.library.sigs if sig.source == "personal")
                 if n in shown]
+        rejected = self.store.rejected()
         for e in unknown_events:
             # how often the same kind of event has happened, and what it could be: one tap to name it
             if e["group"] != e["id"]:
@@ -871,12 +872,22 @@ class NilmRuntime:
                 n = self._alias.get(n, n) if n else n
                 if n and n not in names:
                     names.append(n)
+            # Always something to tap: when learning has nothing to say, the home's known appliances, the likeliest first
+            cands = self._candidates(got[0] if got else None, rejected)
+            for n in cands:
+                if len(names) >= CHOICES:
+                    break
+                n = self._alias.get(n, n)
+                if n not in names:
+                    names.append(n)
             e["choices"] = names[:CHOICES]
+            e["candidates"] = cands
         by_id = {e["id"]: e for e in unknown_events}
         for e in unknown_events:
             if e["group"] != e["id"]:
                 top = by_id[e["group"]]
                 e["guesses"], e["choices"] = top.get("guesses", []), top.get("choices", [])
+                e["candidates"] = top.get("candidates", [])
         self.stats = {
             "unknown_events": unknown_events,
             "unknown_small": sum(1 for e in recent if e["power_w"] < LIST_MIN_W),
@@ -936,6 +947,24 @@ class NilmRuntime:
                 continue            # the guess from the library is the fridge we see in its temperature
             out.setdefault(name, category)
         return out
+
+    def _candidates(self, cyc, rejected: set[str]) -> list[str]:
+        """Every name the user may pick for an unknown event without typing: the home's known appliances, the likeliest
+        (best fit with the event) first, then the rest in alphabetical order. Never a name the user has ruled out: removed
+        as wrong, or a starter guess of an appliance the home does not have or that was said wrong for this kind of event."""
+        lib = self.engine.library
+        known = self.appliances()
+        kind = bucket_of(cyc.n_phases, cyc.total_w) if cyc is not None else None
+        yours = {sig.name for sig in lib.sigs if sig.source not in BUILT_IN_GUESSES} | set(self.metered_appliances()) | set(self.thermal)
+        ruled = {sig.name for sig in lib.sigs if sig.source in BUILT_IN_GUESSES
+                 and (sig.id in lib.skip or (kind is not None and (sig.id, kind) in lib.wrong))} - yours
+        fit: dict[str, float] = {}
+        if cyc is not None:
+            for sig, sc in lib.match(cyc, top=len(lib.sigs) or 1):
+                n = self._alias.get(sig.name, sig.name)
+                fit[n] = max(fit.get(n, 0.0), sc)
+        pool = [n for n in known if n not in rejected and n not in ruled]
+        return sorted(pool, key=lambda n: (-fit.get(n, 0.0), n.casefold()))[:60]
 
     def source(self, name: str) -> str:
         """named (by the user), measured (a device reports it), derived (seen in its own
@@ -1634,6 +1663,14 @@ class NilmRuntime:
             facts["measured_devices_near_event"] = near[:8]
         if self.naming.get("group") and ev.get("id") == self.naming.get("cycle_id") and (grp := self.group_view()):
             facts["group"] = self._group_facts(grp)
+        # what the owner really has on the screen to answer with (the AI must not point at anything that is not there)
+        shown = list(ev.get("choices") or [])
+        facts["on_screen"] = {
+            "name_buttons": shown[:CHOICES],
+            "show_all_names_button": len(ev.get("candidates") or []) > len(shown),
+            "own_name_field": True,
+            "more_than_one_thing_button": len(shown) >= 2,
+            "also": ["ask me later", "never ask about this"]}
         return facts
 
     def _group_facts(self, g: dict) -> dict:

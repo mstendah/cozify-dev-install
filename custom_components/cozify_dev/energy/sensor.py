@@ -84,7 +84,8 @@ class NilmUnknownSensor(_NilmBase):
     @property
     def extra_state_attributes(self):
         events = self._rt.stats.get("unknown_events", [])
-        return {"events": events, "groups": groups_of(events)}
+        # the long lists of names belong to the picked event (the pick select), not to every row of the list
+        return {"events": [{k: v for k, v in e.items() if k != "candidates"} for e in events], "groups": groups_of(events)}
 
 
 class NilmLastSensor(_NilmBase):

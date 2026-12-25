@@ -57,7 +57,7 @@ class EventSelect(NamingEntity, SelectEntity):
                 "result": self._rt.last_result,
                 "events_total": listed,         # every event of the groups shown: the number in the title of the list
                 "suggestion_for_group": bool(group),
-                "cycle_id_": None, "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [],
+                "cycle_id_": None, "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [], "candidates": ev.get("candidates") or [],
                 "similar": ev.get("similar"), "start": ev.get("start"), "end": ev.get("end"),
                 "power_w": ev.get("power_w"), "phases": ev.get("phases"),
                 "waiting": max(0, listed - (group["n"] if group else 1)) if ev else 0,
