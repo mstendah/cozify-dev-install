@@ -4,7 +4,7 @@ from __future__ import annotations
 from homeassistant.components.select import SelectEntity
 
 from .nilm_runtime import MIXED_HINT_W
-from .naming import CATEGORIES, NONE, TYPE_KEYS, NamingEntity, event_option, runtime_of
+from .naming import CATEGORIES, NONE, TYPE_KEYS, NamingEntity, event_option, group_option, runtime_of
 
 # Actions change the shared appliance learning state: one at a time
 PARALLEL_UPDATES = 1
@@ -32,23 +32,35 @@ class EventSelect(NamingEntity, SelectEntity):
     def _events(self) -> list[dict]:
         return list(self._rt.stats.get("unknown_events") or [])
 
+    def _reps(self) -> list[dict]:
+        """The newest event of each group of two or more (picking it picks the whole group)."""
+        return [ev for ev in self._events() if ev.get("group", ev["id"]) == ev["id"] and ev.get("similar", 1) > 1]
+
     @property
     def options(self) -> list[str]:
-        return [NONE, *(event_option(ev) for ev in self._events())]
+        return [NONE, *(event_option(ev) for ev in self._events()), *(group_option(ev) for ev in self._reps())]
 
     @property
     def current_option(self) -> str:
         ev = self._rt.unknown_event(self._rt.naming.get("cycle_id"))
-        return event_option(ev) if ev else NONE
+        if not ev:
+            return NONE
+        return group_option(ev) if self._rt.naming.get("group") else event_option(ev)
 
     @property
     def extra_state_attributes(self):
         ev = self._rt.unknown_event(self._rt.naming.get("cycle_id"))
         ev = ev or {}
-        return {"cycle_id": ev.get("id"), "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [],
+        group = self._rt.group_view()
+        listed = len(self._events())
+        return {"cycle_id": ev.get("id"), "subject": self._rt.subject_key(), "group": group,
+                "result": self._rt.last_result,
+                "events_total": listed,         # every event of the groups shown: the number in the title of the list
+                "suggestion_for_group": bool(group),
+                "cycle_id_": None, "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [],
                 "similar": ev.get("similar"), "start": ev.get("start"), "end": ev.get("end"),
                 "power_w": ev.get("power_w"), "phases": ev.get("phases"),
-                "waiting": max(0, len(self._events()) - 1) if ev else 0,
+                "waiting": max(0, listed - (group["n"] if group else 1)) if ev else 0,
                 "undo": self._rt.undo_kind,         # what the last naming or ignoring was, while it can be taken back
                 "ai_on": self._rt.ai_ask_on, "ai_name": self._rt.ai_name, "ai_state": self._rt.ai_state,
                 "ai_note": (self._rt.ai_answers.get(ev.get("id")) or {}).get("note") or "",
@@ -61,6 +73,10 @@ class EventSelect(NamingEntity, SelectEntity):
         if option == NONE:
             self._rt.async_pick(None)
             return
+        for ev in self._reps():
+            if group_option(ev) == option:
+                self._rt.async_pick(ev["id"], group=True)
+                return
         for ev in self._events():
             if event_option(ev) == option:
                 self._rt.async_pick(ev["id"])

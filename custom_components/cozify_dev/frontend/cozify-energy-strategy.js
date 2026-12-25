@@ -80,7 +80,11 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.",
     today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month",
     flow_unknown: "Unidentified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
-    q_waiting: "{0} more waiting", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", running_w: "Running", off_w: "Off",
+    q_waiting: "{0} more waiting",
+    g_title: "{0} similar events", g_same: "{0} times on {1} between {2} and {3}: something drew about {4} for {5}", g_span: "{0} times between {1} {2} and {3} {4}: something drew about {5} for {6}",
+    g_gap: "Usually about {0} min apart.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
+    ask_scope_group: "The AI Assistant sees these {0} events and your appliances, not the other tiles.", ask_name_all: "Name all {0} events {1}?", ask_do_all: "Do it for all {0}", ask_name_btn: "Name all {0}: {1}",
+    r_name: "Named {0} events", r_name1: "Named 1 event", r_ignore: "Ignored {0} events", r_ignore1: "Ignored 1 event", r_changed: " ({0} had changed meanwhile)", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", running_w: "Running", off_w: "Off",
     today_w: "today", 
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
@@ -141,7 +145,11 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.",
     today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad",
     flow_unknown: "Oidentifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag",
-    flow_total: "I dag", q_waiting: "{0} till väntar", q_today: "Idag", q_yesterday: "Igår", q_min: "min", running_w: "Igång",
+    flow_total: "I dag", q_waiting: "{0} till väntar",
+    g_title: "{0} liknande händelser", g_same: "{0} gånger {1} mellan {2} och {3}: något drog ungefär {4} i {5}", g_span: "{0} gånger mellan {1} {2} och {3} {4}: något drog ungefär {5} i {6}",
+    g_gap: "Oftast cirka {0} min mellan.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
+    ask_scope_group: "AI-assistenten ser de här {0} händelserna och dina apparater, inte de andra rutorna.", ask_name_all: "Namnge alla {0} händelser {1}?", ask_do_all: "Gör det för alla {0}", ask_name_btn: "Namnge alla {0}: {1}",
+    r_name: "Namngav {0} händelser", r_name1: "Namngav 1 händelse", r_ignore: "Ignorerade {0} händelser", r_ignore1: "Ignorerade 1 händelse", r_changed: " ({0} hade ändrats under tiden)", q_today: "Idag", q_yesterday: "Igår", q_min: "min", running_w: "Igång",
     off_w: "Av", today_w: "i dag", 
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
@@ -204,7 +212,11 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.",
     today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi",
     flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään",
-    flow_total: "Tänään", q_waiting: "{0} odottaa vielä", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min",
+    flow_total: "Tänään", q_waiting: "{0} odottaa vielä",
+    g_title: "{0} vastaavaa tapahtumaa", g_same: "{0} kertaa {1} välillä {2}–{3}: jokin veti noin {4} {5} ajan", g_span: "{0} kertaa välillä {1} {2} ja {3} {4}: jokin veti noin {5} {6} ajan",
+    g_gap: "Yleensä noin {0} min välein.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
+    ask_scope_group: "Tekoälyavustaja näkee nämä {0} tapahtumaa ja laitteesi, ei muita ruutuja.", ask_name_all: "Nimetäänkö kaikki {0} tapahtumaa {1}?", ask_do_all: "Tee se kaikille {0}", ask_name_btn: "Nimeä kaikki {0}: {1}",
+    r_name: "Nimettiin {0} tapahtumaa", r_name1: "Nimettiin 1 tapahtuma", r_ignore: "Ohitettiin {0} tapahtumaa", r_ignore1: "Ohitettiin 1 tapahtuma", r_changed: " ({0} oli ehtinyt muuttua)", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min",
     running_w: "Päällä", off_w: "Pois", today_w: "tänään", 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
@@ -543,7 +555,7 @@ const guessMark = (hass, id) => (((hass.states[id] || {}).attributes || {}).sour
 // The appliance tapped: consumption and cost now, today, 7 days and this month, and its corrections.
 // The words of the AI box, the same wherever it sits (the event card, an appliance's detail)
 function askLabels(l) {
-  return { aboutApp: T(l, "ask_about_app"), scopeApp: T(l, "ask_scope_app"), regarding: T(l, "ask_regarding"), about: T(l, "ask_about"), scope: T(l, "ask_scope"), ai: T(l, "ask_title"), day: [T(l, "q_today"), T(l, "q_yesterday")], min: T(l, "q_min"), suggest: T(l, "q_ask"), asking: T(l, "q_asking"), explain: T(l, "q_explain"), hint: T(l, "ask_hint"), newChat: T(l, "ask_new"), send: T(l, "ask_send"), do: T(l, "ask_do"), uses: T(l, "ask_uses"),
+  return { aboutApp: T(l, "ask_about_app"), scopeApp: T(l, "ask_scope_app"), regarding: T(l, "ask_regarding"), about: T(l, "ask_about"), scope: T(l, "ask_scope"), ai: T(l, "ask_title"), day: [T(l, "q_today"), T(l, "q_yesterday")], min: T(l, "q_min"), suggest: T(l, "q_ask"), asking: T(l, "q_asking"), explain: T(l, "q_explain"), scopeGroup: T(l, "ask_scope_group"), nameAllQ: T(l, "ask_name_all"), doAll: T(l, "ask_do_all"), nameAllBtn: T(l, "ask_name_btn"), hint: T(l, "ask_hint"), newChat: T(l, "ask_new"), send: T(l, "ask_send"), do: T(l, "ask_do"), uses: T(l, "ask_uses"),
           reading: T(l, "tell_reading"), failed: T(l, "ask_failed"), done: T(l, "ask_done"), waiting: T(l, "tell_waiting"),
           blocked: T(l, "tell_blocked"), none: T(l, "tell_none"), tell_proposal: T(l, "tell_proposal"), name_proposal: T(l, "ask_name"),
           rename: T(l, "fix_rename"), merge: T(l, "fix_merge"), remove: T(l, "fix_remove"), change_type: T(l, "fix_change_type"),
@@ -652,7 +664,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
         labels: askLabels(l) } : undefined,
       labels: { kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), started: T(l, "q_started"),
         for: T(l, "q_for"), min: T(l, "q_min"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
-        big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done") } });
+        big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
+        gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gGap: T(l, "g_gap"), gAll: T(l, "g_all") } });
     const press = (id) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id } });
     const ask = { condition: "state", entity: pick, state_not: "–" };
     // The one box: a correction, a name, what happened or a question. The AI Task works out which; a change is
@@ -691,7 +704,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), header: T(l, "banner_n"), similar: T(l, "similar") } }] : [];
+      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), header: T(l, "banner_n"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gFold: T(l, "g_fold"),
+        rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
     return { title: T(l, "teach"), path: "teach", type: "sections", max_columns: 2, sections: [{ type: "grid", column_span: 2, cards }] };
@@ -1269,8 +1283,27 @@ class CozifyEventCard extends HTMLElement {
       const mins = Math.max(1, Math.round(((x.end || x.start) - x.start) / 60));
       const ph = x.phases === 1 ? L.p1 : L.pN.replace("{0}", x.phases);
       const choices = (x.choices || []).map((n, i) => [n, c.entities.choices[i]]).filter(([, id]) => id);
-      html = `<div class="frame amber"><div class="kick">${esc(L.kicker)}</div><div class="head">${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw} kW</b> ${esc(L.for)} <b>${mins} ${esc(L.min)}</b> <span class="muted">(${esc(ph)})</span></div>` +
-        (x.similar > 1 ? `<div class="muted" style="padding-top:6px">${esc(L.times.replace("{0}", x.similar))}</div>` : "") +
+      // A group is one card for all its events: how many, when, how big and how long, and that the answer covers them all
+      const g = x.group;
+      let headInner = `${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw} kW</b> ${esc(L.for)} <b>${mins} ${esc(L.min)}</b> <span class="muted">(${esc(ph)})</span>`;
+      let groupLines = "";
+      if (g) {
+        const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000), dayOf = (t) => {
+          const a = Math.round((mid(now) - mid(t)) / 86400000);
+          return a === 0 ? L.day[0].toLowerCase() : a === 1 ? L.day[1].toLowerCase() : t.getDate() + "." + (t.getMonth() + 1) + ".";
+        }, clk = (t) => `${p(t.getHours())}:${p(t.getMinutes())}`;
+        const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
+        const len = `<b>${m1 === m2 ? m1 : m1 + "–" + m2} ${esc(L.min)}</b>`;
+        const power = `<b class="kw">${(g.power_typ / 1000).toFixed(1).replace(".", c.comma)} kW</b>`;
+        const same = mid(d1) === mid(d2);
+        const fill = (tpl, vals) => esc(tpl).replace(/\{(\d)\}/g, (_, i) => vals[Number(i)] ?? "");
+        headInner = (same ? fill(L.gSame, [g.n, esc(dayOf(d2)), clk(d1), clk(d2), power, len])
+          : fill(L.gSpan, [g.n, esc(dayOf(d1)), clk(d1), esc(dayOf(d2)), clk(d2), power, len])) + ` <span class="muted">(${esc(ph)})</span>`;
+        groupLines = (g.gap_typ != null ? `<div class="muted" style="padding-top:6px">${esc(L.gGap.replace("{0}", Math.max(1, Math.round(g.gap_typ / 60))))}</div>` : "") +
+          `<div class="muted" style="padding-top:6px"><b>${esc(L.gAll.replace("{0}", g.n))}</b></div>`;
+      }
+      html = `<div class="frame amber"><div class="kick">${esc(L.kicker)}</div><div class="head">${headInner}</div>` + groupLines +
+        (!g && x.similar > 1 ? `<div class="muted" style="padding-top:6px">${esc(L.times.replace("{0}", x.similar))}</div>` : "") +
         (x.power_w >= (x.mixed_hint_w || 10000) ? `<div class="muted" style="padding-top:6px">${esc(L.big)}</div>` : "") +
         (choices.length ? `<div style="padding-top:10px;font-weight:600">${esc(L.tap)}</div>` : "") +
         choices.map(([n, id], i) => `<button class="opt" data-i="${i}" type="button"><ha-icon icon="mdi:tag-check"></ha-icon>${(x.together || []).includes(n) ? "✓ " : ""}${esc(names[n] || n)}</button>`).join("") +
@@ -1299,9 +1332,10 @@ class CozifyEventCard extends HTMLElement {
 // Whether the answer on screen was given for the subject of this chat: only then does it go into the chat.
 // `last` is the subject the person last sent a message about, `x` the state of the box, `pa` the picked event.
 function replyBelongs(key, last, x, pa, scoped) {
-  if (!scoped && x.subject != null && pa.cycle_id != null && x.subject !== pa.cycle_id) return false;
+  const now = pa.subject != null ? pa.subject : pa.cycle_id;        // a picked group is "g<id>": its own conversation
+  if (!scoped && x.subject != null && now != null && x.subject !== now) return false;
   if (last === key) return true;
-  return last === undefined && !scoped && x.subject != null && x.subject === pa.cycle_id;      // an answer waiting when the page was opened
+  return last === undefined && !scoped && x.subject != null && x.subject === now;      // an answer waiting when the page was opened
 }
 window.__cozifyDevAskInternals = { replyBelongs };
 
@@ -1323,7 +1357,8 @@ class CozifyAskCard extends HTMLElement {
         background: rgba(0,0,0,0.25); border: 1px solid rgba(186,104,200,0.35); transition: box-shadow .2s, border-color .2s; }
       .box:focus-within { border-color: rgba(186,104,200,0.9); box-shadow: 0 0 14px rgba(186,104,200,0.35); }
       textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: transparent; color: var(--primary-text-color);
-        font: inherit; font-size: 15px; line-height: 1.4; padding: 8px 0; min-height: 48px; max-height: 160px; overflow-y: auto; box-sizing: border-box; }
+        font: inherit; font-size: 16px; line-height: 1.4; padding: 8px 0; min-height: 48px;      /* 16 px: a smaller font makes iOS zoom the page when the box is focused */
+         max-height: 160px; overflow-y: auto; box-sizing: border-box; }
       textarea::placeholder { color: var(--secondary-text-color); opacity: .8; }
       button.send { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #fff;
         background: linear-gradient(135deg, #ba68c8, #7e57c2); box-shadow: 0 0 12px rgba(186,104,200,0.5); display: grid; place-items: center; }
@@ -1384,7 +1419,7 @@ class CozifyAskCard extends HTMLElement {
     const h = this._hass, c = this._c;
     const scope = c.scope && h && h.states[c.scope.entity] ? h.states[c.scope.entity].state : null;
     const pick = h && h.states[c.entities.pick];
-    return scope ? "app:" + scope : "event:" + String(pick && pick.attributes.start != null ? pick.attributes.start : "");
+    return scope ? "app:" + scope : (pick && pick.attributes.group ? "group:" : "event:") + String(pick && pick.attributes.start != null ? pick.attributes.start : "");
   }
   _log() {
     const all = (window.__cozifyDevAskChats = window.__cozifyDevAskChats || {});
@@ -1444,7 +1479,7 @@ class CozifyAskCard extends HTMLElement {
       this._root.querySelector(".who .ev").textContent = `${L.about}: ${day} ${p2(d.getHours())}:${p2(d.getMinutes())} · ${(pa.power_w / 1000).toFixed(1)} kW · ${Math.max(1, Math.round(((pa.end || pa.start) - pa.start) / 60))} ${L.min}`;
     }
     this._root.querySelector(".who .t").textContent = L.ai;
-    if (!scope) { this._prefix = ""; this._root.querySelector(".who .sc").textContent = L.scope; }
+    if (!scope) { this._prefix = ""; this._root.querySelector(".who .sc").textContent = pa.group ? L.scopeGroup.replace("{0}", pa.group.n) : L.scope; }
     // The box keeps what is typed. It changes only when the subject changes (that subject's own draft comes back) or a
     // failed question gives its text back; a state update never touches the text, the focus or the cursor.
     const typed = (h.states[c.entities.text] || {}).state || "";
@@ -1489,12 +1524,12 @@ class CozifyAskCard extends HTMLElement {
       let t;
       if (listed && x.kind === "changes") t = "";
       else if (state === "answer") t = x.answer || "";
-      else if (state === "proposal") t = x.kind === "fix" ? L[x.action === "rename" && x.merge ? "merge" : x.action] : x.kind === "tell" ? L.tell_proposal : L.name_proposal;
+      else if (state === "proposal") t = x.kind === "fix" ? L[x.action === "rename" && x.merge ? "merge" : x.action] : x.kind === "tell" ? L.tell_proposal : x.group ? L.nameAllQ : L.name_proposal;
       else if (state === "done") t = L.done;
       else if (state === "undone") t = L.undone;
       else if (state === "failed") t = (L.failed || "").replace("{0}", aiName);
       else t = L[state] || "";
-      t = (t || "").replace("{0}", x.kind === "tell" ? x.count : (x.a || "")).replace("{1}", x.kind === "tell" ? (x.a || "") : (x.b || ""));
+      t = (t || "").replace("{0}", x.kind === "tell" ? x.count : x.group && x.kind === "name" ? x.group : (x.a || "")).replace("{1}", x.kind === "tell" ? (x.a || "") : (x.b || ""));
       const notes = [];
       if (state === "proposal" && (x.kind === "name" || x.kind === "changes") && x.answer) notes.push(x.answer);
       if (x.advice) notes.push(x.advice);
@@ -1533,7 +1568,8 @@ class CozifyAskCard extends HTMLElement {
       html = `<div class="bubble">` + (note ? `<div>${esc(note)}</div>` : "") + (why ? `<div class="note">${esc(why)}</div>` : "") + `</div>`;
     } else if (state !== "idle") {
       const conf = h.states[c.entities.confirm];
-      const tap = state === "proposal" ? L.do : state === "done" && x.undo ? L.undo : "";
+      const all = state === "proposal" && x.group ? (x.kind === "name" ? L.nameAllBtn.replace("{0}", x.group).replace("{1}", x.b || "") : L.doAll.replace("{0}", x.group)) : "";
+      const tap = all || (state === "proposal" ? L.do : state === "done" && x.undo ? L.undo : "");
       if (tap && conf && conf.state !== "unavailable") html = `<button class="do" type="button">${esc(tap)}</button>`;
     }
     if (out.dataset.html !== html) {
@@ -1571,7 +1607,7 @@ class CozifyHouseholdCard extends HTMLElement {
     const models = (ch.kinds || []).filter((k) => s.have.has(k)).map((k) =>
       `<label style="display:block;margin-top:10px;font-size:13px;opacity:.8">${hhEsc(T(l, "kind_" + k))}: ${hhEsc(T(l, "hh_model"))}` +
       `<input data-model="${hhEsc(k)}" maxlength="80" value="${hhEsc(s.models[k] || "")}" style="display:block;box-sizing:border-box;width:100%;margin-top:4px;` +
-      `padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.3);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font-size:15px"></label>`).join("");
+      `padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.3);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font-size:16px"></label>`).join("");
     const head = `<div data-toggle role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;cursor:${c.collapsed ? "pointer" : "default"}">` +
       `<ha-icon icon="mdi:home-heart" style="color:rgb(${rgb});filter:drop-shadow(0 0 6px rgba(${rgb},0.6))"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "hh_title"))}</div>` +
@@ -1779,7 +1815,9 @@ class CozifyTeachCard extends HTMLElement {
       background: rgba(100,181,246,0.14); border: 1px solid rgba(100,181,246,0.55); } .undo ha-icon { --mdc-icon-size: 16px; }
     .row { width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: var(--primary-text-color); cursor: pointer; border-radius: 16px; padding: 11px 14px; min-height: 48px;
       display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.16); }
-    .row .t { display: flex; flex-direction: column; min-width: 0; flex: 1; } .row.sub { margin-left: 22px; width: calc(100% - 22px); min-height: 40px; }
+    .row .t { display: flex; flex-direction: column; min-width: 0; flex: 1; } .rw { display: flex; gap: 6px; align-items: stretch; } .rw.sub { margin-left: 22px; } .rw .row { flex: 1; min-width: 0; width: auto; } .rw.sub .row { min-height: 40px; }
+    .chev { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 16px; cursor: pointer; color: var(--primary-text-color); display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.16); } .chev ha-icon { --mdc-icon-size: 24px; color: #ffca28; } .chev:active { transform: scale(.94); }
     .row .n { font-size: 12px; font-weight: 700; color: #ffca28; flex: none; }
     .row.sel { border-color: rgba(100,181,246,0.95); box-shadow: 0 0 14px rgba(100,181,246,0.5); background: linear-gradient(135deg, rgba(100,181,246,0.18), rgba(100,181,246,0.03)); }
     .row ha-icon { --mdc-icon-size: 20px; color: #ffca28; flex: none; } .row .when { font-weight: 600; } .row .what { color: var(--secondary-text-color); font-size: 13px; }
@@ -1792,59 +1830,69 @@ class CozifyTeachCard extends HTMLElement {
   _paint() {
     const h = this._hass, c = this._c, L = c.labels;
     const un = h.states[c.entities.unknown], pick = h.states[c.entities.pick];
-    const events = ((un && un.attributes.events) || []).slice().sort((a, b) => b.start - a.start);
+    const events = ((un && un.attributes.events) || []).slice();
+    const byId = new Map(events.map((e) => [e.id, e]));
+    // The groups come from the integration (one rule for the list, the card, the title and the naming): the same number of phases, a power
+    // within 20 % of the biggest. An event alone is a group of one.
+    const groups = (un && un.attributes.groups) || events.map((e) => ({ n: 1, ids: [e.id], rep: e.id }));
     const picked = pick && pick.state;
-    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";");
     const options = (pick && pick.attributes.options) || [];
     const p2 = (n) => String(n).padStart(2, "0"), now = new Date();
     const mid = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
     const dec = c.dec || ".";
+    const dayOf = (d) => { const age = Math.round((mid(now) - mid(d)) / 86400000); return age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + "."; };
+    const clock = (d) => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
     const view = (ev) => {
-      const d = new Date(ev.start * 1000), age = Math.round((mid(now) - mid(d)) / 86400000);
-      const day = age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + ".";
+      const d = new Date(ev.start * 1000);
       const opt = options.find((o) => String(o).startsWith("#" + ev.id + " "));
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
-      return { id: ev.id, opt, sel: !!opt && opt === picked, day, time: `${p2(d.getHours())}:${p2(d.getMinutes())}`, what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW · ${mins} ${L.min}` };
+      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW · ${mins} ${L.min}` };
     };
-    // Similar events, the way the integration counts them (the same number of phases, within 20 % of the power): one row that opens into the
-    // single events. Display only: each event is named on its own; naming one usually names the similar ones too (never promised).
-    const left = events.slice(), groups = [];
-    while (left.length) {
-      const a = left.shift(), mine = [a];
-      for (let i = 0; i < left.length;) { const o = left[i]; if (o.phases === a.phases && Math.abs(o.power_w - a.power_w) <= 0.2 * a.power_w) { mine.push(o); left.splice(i, 1); } else i += 1; }
-      groups.push({ key: String(a.id), items: mine.map(view), n: Math.max(mine.length, Number(a.similar) || 1) });
-    }
     this._open = this._open || {};
     const rows = [];
     groups.forEach((g) => {
-      const first = g.items[0];
-      if (g.items.length === 1) { rows.push({ ...first, rk: "e" + first.id, when: `${first.day} ${first.time}`, n: g.n > 1 ? g.n : 0 }); return; }
-      const sel = g.items.some((x) => x.sel), exp = sel || !!this._open[g.key];
-      rows.push({ head: true, rk: "h" + g.key, key: g.key, exp, sel: false, n: g.n, when: `${first.day} ${first.time}`, what: first.what });
-      if (exp) g.items.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
+      const members = g.ids.map((id) => byId.get(id)).filter(Boolean).map(view);
+      if (!members.length) return;
+      if (members.length === 1 || g.n < 2) { const m = members[0]; rows.push({ ...m, rk: "e" + m.id, when: `${m.day} ${m.time}` }); return; }
+      // a group of events: its header is a row of its own (tap = answer them all), the single events fold under it
+      const gopt = options.find((o) => String(o).startsWith("G#" + g.rep + " "));
+      const exp = members.some((x) => x.sel) || !!this._open[g.rep];
+      const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000);
+      const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
+      const span = mid(d1) === mid(d2) ? `${dayOf(d2)} ${clock(d1)}–${clock(d2)}` : `${dayOf(d1)} ${clock(d1)} – ${dayOf(d2)} ${clock(d2)}`;
+      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: !!gopt && gopt === picked, exp, when: L.gTitle.replace("{0}", members.length),
+        what: `${(g.power_typ / 1000).toFixed(1).replace(".", dec)} kW · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` });
+      if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     this._rows = rows;
-    // Undo the last naming or ignoring: only when the backend has the button and says there is something to take back
+    // Undo the last naming or ignoring (of a single event or of a whole group): only when the backend has the button and something to take back
     const undo = c.undo && h.states[c.undo] && pick && pick.attributes.undo ? this._root.querySelector(".undo") : null;
     this._root.querySelector(".undo").hidden = !undo;
     if (undo) {
-      undo.querySelector("span").textContent = L.undo;
+      const r = pick.attributes.result, one = r && r.n === 1;
+      const said = r && (r.kind === "name" || r.kind === "ignore") && r.n > 0 && r.of >= r.n
+        ? (one ? (r.kind === "name" ? L.rName1 : L.rIgnore1) : (r.kind === "name" ? L.rName : L.rIgnore)).replace("{0}", r.n) + (r.of > r.n ? L.rChanged.replace("{0}", r.of - r.n) : "") + " · " : "";
+      undo.querySelector("span").textContent = said + L.undo;
       if (!undo._bound) { undo._bound = true; undo.querySelector("button").addEventListener("click", () => this._hass.callService("button", "press", { entity_id: this._c.undo })); }
     }
-    this._root.querySelector(".kick").textContent = L.header.replace("{0}", events.length);
+    this._root.querySelector(".kick").textContent = L.header.replace("{0}", (pick && pick.attributes.events_total) || events.length);
     this._root.querySelector(".frame").hidden = !events.length;
     this._stack();
-    // The rows are kept and updated in place (a state update changes a row's text, never its place), and the opened event is moved only
-    // when another event is opened: moving it would drop the keyboard of a phone and the text being typed.
+    // The rows are kept and updated in place (a state update changes a row's text, never its place), and the opened card is moved only
+    // when something else is opened: moving it would drop the keyboard of a phone and the text being typed.
     const box = this._root.querySelector(".rows");
     if (!this._rowEls) {
       this._rowEls = new Map();
       box.addEventListener("click", async (ev) => {
+        const chev = ev.target.closest && ev.target.closest("button.chev");
+        if (chev) {                       // the chevron only folds and unfolds the single events of a group
+          const r = chev.parentNode._r;
+          if (r) { this._open[r.key] = !r.exp; this._paint(); }
+          return;
+        }
         const b = ev.target.closest && ev.target.closest("button.row");
-        const r = b && b._r;
-        if (!r) return;
-        if (r.head) { this._open[r.key] = !r.exp; this._paint(); return; }
-        if (!r.opt) return;
+        const r = b && b.parentNode._r;
+        if (!r || !r.opt) return;
         // tapping the open row again closes it
         await this._hass.callService("select", "select_option", { entity_id: this._c.entities.pick, option: r.sel ? "–" : r.opt });
         if (!r.sel) requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) this._detail.scrollIntoView({ behavior: "smooth", block: "nearest" }); }));
@@ -1853,26 +1901,35 @@ class CozifyTeachCard extends HTMLElement {
     const wide = !!(window.matchMedia && window.matchMedia("(min-width: 900px)").matches);
     const want = [], seen = new Set();
     rows.forEach((r) => {
-      let b = this._rowEls.get(r.rk);
-      if (!b) {
-        b = document.createElement("button"); b.type = "button";
-        b.innerHTML = `<ha-icon></ha-icon><span class="t"><span class="when"></span><span class="what"></span></span>`;
-        this._rowEls.set(r.rk, b);
+      let w = this._rowEls.get(r.rk);
+      if (!w) {
+        w = document.createElement("div");
+        w.innerHTML = `<button type="button" class="row"><ha-icon></ha-icon><span class="t"><span class="when"></span><span class="what"></span></span></button>` +
+          (r.head ? `<button type="button" class="chev"><ha-icon></ha-icon></button>` : "");
+        this._rowEls.set(r.rk, w);
       }
-      seen.add(r.rk); b._r = r;
-      const cls = `row${r.sel ? " sel" : ""}${r.sub ? " sub" : ""}`;
-      if (b.className !== cls) b.className = cls;
+      seen.add(r.rk); w._r = r;
+      const cls = `rw${r.sub ? " sub" : ""}`;
+      if (w.className !== cls) w.className = cls;
+      const b = w.querySelector(".row");
+      const bcls = `row${r.sel ? " sel" : ""}${r.head ? " head" : ""}`;
+      if (b.className !== bcls) b.className = bcls;
       b.setAttribute("aria-pressed", String(!!r.sel));
-      const icon = r.head ? (r.exp ? "mdi:chevron-down" : "mdi:chevron-right") : "mdi:help-circle-outline", ic = b.firstChild;
+      const ic = b.querySelector("ha-icon"), icon = r.head ? "mdi:layers-triple-outline" : "mdi:help-circle-outline";
       if (ic.getAttribute("icon") !== icon) ic.setAttribute("icon", icon);
       const [wh, wt] = b.querySelectorAll(".when, .what");
-      const what = r.what ? `${r.what}${r.n > 1 ? ` · ${L.similar.replace("{0}", r.n)}` : ""}` : "";
       if (wh.textContent !== r.when) wh.textContent = r.when;
-      if (wt.textContent !== what) wt.textContent = what;
-      wt.hidden = !what;
-      want.push(b);
+      if ((wt.textContent || "") !== (r.what || "")) wt.textContent = r.what || "";
+      wt.hidden = !r.what;
+      const chev = w.querySelector(".chev");
+      if (chev) {
+        chev.setAttribute("aria-expanded", String(!!r.exp)); chev.setAttribute("aria-label", L.gFold); chev.title = L.gFold;
+        const ci = chev.querySelector("ha-icon"), cicon = r.exp ? "mdi:chevron-down" : "mdi:chevron-right";
+        if (ci.getAttribute("icon") !== cicon) ci.setAttribute("icon", cicon);
+      }
+      want.push(w);
     });
-    for (const [k, b] of this._rowEls) if (!seen.has(k)) { b.remove(); this._rowEls.delete(k); }
+    for (const [k, w] of this._rowEls) if (!seen.has(k)) { w.remove(); this._rowEls.delete(k); }
     const at = rows.findIndex((r) => r.sel), open = at >= 0 ? want[at] : null;
     this._detail.hidden = !open;
     if (open && !wide) want.splice(want.indexOf(open) + 1, 0, this._detail);      // a phone: right under the tapped row

@@ -30,6 +30,7 @@ from .nilm.categories import guess_category
 from .nilm.engine import BIG_W
 from . import changes, describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
+from .nilm import groups as groups_mod
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
 from .nilm.signatures import name_fits
@@ -311,6 +312,7 @@ class NilmRuntime:
         self._reliability_at = 0.0
         self._unreliable_logged: set[str] = set()
         self._skipped: set[int] = set()   # events the user skipped for now
+        self.last_result: dict | None = None     # what the last answer to a question did: {"kind", "n", "of", "at"}
         self.ai_answers: dict[int, dict] = {}   # event id -> {"names": [...], "note": "..."} from the user's AI Task
         self.ai_state = "idle"                  # idle, asking, failed (done = an answer exists for the picked event)
         self.tell_text = ""                     # the sentence typed under "Tell what happened"
@@ -408,6 +410,16 @@ class NilmRuntime:
         await self.hass.async_add_executor_job(self.store.remove_not_same, device, appliance)
         self._same[(device, appliance)] = 0
         self._same_at.pop((device, appliance), None)
+
+    def _label_ids(self, ids: list[int], pick: int, name: str, category: str) -> None:
+        """Executor: name events. One event is named as ever. A group is one answer about one pattern: the learning
+        gets ONE example (the event of the group closest to its typical power), so thirteen events named with one tap
+        are one confirmation, not thirteen; the others are named too but marked 'group', which the learning that
+        is rebuilt from the user's namings does not count."""
+        if len(ids) < 2:
+            self.engine.label(ids[0], name, category)
+            return
+        self.engine.label_group(ids, pick, name, category)
 
     async def async_name_event(self, cycle_id: int, name: str) -> None:
         """The user's answer to "what was this?" from a notification: the same as the label_cycle action."""
@@ -830,15 +842,24 @@ class NilmRuntime:
                            if abs(r[k]) > 0.25 * max(abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"]), 1)),
              "suggestion": r["label"] if r["label_src"] == "context" else None}
             for r in self.store.unknown(200)]
-        # the biggest first: one answer about a 7 kW load is worth more than ten about 300 W
-        unknown_events = sorted((e for e in recent if e["power_w"] >= LIST_MIN_W), key=lambda e: -e["power_w"])[:10]
+        # Events of the same kind are one group (nilm/groups.py): the biggest group first, since one answer about a 7 kW
+        # load is worth more than ten about 300 W. Every event of a shown group is listed, so that a group can be
+        # answered as one; only the newest of a group (its representative) gets its own names worked out, the others
+        # are the same kind of event and share them.
+        shown = groups_mod.group_events([e for e in recent if e["power_w"] >= LIST_MIN_W])[:groups_mod.MAX_GROUPS]
+        unknown_events = []
+        for members in shown:
+            members = members[:groups_mod.MAX_MEMBERS]
+            for e in members:
+                e["group"], e["similar"] = members[0]["id"], len(members)
+            unknown_events += members
         shown = self.appliances()                   # not the names hidden behind a measured device
         mine = [n for n in dict.fromkeys(sig.name for sig in self.engine.library.sigs if sig.source == "personal")
                 if n in shown]
         for e in unknown_events:
             # how often the same kind of event has happened, and what it could be: one tap to name it
-            e["similar"] = sum(1 for o in recent if o["phases"] == e["phases"]
-                               and abs(o["power_w"] - e["power_w"]) <= 0.2 * e["power_w"])
+            if e["group"] != e["id"]:
+                continue                    # a member of a group: filled in from its representative below
             got = self.store.get_cycle(e["id"])
             scored = [(sig.name, sc) for sig, sc in (self.engine.library.match(got[0], top=6) if got else []) if sc >= 0.3][:2]
             guesses = [n for n, _ in scored]
@@ -851,6 +872,11 @@ class NilmRuntime:
                 if n and n not in names:
                     names.append(n)
             e["choices"] = names[:CHOICES]
+        by_id = {e["id"]: e for e in unknown_events}
+        for e in unknown_events:
+            if e["group"] != e["id"]:
+                top = by_id[e["group"]]
+                e["guesses"], e["choices"] = top.get("guesses", []), top.get("choices", [])
         self.stats = {
             "unknown_events": unknown_events,
             "unknown_small": sum(1 for e in recent if e["power_w"] < LIST_MIN_W),
@@ -1513,14 +1539,35 @@ class NilmRuntime:
                 return ev
         return None
 
-    @callback
-    def async_pick(self, cycle_id: int | None) -> None:
-        """The user picked an unknown event to name; offer its suggestion as the name."""
+    def group_members(self, cycle_id) -> list[dict]:
+        """The listed events of the group this event belongs to, newest first (just itself when it has no company)."""
         ev = self.unknown_event(cycle_id)
+        if ev is None:
+            return []
+        key = ev.get("group", ev["id"])
+        return [e for e in self.stats.get("unknown_events") or [] if e.get("group", e["id"]) == key]
+
+    def group_view(self) -> dict | None:
+        """The numbers of the group on the dashboard (None when a single event is picked): how many, when, how big,
+        how long, how far apart. Exactly the events that were there when the group was picked."""
+        ids = self.naming.get("group_ids") or []
+        if not self.naming.get("group") or len(ids) < 2:
+            return None
+        members = [e for e in self.stats.get("unknown_events") or [] if e["id"] in ids]
+        return groups_mod.summary(members) if len(members) >= 2 else None
+
+    @callback
+    def async_pick(self, cycle_id: int | None, group: bool = False) -> None:
+        """The user picked an unknown event, or the group it belongs to, to name; offer its suggestion as the name.
+        A group is answered as one: the ids of its events are noted now, and an answer applies to exactly those."""
+        ev = self.unknown_event(cycle_id)
+        members = self.group_members(cycle_id) if group else []
+        grouped = len(members) > 1
         self.naming = {"cycle_id": cycle_id if ev else None,
                        "name": (ev or {}).get("suggestion") or "",
                        "category": self.naming.get("category", "other"), "make": "", "model": "",
-                       "type": guess_type((ev or {}).get("suggestion") or ""), "mixing": False, "together": []}
+                       "type": guess_type((ev or {}).get("suggestion") or ""), "mixing": False, "together": [],
+                       "group": grouped, "group_ids": [e["id"] for e in members] if grouped else []}
         self._write_naming()
 
     @callback
@@ -1534,13 +1581,18 @@ class NilmRuntime:
                 self.async_pick(None)
             return
         best = next((ev for ev in left if ev.get("suggestion")), left[0])
+        if best.get("similar", 1) > 1:
+            self.async_pick(best.get("group", best["id"]), group=True)       # a group is asked about as one
+            return
         self.async_pick(best["id"])
 
     async def async_skip_picked(self) -> None:
         """Not now: move on to the next event; the skipped one comes back after a restart."""
         cid = self.naming.get("cycle_id")
+        ids = await self._group_targets()
         if cid is not None:
-            self._skipped.add(cid)
+            self._skipped.update(ids or [cid])
+            self._set_result("skip", len(ids or [cid]), len(self.naming.get("group_ids") or [cid]))
         self.async_pick(None)
         self.async_auto_pick()
 
@@ -1580,7 +1632,24 @@ class NilmRuntime:
             near.append({"device": str(m.name)[:60], "role": m.role or "device", "changes_w": rows[:8]})
         if near:
             facts["measured_devices_near_event"] = near[:8]
+        if self.naming.get("group") and ev.get("id") == self.naming.get("cycle_id") and (grp := self.group_view()):
+            facts["group"] = self._group_facts(grp)
         return facts
+
+    def _group_facts(self, g: dict) -> dict:
+        """What the AI is told about a group: how many events, when, how big and how long, how far apart. Numbers
+        and times only, in the words the AI is asked to use."""
+        now, local = dt_util.now(), lambda t: when_text(dt_util.as_local(dt_util.utc_from_timestamp(t)), dt_util.now())
+        rng = lambda lo, hi, f=lambda v: v: [f(lo)] if lo == hi else [f(lo), f(hi)]      # noqa: E731
+        out = {"events": g["n"], "first_event": local(g["first"]), "last_event": local(g["last"]),
+               "typical_power_kw": round(g["power_typ"] / 1000, 1),
+               "power_kw": rng(g["power_min"], g["power_max"], lambda w: round(w / 1000, 1)),
+               "minutes": rng(g["dur_min"], g["dur_max"], lambda sec: max(1, round(sec / 60))),
+               "phases": g["phases"]}
+        if g.get("gap_typ") is not None:
+            out["typical_minutes_between_events"] = round(g["gap_typ"] / 60, 1)
+            out["minutes_between_events"] = rng(g["gap_min"], g["gap_max"], lambda sec: round(sec / 60, 1))
+        return out
 
     async def async_ask_ai(self) -> None:
         """Ask the user's AI Task what the picked event was; the answer is checked and offered as the usual
@@ -1712,7 +1781,7 @@ class NilmRuntime:
         self.ask_text = ""                      # the box empties when the sentence is sent, like a chat
         self.ask = {"state": "reading", "kind": None, "answer": "", "name": ""}
         self._ask_pending = text
-        self._ask_for = self.naming.get("cycle_id")
+        self._ask_for = self.subject_key()
         self._write_naming()
         ev = self.unknown_event(self.naming.get("cycle_id"))
         facts = None
@@ -1720,8 +1789,8 @@ class NilmRuntime:
             facts = self._facts_for(ev)
         self._undo = []
         known = changes.devices(self)
-        subject = self.naming.get("cycle_id")
-        if subject != self._ask_subject:        # another event: a conversation of its own
+        subject = self.subject_key()
+        if subject != self._ask_subject:        # another event, or a group: a conversation of its own
             self._ask_thread, self._ask_subject = [], subject
         self._ask_thread = self._live_thread()
         last = [[q, a] for _t, q, a in self._ask_thread] or None
@@ -1799,9 +1868,16 @@ class NilmRuntime:
             self._undo = []
         self._write_naming()
 
+    def subject_key(self):
+        """What the box is about: the picked event's id, or "g<id>" for a picked group (a conversation of its own)."""
+        cid = self.naming.get("cycle_id")
+        return f"g{cid}" if cid is not None and self.naming.get("group") else cid
+
     def ask_view(self) -> dict:
         """What the one box shows, with the conversation so far."""
         view = self._ask_state_view()
+        if self.naming.get("group"):
+            view["group"] = len(self.naming.get("group_ids") or [])         # a proposal applies to all of them
         view["thread"] = [{"q": q, "a": a} for _t, q, a in self._live_thread()]
         view["subject"] = self._ask_for          # the event this answer was given for: it belongs in that event's chat only
         if self._ask_pending:
@@ -1944,7 +2020,7 @@ class NilmRuntime:
     @staticmethod
     def _blank_naming() -> dict:
         return {"cycle_id": None, "name": "", "category": "other", "make": "", "model": "", "type": "other",
-                "mixing": False, "together": []}
+                "mixing": False, "together": [], "group": False, "group_ids": []}
 
     @staticmethod
     def _blank_edit() -> dict:
@@ -2041,8 +2117,22 @@ class NilmRuntime:
             if getattr(ent, "is_naming", False):
                 ent.async_write_ha_state()
 
+    async def _group_targets(self) -> list[int]:
+        """The events an answer applies to: the whole group when a group is picked (exactly the events it had when
+        it was picked, those still unnamed), else just the picked event. An empty list when nothing is picked."""
+        cid = self.naming.get("cycle_id")
+        if cid is None:
+            return []
+        ids = list(self.naming.get("group_ids") or []) if self.naming.get("group") else [cid]
+        return await self.hass.async_add_executor_job(self.store.still_new, ids)
+
+    @callback
+    def _set_result(self, kind: str, done: int, asked: int) -> None:
+        """What the last answer did, for the dashboard to say in words ("Named 13 events")."""
+        self.last_result = {"kind": kind, "n": done, "of": asked, "at": _now()}
+
     async def async_label_picked(self) -> str:
-        """Name the picked event with the name and category on the dashboard."""
+        """Name the picked event, or every event of the picked group, with the name and category on the dashboard."""
         cid, name = self.naming.get("cycle_id"), (self.naming.get("name") or "").strip()
         if cid is None or self.unknown_event(cid) is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
@@ -2058,8 +2148,11 @@ class NilmRuntime:
             category = guess_category(name)
         make, model = self.naming.get("make") or "", self.naming.get("model") or ""
         await self.hass.async_add_executor_job(self.store.allow, name)
-        await self.hass.async_add_executor_job(self.engine.label, cid, name, category)
-        self._undo_event = {"kind": "name", "cid": cid, "name": name, "at": _now()}
+        ids = await self._group_targets()
+        asked = len(self.naming.get("group_ids") or [cid])
+        await self.hass.async_add_executor_job(self._label_ids, ids or [cid], cid, name, category)
+        self._undo_event = {"kind": "name", "cid": cid, "ids": ids or [cid], "name": name, "at": _now()}
+        self._set_result("name", len(ids or [cid]), asked)
         if make or model or kind != "other":
             await self.async_save_details(name, make, model, kind=kind)
         self.naming = self._blank_naming()
@@ -2097,7 +2190,10 @@ class NilmRuntime:
         if len(names) < 2:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_more")
         mix = MIX_JOIN.join(names)
-        await self.hass.async_add_executor_job(self.engine.label, cid, mix, MIXED)
+        ids = await self._group_targets()
+        asked = len(self.naming.get("group_ids") or [cid])
+        await self.hass.async_add_executor_job(self._label_ids, ids or [cid], cid, mix, MIXED)
+        self._set_result("name", len(ids or [cid]), asked)
         self.naming = self._blank_naming()
         await self.async_appliances_changed()
         self.async_auto_pick()
@@ -2157,8 +2253,12 @@ class NilmRuntime:
         cid = self.naming.get("cycle_id")
         if cid is None or self.unknown_event(cid) is None:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
-        await self.hass.async_add_executor_job(self.store.ignore, cid)
-        self._undo_event = {"kind": "ignore", "cid": cid, "at": _now()}
+        ids = await self._group_targets() or [cid]
+        asked = len(self.naming.get("group_ids") or [cid])
+        for one in ids:
+            await self.hass.async_add_executor_job(self.store.ignore, one)
+        self._undo_event = {"kind": "ignore", "cid": cid, "ids": ids, "at": _now()}
+        self._set_result("ignore", len(ids), asked)
         self.naming = self._blank_naming()
         await self.hass.async_add_executor_job(self.refresh_stats)
         self.async_auto_pick()
@@ -2178,15 +2278,19 @@ class NilmRuntime:
         last, self._undo_event = (self._undo_event if self.undo_kind else None), None
         if not last:
             return None
-        if not await self.hass.async_add_executor_job(self.store.reopen, last["cid"], "labelled" if last["kind"] == "name" else "ignored"):
-            return None                     # the event was changed in the meantime (named again, or removed)
+        ids = last.get("ids") or [last["cid"]]
+        status = "labelled" if last["kind"] == "name" else "ignored"
+        back = [i for i in ids if await self.hass.async_add_executor_job(self.store.reopen, i, status)]
+        if not back:
+            return None                     # the events were changed in the meantime (named again, or removed)
         if last["kind"] == "name":
             await self.hass.async_add_executor_job(self.store.rebuild_personal)
             self.engine.refresh_personal()
             await self.async_appliances_changed()
         await self.hass.async_add_executor_job(self.refresh_stats)
-        self._skipped.discard(last["cid"])
-        self.async_pick(last["cid"])
+        self._skipped.difference_update(ids)
+        self.async_pick(last["cid"] if last["cid"] in back else back[0], group=len(back) > 1)
+        self._set_result("undo", len(back), len(ids))
         for ent in self.listeners:
             ent.async_write_ha_state()
         return last["kind"]

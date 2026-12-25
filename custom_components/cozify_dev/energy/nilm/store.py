@@ -195,6 +195,15 @@ class Store:
         self.db.commit()
 
     @_locked
+    def still_new(self, ids: list[int]) -> list[int]:
+        """Those of the events that are still unnamed (not named, ignored or removed in the meantime), in the order given."""
+        if not ids:
+            return []
+        marks = ",".join("?" * len(ids))
+        have = {r["id"] for r in self.db.execute(f"SELECT id FROM cycles WHERE status='new' AND id IN ({marks})", list(ids))}
+        return [i for i in ids if i in have]
+
+    @_locked
     def reopen(self, cid: int, status: str) -> bool:
         """Take back a naming ('labelled') or an ignoring ('ignored'): the event is unknown again. False when it
         is not in that state any more (it was changed in the meantime)."""

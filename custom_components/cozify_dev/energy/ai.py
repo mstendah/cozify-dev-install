@@ -129,6 +129,8 @@ def _ask_instructions(facts: dict, allowed: list[str]) -> str:
         "or model. If learning_guesses are given they come from the built-in learning: keep them first unless "
         "the facts clearly contradict them. Also give one short, plain sentence (at most 25 words) that says why, in English: "
         "everyday words, no scores, no field names, no dates like 2026-12-20 (say 18:28, yesterday or the weekday).\n"
+        "If the facts hold a group, the name is for all of those similar events at once: use their count, spacing, power "
+        "and length together (a repeating pattern is a good clue).\n"
         f"Facts: {json.dumps(facts, ensure_ascii=False)}\nAllowed names: {json.dumps(allowed, ensure_ascii=False)}")
 
 
@@ -185,6 +187,7 @@ def _explain_instructions(facts: dict) -> str:
         "else; if the facts are not enough to explain, say exactly: not enough information. Plain everyday words: "
         "no scores or numbers for how sure the learning is, no technical jargon, no field names, and never the word "
         "'facts'; say times as 18:28 and days as today, yesterday or the weekday, never as 2026-12-20.\n"
+        "If the facts hold a group, say it for all of those similar events together.\n"
         f"Facts: {json.dumps(facts, ensure_ascii=False)}")
 
 

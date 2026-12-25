@@ -303,6 +303,24 @@ class NilmEngine:
         self.refresh_personal()
         self.reclassify()
 
+    def label_group(self, ids: list[int], pick: int, name: str, category: str = "other") -> int:
+        """The user names a group of events with one answer. All are named, but the learning gets one example, from
+        the event closest to the group's typical power (or `pick` when that cannot be told): one tap is one
+        confirmation of one pattern. The others carry the source 'group', which the rebuild from the user's namings
+        does not count. Returns how many events were named."""
+        cycles = {cid: got[0] for cid in ids if (got := self.store.get_cycle(cid))}
+        if not cycles:
+            return 0
+        powers = sorted(c.total_w for c in cycles.values())
+        typical = powers[len(powers) // 2]
+        learn_id = min(cycles, key=lambda i: (abs(cycles[i].total_w - typical), i != pick))
+        for cid in cycles:
+            self.store.set_label(cid, name, "user" if cid == learn_id else "group")
+        self.store.learn(signature_id(name), name, category, cycles[learn_id])
+        self.refresh_personal()
+        self.reclassify()
+        return len(cycles)
+
     @staticmethod
     def too_weak(sig, score: float, cyc) -> bool:
         """A guess from a thin personal signature is not enough to name an event by itself: a blip shorter than

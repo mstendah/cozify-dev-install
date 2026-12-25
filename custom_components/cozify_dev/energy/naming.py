@@ -54,6 +54,11 @@ def event_option(ev: dict) -> str:
     return f"#{ev['id']} {start.day}.{start.month}. {start:%H:%M}, {ev['power_w'] / 1000:.1f} kW"
 
 
+def group_option(ev: dict) -> str:
+    """The option that picks the whole group of an event: 'G#42 5.12. 08:12, 2.1 kW x13' (ev is its newest event)."""
+    return f"G{event_option(ev)} x{ev.get('similar', 1)}"
+
+
 def runtime_of(entry):
     """The learning runtime of the entry, or None when it runs for another entry."""
     return getattr(getattr(entry, "runtime_data", None), "nilm", None)

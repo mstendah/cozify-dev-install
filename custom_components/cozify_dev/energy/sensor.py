@@ -6,6 +6,7 @@ from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 
 from .entity import EnergyEntity
 from .naming import runtime_of
+from .nilm.groups import groups_of
 
 # The learning writes the states itself, so updates need no limit
 PARALLEL_UPDATES = 0
@@ -58,7 +59,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 class _NilmBase(EnergyEntity, SensorEntity):
     """Common base for the appliance learning sensors."""
 
-    _unrecorded_attributes = frozenset({"events", "appliances", "alternatives"})
+    _unrecorded_attributes = frozenset({"events", "groups", "appliances", "alternatives"})
     KEY = ""
     ICON = None
 
@@ -82,7 +83,8 @@ class NilmUnknownSensor(_NilmBase):
 
     @property
     def extra_state_attributes(self):
-        return {"events": self._rt.stats.get("unknown_events", [])}
+        events = self._rt.stats.get("unknown_events", [])
+        return {"events": events, "groups": groups_of(events)}
 
 
 class NilmLastSensor(_NilmBase):
