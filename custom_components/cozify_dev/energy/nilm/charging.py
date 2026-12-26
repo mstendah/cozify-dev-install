@@ -4,12 +4,18 @@ Pure Python without Home Assistant imports. A charger does not always charge the
 charger-and-car pair (meters.py, `known_twins`) is only right for a home with one car. Here every closed charging
 session of a charger is looked at on its own:
 
-- one car's own session starts and ends within `lag_s` of the charger's session (a car's cloud sensor reports late)
-  at about the same power: the session belongs to that car;
+- time decides first: one car's own session starts and ends within `lag_s` of the charger's session (a car's cloud
+  sensor reports late) at about the same power: the session belongs to that car. When no car is that close in power,
+  a car whose session starts and ends within `LOOSE_LAG_S` still fits if its power is not clearly above the
+  charger's peak and not far below the charger's average: the car reads the battery side (losses, about 13 % lower)
+  and a cloud sensor that updates every few minutes can miss the charger's peak. Cars that fit closely always win
+  over cars that fit loosely, and more than one of either is unclear;
 - more than one car fits: unclear, and the session keeps the charger's own name (never a guess). Two sensors of
   the same car (two integrations showing one car, known as twins) are one car, named once;
-- no car fits and every known car has reported since the session ended, so they would have shown it: a guest car;
-- no car fits but some car has said nothing since: unclear (its data may just be late or missing), the charger's name.
+- no car fits, every known car has reported since the session ended and none of them was charging meanwhile
+  (a session overlapping the charger's): a guest car;
+- no car fits but some car has said nothing since, or one was charging at the same time without fitting well enough
+  (a slow sensor, a car at another charger): unclear, the charger's name. Never a guess.
 
 With no car known at all nothing can be told, so the charger's name stays too.
 """
@@ -19,6 +25,10 @@ from dataclasses import dataclass
 
 LAG_S = 900.0           # a car may report this long after the charger saw the session
 POWER_TOL = 0.15        # the car's power is within this share of the charger's (charging losses, rounding)
+
+LOOSE_LAG_S = 300.0     # the looser power test asks for the times to agree this closely
+HIGH_TOL = 0.15         # a car never reads more than this above the charger's peak
+LOW_SHARE = 0.4         # ... and not less than this share of the charger's average power (a missed peak, losses)
 
 CAR, GUEST, UNCLEAR = "car", "guest", "unclear"
 
@@ -54,9 +64,27 @@ def _fits(charge: Charge, session, lag_s: float) -> bool:
             and abs(peak - charge.peak_w) <= POWER_TOL * max(peak, charge.peak_w))
 
 
+def _average_w(charge: Charge) -> float:
+    span = charge.end - charge.start
+    return charge.kwh * 3.6e6 / span if span > 0 and charge.kwh > 0 else charge.peak_w
+
+
+def _fits_loose(charge: Charge, session, lag_s: float) -> bool:
+    start, end, peak = session
+    return (abs(start - charge.start) <= min(lag_s, LOOSE_LAG_S) and abs(end - charge.end) <= min(lag_s, LOOSE_LAG_S)
+            and peak <= (1 + HIGH_TOL) * charge.peak_w and peak >= LOW_SHARE * min(_average_w(charge), charge.peak_w))
+
+
+def _overlaps(charge: Charge, car: CarData) -> bool:
+    """The car was charging while the charger was, whether or not the two fit each other well enough."""
+    return any(start < charge.end and end > charge.start for start, end, _ in car.sessions)
+
+
 def decide(charge: Charge, cars: list[CarData], lag_s: float = LAG_S) -> Decision:
     """The car of one session, from what the cars have reported so far."""
     fitting = [c for c in cars if any(_fits(charge, s, lag_s) for s in c.sessions)]
+    if not fitting:
+        fitting = [c for c in cars if any(_fits_loose(charge, s, lag_s) for s in c.sessions)]
     one: list[CarData] = []             # one sensor for each car: twins of one car count once (the first listed)
     for c in fitting:
         if not any(c.car in o.same or o.car in c.same for o in one):
@@ -65,7 +93,7 @@ def decide(charge: Charge, cars: list[CarData], lag_s: float = LAG_S) -> Decisio
         return Decision(CAR, one[0].car)
     if len(one) > 1 or not cars:
         return Decision(UNCLEAR)
-    if all(c.last_report >= charge.end for c in cars):
+    if all(c.last_report >= charge.end for c in cars) and not any(_overlaps(charge, c) for c in cars):
         return Decision(GUEST)
     return Decision(UNCLEAR)
 
@@ -80,7 +108,14 @@ def why(charge: Charge, car: CarData, lag_s: float = LAG_S) -> dict:
         reasons.append(f"start off by {round(s[0] - charge.start)} s")
     if abs(s[1] - charge.end) > lag_s:
         reasons.append(f"end off by {round(s[1] - charge.end)} s")
-    if abs(s[2] - charge.peak_w) > POWER_TOL * max(s[2], charge.peak_w):
+    strict = abs(s[2] - charge.peak_w) <= POWER_TOL * max(s[2], charge.peak_w)
+    if not strict and not reasons:
+        if _fits_loose(charge, s, lag_s):
+            return {"car": car.car, "fits": True, "why": "fits loosely: times agree, power lower than the charger's peak",
+                    "start": round(s[0]), "end": round(s[1]), "peak_w": round(s[2]), "last_report": round(car.last_report),
+                    "same_as": list(car.same)}
+        reasons.append(f"peak {round(s[2])} W against {round(charge.peak_w)} W")
+    elif not strict:
         reasons.append(f"peak {round(s[2])} W against {round(charge.peak_w)} W")
     return {"car": car.car, "fits": not reasons, "why": "fits" if not reasons else ", ".join(reasons),
             "start": round(s[0]), "end": round(s[1]), "peak_w": round(s[2]), "last_report": round(car.last_report),

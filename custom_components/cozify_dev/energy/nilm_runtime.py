@@ -49,6 +49,11 @@ _LOGGER = logging.getLogger(__name__)
 EVENT_UNKNOWN = f"{DOMAIN}_unknown_appliance"
 EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
+# words of a charger's or a car's name that say nothing about which car it is
+CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wallbox", "box", "left", "right", "car", "cars",
+                               "ev", "garage", "home", "station", "plug", "the", "and", "power", "energy", "sensor", "meter",
+                               "vänster", "höger", "vasen", "oikea", "laddare", "laddbox", "lataus", "latauspiste", "auto", "bil"})
+CHARGE_FACTOR_MAX = 3.0   # a day's booked sessions are scaled up to the charger's own counter by at most this much
 BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
 MIXED = "mixed"          # the group of a signature that is several appliances running together
 MIX_JOIN = " + "
@@ -1076,8 +1081,8 @@ class NilmRuntime:
         own = self._own_kwh(name)
         if name in self.charge_split:
             scale = self._charge_scale(name)
-            return round(max(0.0, own - sum(round(v["kwh"] * scale, 3) for v in self.charge_split[name].values())), 3)
-        return own
+            own = max(0.0, own - sum(round(v["kwh"] * scale, 3) for v in self.charge_split[name].values()))
+        return round(own + sum(v["kwh"] * self._charge_scale(c) for c, v in self._booked_to(name)), 3)    # + cars of other chargers
 
     def cost_of(self, name: str) -> float | None:
         if name in self._charge_labels:
@@ -1089,13 +1094,58 @@ class NilmRuntime:
         own = self._cost_of_own(name)
         if name in self.charge_split and own is not None:
             scale = self._charge_scale(name)
-            return round(max(0.0, own - sum((v["cost"] or 0.0) * scale for v in self.charge_split[name].values())), 3)
-        return own
+            own = max(0.0, own - sum((v["cost"] or 0.0) * scale for v in self.charge_split[name].values()))
+        incoming = self._booked_to(name)
+        if incoming and all(v["cost"] is not None for _c, v in incoming):
+            own = (own or 0.0) + sum(v["cost"] * self._charge_scale(c) for c, v in incoming)
+        return None if own is None else round(own, 3)
+
+    @staticmethod
+    def _name_words(name: str) -> set[str]:
+        """The words of a name that tell one car from another (a make or a model), not charger, left, right, a number."""
+        return {w for w in re.findall(r"[^\W_]+", (name or "").casefold())
+                if len(w) >= 3 and not w.isdigit() and w not in CHARGE_STOP_WORDS}
+
+    def _car_home(self, car) -> str | None:
+        """The one charger whose name shares a distinctive word with the car's name: its row stands for the car, wherever
+        the car charged. None when no charger or more than one matches (the car then keeps a row of its own)."""
+        words = self._name_words(car.name)
+        if not words:
+            return None
+        shown = self.metered_appliances()
+        names = {m.name for m in self.meters.meters.values()
+                 if m.role == "charger" and m.name in shown and self._name_words(m.name) & words}
+        return next(iter(names)) if len(names) == 1 else None
+
+    def _charge_label(self, r: dict, taken: set[str]) -> tuple[str, bool] | None:
+        """Whose row a stored session goes to: (name, on a charger's own row) or None (it stays with its charger)."""
+        charger = self.meters.meters.get(r["charger"])
+        if charger is None or charger.name not in self.metered_appliances():
+            return None
+        label, on_charger = None, False
+        if r["kind"] == "guest":
+            label = self.guest_name()
+        elif r["kind"] == "car":
+            car = self.meters.meters.get(r["car"])
+            if car is not None:
+                label = car.name
+                home = self._car_home(car)
+                if home:
+                    label, on_charger = home, True
+        if not label or label == charger.name:
+            return None                     # unclear, or the car's own charger: stays with the charger
+        if not on_charger and label in taken and label not in self._charge_labels:
+            return None                     # a name that is already something else
+        return label, on_charger
 
     def refresh_charging(self) -> None:
         """Executor: book the chargers' closed sessions to their cars from what the cars have reported so far, keep
         them, and work out today's split. Sessions before the first booking (earlier versions did not keep any) stay
-        with the charger, as they were."""
+        with the charger, as they were.
+
+        A car whose name shares a distinctive word with exactly one charger's name is that charger's row, also when it
+        charged at another charger; any other car (and a guest) has a row of its own. The day's sessions are scaled to
+        the charger's own counter, so the rows always add up to what the chargers measured."""
         midnight = dt_util.start_of_local_day().timestamp()
         booked = self.meters.charging_booked(midnight)
         if booked:
@@ -1103,31 +1153,44 @@ class NilmRuntime:
                 self.store.set_note("charging_since", min(b["start"] for b in booked))
             self.store.save_charges(booked)
         rows = self.store.charges_since(midnight)
-        taken = {*self.metered_appliances(), *self.thermal, *self._auto_names,
+        # a car's own sensor is the car, not a device with the car's name: it never keeps the car's row away
+        taken = {*(n for n, m in self.metered_appliances().items() if m.role != "vehicle"), *self.thermal, *self._auto_names,
                  *(sig.name for sig in self.engine.library.sigs if sig.source == "personal")}
+        factor: dict[str, float] = {}
+        for r in rows:
+            factor[r["charger"]] = factor.get(r["charger"], 0.0) + (r["kwh"] or 0.0)
+        for eid, total in list(factor.items()):
+            m = self.meters.meters.get(eid)
+            counter = self.counter_today(eid) if m is not None else None
+            if counter is None or total <= 0:
+                factor[eid] = 1.0
+                continue
+            done = counter - (m.session_wh / 1000.0 if m.session_start else 0.0)       # the session going on is not booked yet
+            factor[eid] = min(CHARGE_FACTOR_MAX, max(1.0, done / total))
         split: dict[str, dict[str, dict]] = {}
         for r in rows:
-            charger = self.meters.meters.get(r["charger"])
-            if charger is None or charger.name not in self.metered_appliances():
+            got = self._charge_label(r, taken)
+            if got is None:
                 continue
-            label = None
-            if r["kind"] == "guest":
-                label = self.guest_name()
-            elif r["kind"] == "car":
-                car = self.meters.meters.get(r["car"])
-                label = car.name if car is not None else None
-            if not label or (label in taken and label not in self._charge_labels) or label == charger.name:
-                continue                    # unclear (or a name that is already something else): stays with the charger
-            row = split.setdefault(charger.name, {}).setdefault(label, {"kwh": 0.0, "cost": 0.0})
-            row["kwh"] += r["kwh"] or 0.0
-            row["cost"] = None if r["cost"] is None or row["cost"] is None else row["cost"] + r["cost"]
+            charger, f = self.meters.meters[r["charger"]], factor.get(r["charger"], 1.0)
+            row = split.setdefault(charger.name, {}).setdefault(got[0], {"kwh": 0.0, "cost": 0.0, "on_charger": got[1]})
+            row["kwh"] += (r["kwh"] or 0.0) * f
+            row["cost"] = None if r["cost"] is None or row["cost"] is None else row["cost"] + r["cost"] * f
         self.charge_split = split
-        labels = self._charge_labels | {label for rows_ in split.values() for label in rows_}
+        # the rows of cars (not of chargers) that exist: every stored session, so a car keeps its row on days it did not charge
+        labels = {got[0] for r in self.store.charges_since(0.0) if (got := self._charge_label(r, taken)) and not got[1]}
         if labels != self._charge_labels:
             self._charge_labels = labels
             self.store.set_note("charge_labels", sorted(labels))
             if self.on_new_appliance:
-                self.hass.loop.call_soon_threadsafe(self.on_new_appliance)
+                self.hass.loop.call_soon_threadsafe(self._labels_changed)
+
+    @callback
+    def _labels_changed(self) -> None:
+        """The cars that have a row of their own changed: add the new ones' entities, remove the ones no longer needed."""
+        self._drop_stale()
+        if self.on_new_appliance:
+            self.on_new_appliance()
 
     def charging_since(self) -> float | None:
         """From when charging is booked per car. Earlier energy stays with the charger."""

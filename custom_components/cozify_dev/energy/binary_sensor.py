@@ -35,6 +35,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     added: set[str] = set()
 
     def add_new() -> None:
+        added.intersection_update(rt.appliances())          # a name that left and comes back gets its entity again
         new = [n for n in rt.appliances() if n not in added]
         if not new:
             return

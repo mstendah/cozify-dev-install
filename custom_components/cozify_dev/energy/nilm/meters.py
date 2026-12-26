@@ -60,6 +60,7 @@ PULSE_S = 60.0              # a rise and a fall this close together is a pulse
 PULSED_N = 2                # this many pulses: the device is a pulsing load
 PULSE_HOLD_S = 180.0        # a pulsing device stays "running" this long after its last pulse
 MAX_GAP_S = 120.0           # longer gaps between readings are not counted as energy
+CHARGER_GAP_S = 600.0       # a charger reports every few minutes or when it changes: its level holds this long
 ONE_LOAD_ROLES = {"charger", "vehicle", "climate"}   # twins of these roles measure one load, not two
 
 
@@ -207,7 +208,7 @@ class Meters:
             elif m.up_ts and ts - m.up_ts <= PULSE_S:
                 m.short += 1
         if m.role == "charger" and m.session_start and m.last_ts and ts > m.last_ts:
-            m.session_wh += m.watts * min(ts - m.last_ts, MAX_GAP_S) / 3600.0       # the energy of this session
+            m.session_wh += m.watts * min(ts - m.last_ts, CHARGER_GAP_S) / 3600.0   # the energy of this session
         m.last_ts = ts
         if m.role == "vehicle":
             m.last_report = ts
