@@ -14,7 +14,7 @@ import re
 
 from .appliance_types import KIND_TYPE, TYPE_KEY_SET
 from .describe import DESCRIBED, _words, text_of
-from .household import MODELS
+from .household import HAVE, MODELS
 from .nilm.signatures import _norm, load_models
 
 APPLIANCES = "appliances"       # option: the list
@@ -234,6 +234,12 @@ def migrated(options: dict) -> dict:
 
 
 def public(options) -> list[dict]:
-    """The list as the action and the sensor give it."""
+    """The list as the action and the sensor give it: also what the home was said to have with nothing told
+    about it, unless an appliance of that type is already listed."""
     keys = ("type", "name", "brand", "model", "description", "count")
-    return [{k: i.get(k, 1 if k == "count" else "") for k in keys} for i in items(options)]
+    found = items(options)
+    kinds = {i.get("household") for i in found}
+    types = {i["type"] for i in found} - {"other"}
+    found += [household_item(k) for k in options.get(HAVE) or []
+              if k in _HOUSEHOLD and k not in kinds and _HOUSEHOLD[k][0] not in types]
+    return [{k: i.get(k, 1 if k == "count" else "") for k in keys} for i in found]

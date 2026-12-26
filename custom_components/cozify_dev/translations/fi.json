@@ -350,7 +350,7 @@
       },
       "describe": {
         "title": "Kerro laitteesta",
-        "description": "Kirjoita vapaasti omin sanoin: mikä se on sekä miten ja milloin sitä käytetään. Kaikki on valinnaista eikä mitään teknistä tarvita. Esimerkki: nimi \"Kuivausrumpu\", merkki ja malli \"Miele TWE720 WP\", kuvaus \"Käy yleensä tunnin iltapäivällä pyykin jälkeen.\" Integraatio käyttää ymmärtämäänsä arvatakseen paremmin antamallasi nimellä ja säilyttää loput sellaisenaan.\n\nMuuttaaksesi kuvausta kirjoita sama nimi uudelleen. Poistaaksesi kirjoita vain nimi.\n\nJos olet valinnut AI Taskin kohdassa Avustavat laitteet, tähän kirjoittamasi sanat lähetetään sille kerran, kun tallennat.\n\nJo kuvatut:\n{list}",
+        "description": "Kirjoita vapaasti omin sanoin: mikä se on sekä miten ja milloin sitä käytetään. Kaikki on valinnaista eikä mitään teknistä tarvita. Esimerkki: nimi \"Kuivausrumpu\", merkki ja malli \"Miele TWE720 WP\", kuvaus \"Käy yleensä tunnin iltapäivällä pyykin jälkeen.\" Integraatio käyttää ymmärtämäänsä arvatakseen paremmin antamallasi nimellä ja säilyttää loput sellaisenaan.\n\nMuuttaaksesi jotain kirjoita sama nimi ja täytä vain muuttuvat kohdat: tyhjäksi jätetyt säilyvät ennallaan. Poistaaksesi kirjoita vain nimi.\n\nJos olet valinnut AI Taskin kohdassa Avustavat laitteet, tähän kirjoittamasi sanat lähetetään sille kerran, kun tallennat.\n\nJo kuvatut:\n{list}",
         "data": {
           "appliance_name": "Nimi",
           "appliance_model": "Merkki ja malli",

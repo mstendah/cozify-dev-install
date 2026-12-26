@@ -325,8 +325,7 @@ class LearningOptions:
 
     async def async_step_describe(self, user_input=None):
         """Tell about an appliance in your own words: what it is, how and when it is used, brand and model."""
-        from .appliance_list import APPLIANCES, guessed_type, items, load, parse
-        from .describe import text_of
+        from .appliance_list import APPLIANCES, items, load
 
         await self.hass.async_add_executor_job(load)
         saved = items(self._lopts())
@@ -334,30 +333,14 @@ class LearningOptions:
             name = (user_input.get("appliance_name") or "").strip()
             text = (user_input.get("appliance_text") or "").strip()
             model = (user_input.get("appliance_model") or "").strip()
-            count = int(user_input.get("appliance_count") or 1)
+            count = int(user_input.get("appliance_count") or 0)        # 0: left empty
             if name:
                 # one item only: a described one before the household question's item of the same name
                 same = sorted((d for d in saved if d["name"].lower() == name.lower()), key=lambda d: bool(d.get("household")))
                 old = same[0] if same else None
                 saved = [d for d in saved if d is not old]
-                if text or model:           # nothing but the name removes the appliance
-                    got = parse(model)
-                    brand, typed = got["brand"], got["model"]
-                    if not (brand and typed):
-                        brand, typed = "", model          # not certain: kept as typed
-                    item = {"type": old["type"] if old else "", "name": name, "brand": brand, "model": typed,
-                            "description": text, "count": max(count, got["count"])}
-                    if old and old.get("household"):
-                        item.update(household=old["household"], told=True)
-                        if not model:       # the field left empty: the brand and model it has stay
-                            item.update(brand=old["brand"], model=old["model"])
-                    # the words go to the user's own AI Task only when one is picked under Devices that help
-                    ai = await async_understand(self.hass, self._lopts().get(AI_QUICK) or self._lopts().get(AI_ENTITY), name, model, text)
-                    if ai:
-                        item["ai"] = ai         # what the AI Task made of the words (checked)
-                    if not item["type"]:
-                        item["type"] = guessed_type(name, text_of(item))
-                    saved.append(item)
+                if text or model or count:          # nothing but the name removes the appliance
+                    saved.append(await self._described(old, name, model, text, count))
             return self._save({APPLIANCES: saved})
 
         def line(d: dict) -> str:
@@ -374,6 +357,42 @@ class LearningOptions:
             vol.Optional("appliance_count"): selector.NumberSelector(
                 selector.NumberSelectorConfig(min=1, max=99, step=1, mode=selector.NumberSelectorMode.BOX)),
         }))
+
+    async def _described(self, old: dict | None, name: str, model: str, text: str, count: int) -> dict:
+        """The item after the describe form: what was left empty stays as it was."""
+        from .appliance_list import guessed_type, parse
+        from .describe import text_of
+
+        item = dict(old) if old else {"type": "", "brand": "", "model": "", "description": "", "count": 1}
+        item["name"] = name
+        if model:
+            got = parse(model)
+            brand, typed = got["brand"], got["model"]
+            if not (brand and typed):
+                if brand and model.lower() == brand.lower():
+                    typed = ""                      # only the brand was typed
+                else:
+                    brand, typed = "", model        # not certain: kept as typed
+            item.update(brand=brand, model=typed)
+            if got["count"] > 1:
+                item["count"] = got["count"]
+        if text:
+            item["description"] = text
+        if count:
+            item["count"] = count
+        if item.get("household"):
+            item["told"] = True
+        if model or text:                           # new words: what was made of the old ones goes
+            item.pop("ai", None)
+            line = model or " ".join(x for x in (item["brand"], item["model"]) if x)
+            words = item["description"]
+            # the words go to the user's own AI Task only when one is picked under Devices that help
+            ai = await async_understand(self.hass, self._lopts().get(AI_QUICK) or self._lopts().get(AI_ENTITY), name, line, words)
+            if ai:
+                item["ai"] = ai                     # what the AI Task made of the words (checked)
+        if not item["type"]:
+            item["type"] = guessed_type(name, text_of(item))
+        return item
 
     async def async_step_household(self, user_input=None):
         """How the home is heated and which big appliances it has, so nothing else is guessed."""

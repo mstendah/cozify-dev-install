@@ -1,6 +1,7 @@
 """Home Assistant glue for the appliance learning engine (opt-in, local only)."""
 from __future__ import annotations
 
+import copy
 import re
 
 import logging
@@ -1315,13 +1316,20 @@ class NilmRuntime:
             # Only what the home has now: a device that was renamed or left keeps its old days in
             # the store, and showing both names would count it twice.
             have = set(self.appliances())
+            # a recognised name that is the user's own appliance (the alias) keeps its earlier days under the old name:
+            # they belong to the appliance. Read only: the usage table is not rewritten.
+            aliased = {a for a, own in self._alias.items() if a != own and own in have}
+            for a in aliased & set(got):
+                k0, c0 = got.pop(a)
+                k1, c1 = got.get(self._alias[a], (0.0, 0.0))
+                got[self._alias[a]] = (k1 + k0, None if c0 is None or c1 is None else c1 + c0)
             every = sorted(({"name": n, "kwh": round(k, 1), "cost": round(c, 2) if c else None}
                             for n, (k, c) in got.items() if k >= 0.05), key=lambda r: -r["kwh"])
             rows = [r for r in every if r["name"] in have]
             known = sum(r["kwh"] for r in rows)
             # the unexplained part is summed day by day (see the store), so a day with more appliance energy than
             # meter energy cannot make "not identified" smaller than the days that did have some
-            unknown = self.store.unexplained_since(since.isoformat(), have)
+            unknown = self.store.unexplained_since(since.isoformat(), have | aliased)
             out[key] = {"total_kwh": round(max(total, known + base + unknown), 1), "base_kwh": round(base, 1),
                         "unknown_kwh": round(unknown, 1), "appliances": rows[:20]}
             self.period_rows[key] = {r["name"]: r for r in every}     # every appliance, for its own details
@@ -3391,7 +3399,15 @@ class NilmRuntime:
         return spans, added
 
     def _history_engine(self, spans, store=None):
-        engine = NilmEngine(store or self.store, library=self.engine.library,
+        library = self.engine.library
+        if store is not None and store is not self.store:
+            # another store (a scratch replay): the engine reads its personal signatures from it, so it gets a library
+            # of its own and the live one, with everything the user taught, is never touched
+            library = copy.copy(library)
+            library.sigs = list(library.sigs)
+            library.other_names = dict(library.other_names)
+            library.skip, library.absent_kinds, library.wrong = set(library.skip), set(library.absent_kinds), set(library.wrong)
+        engine = NilmEngine(store or self.store, library=library,
                             mask_pred=lambda ts, _w=None: any(a <= ts <= b for a, b in spans),
                             model=self.engine.model)
         engine.skip_existing = True

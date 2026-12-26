@@ -350,7 +350,7 @@
       },
       "describe": {
         "title": "Berätta om en apparat",
-        "description": "Skriv fritt, med egna ord: vad det är och hur och när den används. Allt är frivilligt och inget tekniskt behövs. Exempel: namn \"Torktumlare\", märke och modell \"Miele TWE720 WP\", beskrivning \"Går oftast en timme på eftermiddagen efter tvätten.\" Integrationen använder det den förstår för att gissa bättre, under det namn du ger, och sparar resten som det står.\n\nVill du ändra en beskrivning skriver du samma namn igen. Vill du ta bort en skriver du bara namnet.\n\nOm du har valt en AI Task under Enheter som hjälper skickas orden du skriver här till den en gång när du sparar.\n\nRedan beskrivna:\n{list}",
+        "description": "Skriv fritt, med egna ord: vad det är och hur och när den används. Allt är frivilligt och inget tekniskt behövs. Exempel: namn \"Torktumlare\", märke och modell \"Miele TWE720 WP\", beskrivning \"Går oftast en timme på eftermiddagen efter tvätten.\" Integrationen använder det den förstår för att gissa bättre, under det namn du ger, och sparar resten som det står.\n\nFör att ändra något, skriv samma namn och fyll bara i det som ändras: det du lämnar tomt förblir som förut. För att ta bort en, skriv bara namnet.\n\nOm du har valt en AI Task under Enheter som hjälper skickas orden du skriver här till den en gång när du sparar.\n\nRedan beskrivna:\n{list}",
         "data": {
           "appliance_name": "Namn",
           "appliance_model": "Märke och modell",

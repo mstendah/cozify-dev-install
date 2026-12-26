@@ -350,7 +350,7 @@
       },
       "describe": {
         "title": "Tell about an appliance",
-        "description": "Write freely, in your own words: what it is and how and when it is used. Everything is optional and nothing technical is needed. Example: name \"Tumble dryer\", brand and model \"Miele TWE720 WP\", description \"Usually an hour in the afternoon after the laundry.\" The integration uses what it understands to guess better, under the name you give, and keeps the rest as written.\n\nTo change a description, write the same name again. To remove one, write only its name.\n\nIf you have picked an AI Task under Devices that help, the words you write here are sent to it once, when you save.\n\nAlready described:\n{list}",
+        "description": "Write freely, in your own words: what it is and how and when it is used. Everything is optional and nothing technical is needed. Example: name \"Tumble dryer\", brand and model \"Miele TWE720 WP\", description \"Usually an hour in the afternoon after the laundry.\" The integration uses what it understands to guess better, under the name you give, and keeps the rest as written.\n\nTo change something, write the same name and fill in only what changes: what you leave empty stays as it was. To remove one, write only its name.\n\nIf you have picked an AI Task under Devices that help, the words you write here are sent to it once, when you save.\n\nAlready described:\n{list}",
         "data": {
           "appliance_name": "Name",
           "appliance_model": "Brand and model",
