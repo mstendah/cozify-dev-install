@@ -30,6 +30,7 @@ from homeassistant.helpers.entity import entity_sources
 from ..const import MOVED_FROM
 from ..takeover import LEARNING_OPTIONS_TAKEN, finish_device, new_device_of, move_entity
 from .const import DOMAIN, HAN_DOMAIN
+from . import appliance_list
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -100,7 +101,7 @@ async def async_take_over(hass: HomeAssistant, entry) -> None:
         from ..takeover import import_entry
         _data, imported = import_entry(old)
         hass.config_entries.async_update_entry(entry, data={**entry.data, LEARNING_OPTIONS_TAKEN: True},
-                                               options={**imported, **entry.options})
+                                               options=appliance_list.merged(dict(entry.options), imported))
     # before Cozify HAN 1.1.0 one database served every HAN: it belongs to an entry that learned
     sources = [han_db(hass, old_id), *([han_legacy_db(hass)] if old is not None and old.options.get("appliance_learning") else [])]
     if await hass.async_add_executor_job(move_db, sources, db_path(hass, entry.entry_id)):
@@ -217,11 +218,11 @@ async def _async_adopt(hass: HomeAssistant, old, host, key: str) -> None:
     if learned:
         options = dict(host.options)
         if key == host.entry_id:
-            options = {**learned, **options}
+            options = appliance_list.merged(options, learned)
         else:
             meters = dict(options.get(METERS) or {})
             device_id = key[len("hub_"):]
-            meters[device_id] = {**learned, **(meters.get(device_id) or {})}
+            meters[device_id] = appliance_list.merged(dict(meters.get(device_id) or {}), learned)
             options[METERS] = meters
         if hass.config_entries.async_update_entry(host, options=options) or moved:
             _LOGGER.info("The appliance learning of %s moved to the meter's own learning", old.title)
@@ -318,7 +319,7 @@ async def _async_adopt_reader(hass: HomeAssistant, han_entry, hub, device_id: st
         stays = {k: v for k, v in settings.items() if k in (ENABLED, SHOWN)}
         if stays:
             meters[device_id] = stays
-        hass.config_entries.async_update_entry(han_entry, options={**learned, **han_entry.options})
+        hass.config_entries.async_update_entry(han_entry, options=appliance_list.merged(dict(han_entry.options), learned))
         hass.config_entries.async_update_entry(hub, options={**hub.options, METERS: meters})
     if moved or moving or settings:
         _LOGGER.info("The appliance learning of the HAN behind %s moved to its Cozify HAN entry", hub.title)

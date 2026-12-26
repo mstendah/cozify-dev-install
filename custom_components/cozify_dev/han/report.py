@@ -79,7 +79,7 @@ def _alarms(entry) -> dict | None:
 def _options(options) -> dict:
     out: dict = {}
     for key, value in dict(options).items():
-        if key in ("described", "household_models", "household_heating", "household_appliances"):
+        if key in ("appliances", "described", "household_models", "household_heating", "household_appliances"):
             continue                    # left from appliance learning, which is no longer here
         if any(p in key for p in _PRIVATE):
             out[key] = len(value) if isinstance(value, (list, dict, str)) else bool(value)

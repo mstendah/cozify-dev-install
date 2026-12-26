@@ -69,7 +69,8 @@ def kind_of(sig) -> str:
 
 def summary(options) -> dict:
     from .nilm.signatures import find_model
-    models = {k: v for k, v in (options.get(MODELS) or {}).items() if v}
+    from .appliance_list import model_texts
+    models = model_texts(options)
     return {"heating": options.get(HEATING), "appliances": sorted(options.get(HAVE) or []),
             "answered": answered(options), "models": models,
             # which of them the shipped catalogue knows; the others are candidates for it

@@ -164,20 +164,23 @@ class EnergyFlow:
 
     async def async_step_home(self, user_input=None):
         """The home: heating and the big appliances (optional, can be changed later under Configure)."""
-        from .household import HAVE, HEATING, MODELS
+        from .appliance_list import APPLIANCES
+        from .household import HAVE, HEATING
         if user_input is not None:
             if user_input.get(HEATING) or user_input.get(HAVE):
-                self._options.update({HEATING: user_input.get(HEATING), HAVE: user_input.get(HAVE) or [], MODELS: {}})
+                self._options.update({HEATING: user_input.get(HEATING), HAVE: user_input.get(HAVE) or [], APPLIANCES: []})
             if user_input.get(HAVE):
                 return await self.async_step_household_models()
             return await self.async_step_more()
         return self.async_show_form(step_id="home", data_schema=vol.Schema(_household_fields({})))
 
     async def async_step_household_models(self, user_input=None):
-        from .household import HAVE, MODELS
+        from .appliance_list import APPLIANCES, load, with_household
+        from .household import HAVE
         have = self._options[HAVE]
+        await self.hass.async_add_executor_job(load)
         if user_input is not None:
-            self._options[MODELS] = _models_from(have, user_input)
+            self._options[APPLIANCES] = with_household({APPLIANCES: []}, have, _models_from(have, user_input))
             return await self.async_step_more()
         return self.async_show_form(step_id="household_models", data_schema=vol.Schema(_model_fields(have, {})))
 
@@ -322,55 +325,83 @@ class LearningOptions:
 
     async def async_step_describe(self, user_input=None):
         """Tell about an appliance in your own words: what it is, how and when it is used, brand and model."""
-        from .describe import DESCRIBED
+        from .appliance_list import APPLIANCES, guessed_type, items, load, parse
+        from .describe import text_of
 
-        saved = [dict(d) for d in self._lopts().get(DESCRIBED) or []]
+        await self.hass.async_add_executor_job(load)
+        saved = items(self._lopts())
         if user_input is not None:
             name = (user_input.get("appliance_name") or "").strip()
             text = (user_input.get("appliance_text") or "").strip()
             model = (user_input.get("appliance_model") or "").strip()
+            count = int(user_input.get("appliance_count") or 1)
             if name:
-                saved = [d for d in saved if (d.get("name") or "").strip().lower() != name.lower()]
+                # one item only: a described one before the household question's item of the same name
+                same = sorted((d for d in saved if d["name"].lower() == name.lower()), key=lambda d: bool(d.get("household")))
+                old = same[0] if same else None
+                saved = [d for d in saved if d is not old]
                 if text or model:           # nothing but the name removes the appliance
-                    item = {"name": name, "model": model, "text": text}
+                    got = parse(model)
+                    brand, typed = got["brand"], got["model"]
+                    if not (brand and typed):
+                        brand, typed = "", model          # not certain: kept as typed
+                    item = {"type": old["type"] if old else "", "name": name, "brand": brand, "model": typed,
+                            "description": text, "count": max(count, got["count"])}
+                    if old and old.get("household"):
+                        item.update(household=old["household"], told=True)
+                        if not model:       # the field left empty: the brand and model it has stay
+                            item.update(brand=old["brand"], model=old["model"])
                     # the words go to the user's own AI Task only when one is picked under Devices that help
-                    got = await async_understand(self.hass, self._lopts().get(AI_QUICK) or self._lopts().get(AI_ENTITY), name, model, text)
-                    if got:
-                        item["ai"] = got        # what the AI Task made of the words (checked)
+                    ai = await async_understand(self.hass, self._lopts().get(AI_QUICK) or self._lopts().get(AI_ENTITY), name, model, text)
+                    if ai:
+                        item["ai"] = ai         # what the AI Task made of the words (checked)
+                    if not item["type"]:
+                        item["type"] = guessed_type(name, text_of(item))
                     saved.append(item)
-            return self._save({DESCRIBED: saved})
-        listed = "\n".join(
-            f"- **{d['name']}**" + (f" ({d['model']})" if d.get("model") else "") + (f": {d['text']}" if d.get("text") else "")
-            for d in saved) or "–"
+            return self._save({APPLIANCES: saved})
+
+        def line(d: dict) -> str:
+            made = " ".join(x for x in (d["brand"], d["model"]) if x)
+            return (f"- **{d['name']}**" + (f" x{d['count']}" if d["count"] > 1 else "")
+                    + (f" ({made})" if made else "") + (f": {d['description']}" if d["description"] else ""))
+
+        listed = "\n".join(line(d) for d in saved) or "–"
         return self.async_show_form(step_id="describe", description_placeholders={"list": listed},
                                     data_schema=vol.Schema({
             vol.Optional("appliance_name"): self._text(),
             vol.Optional("appliance_model"): self._text(),
             vol.Optional("appliance_text"): selector.TextSelector(selector.TextSelectorConfig(multiline=True)),
+            vol.Optional("appliance_count"): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=1, max=99, step=1, mode=selector.NumberSelectorMode.BOX)),
         }))
 
     async def async_step_household(self, user_input=None):
         """How the home is heated and which big appliances it has, so nothing else is guessed."""
-        from .household import HAVE, HEATING, MODELS
+        from .appliance_list import APPLIANCES, load, with_household
+        from .household import HAVE, HEATING
 
+        await self.hass.async_add_executor_job(load)
         if user_input is not None:
             self._household = {HEATING: user_input.get(HEATING), HAVE: user_input.get(HAVE) or []}
             if self._household[HAVE]:
                 return await self.async_step_household_models()
-            return self._save({**self._household, MODELS: {}})
+            return self._save({**self._household, APPLIANCES: with_household(self._lopts(), [], {})})
         return self.async_show_form(step_id="household",
                                     data_schema=vol.Schema(_household_fields(self._lopts())))
 
     async def async_step_household_models(self, user_input=None):
         """Brand and model of what the home has (optional): a known model gets an exact starting point,
         an unknown one can be added to the shared list from what is learned here."""
-        from .household import HAVE, MODELS
+        from .appliance_list import APPLIANCES, load, models, with_household
+        from .household import HAVE
 
+        await self.hass.async_add_executor_job(load)
         have = self._household[HAVE]
         if user_input is not None:
-            return self._save({**self._household, MODELS: _models_from(have, user_input)})
+            return self._save({**self._household,
+                               APPLIANCES: with_household(self._lopts(), have, _models_from(have, user_input))})
         return self.async_show_form(step_id="household_models", data_schema=vol.Schema(
-            _model_fields(have, self._lopts().get(MODELS) or {})))
+            _model_fields(have, models(self._lopts()))))
 
     async def async_step_learning(self, user_input=None):
         """Which devices around the house help the learning, and which are left out."""

@@ -354,7 +354,8 @@
         "data": {
           "appliance_name": "Namn",
           "appliance_model": "Märke och modell",
-          "appliance_text": "Beskrivning"
+          "appliance_text": "Beskrivning",
+          "appliance_count": "Antal"
         },
         "data_description": {
           "appliance_model": "Märke och modell gör beskrivningen exakt i stället för vag: en modell som integrationen känner till får rätt siffror direkt, och en som den inte känner till kan slås upp i tillverkarens dokumentation och läggas till för alla. De står på typskylten eller i manualen."
@@ -711,6 +712,9 @@
       },
       "nilm_compare": {
         "name": "Skillnad mot huvudmätaren"
+      },
+      "nilm_household_list": {
+        "name": "Hemmets apparater"
       }
     },
     "select": {
@@ -1480,6 +1484,16 @@
         "commands": {
           "name": "Kommandon",
           "description": "Lista med kommandoobjekt."
+        }
+      }
+    },
+    "get_appliances": {
+      "name": "Hämta hemmets apparater",
+      "description": "Returnerar listan över hemmets apparater med typ, namn, märke, modell, beskrivning och antal.",
+      "fields": {
+        "entry_id": {
+          "name": "Mätare",
+          "description": "Valfritt. Vilken mätares lista (inlärningens id). Tomt: huvudmätarens."
         }
       }
     }

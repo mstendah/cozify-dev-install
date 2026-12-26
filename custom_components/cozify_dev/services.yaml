@@ -302,3 +302,15 @@ export_signatures:
       required: false
       selector:
         text:
+get_appliances:
+  name: Get the household appliances
+  description: Returns the list of the home's appliances, each with its type, name, brand, model, description and count.
+  fields:
+    entry_id:
+      name: Meter
+      description: >-
+        Optional. Which meter's list (its id, shown as learning_id on the appliance list sensor). Empty: the main
+        meter's.
+      required: false
+      selector:
+        text:

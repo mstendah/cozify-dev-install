@@ -14,7 +14,7 @@ import re
 
 from .nilm.signatures import LIB_DIR, Signature, load_models, _norm
 
-DESCRIBED = "described"         # option: [{"name": "Tumble dryer", "model": "Miele TWE720 WP", "text": "...", "ai": {...}}]
+DESCRIBED = "described"         # older option, read only (appliance_list.py): {name, model: "brand model", text, ai}
 NIGHT_BONUS = 0.12
 
 
@@ -31,9 +31,15 @@ def _has(text: str, word: str) -> bool:
     return re.search(r"(?<![a-zåäö0-9])" + re.escape(word.lower()), text) is not None
 
 
-def _all(item: dict) -> str:
-    """The brand and model field and the free text together (the model is looked for in both)."""
-    return " ".join(x for x in ((item.get("model") or "").strip(), (item.get("text") or "").strip()) if x)
+def text_of(item: dict) -> str:
+    """Brand, model and description of an appliance as one text, nothing said twice: what the catalogue and the
+    words are read from."""
+    brand, model = (item.get("brand") or "").strip(), (item.get("model") or "").strip()
+    said = model if brand and _norm(model).startswith(_norm(brand)) else " ".join(x for x in (brand, model) if x)
+    text = (item.get("description") or item.get("text") or "").strip()
+    if not said or _norm(said) in _norm(text):
+        return text
+    return f"{said} {text}" if text else said
 
 
 def understand(name: str, text: str, ai: dict | None = None) -> dict:
@@ -88,7 +94,7 @@ def signatures(library, described: list[dict] | None) -> list[Signature]:
     fields = set(Signature.__dataclass_fields__)
     for item in described or []:
         name = (item.get("name") or "").strip()
-        got = understand(name, _all(item), item.get("ai"))
+        got = understand(name, text_of(item), item.get("ai"))
         base = next((s for s in library.sigs if s.id == got["base"]), None)
         if not name or base is None:
             continue
@@ -111,12 +117,12 @@ def signatures(library, described: list[dict] | None) -> list[Signature]:
 def apply(library, described: list[dict] | None) -> None:
     """Add them, and stop the generic guess of the same kind (the user's name replaces it)."""
     for item in described or []:
-        model = understand(item.get("name") or "", _all(item), item.get("ai"))["model"]
+        model = understand(item.get("name") or "", text_of(item), item.get("ai"))["model"]
         if model and model.get("skip_base") and model.get("base"):
             library.skip = set(library.skip) | {model["base"]}
     for sig in signatures(library, described):
         mine = next((d for d in described or [] if (d.get("name") or "").strip() == sig.name), {})
-        base = understand(sig.name, _all(mine) if mine else "", mine.get("ai"))["base"]
+        base = understand(sig.name, text_of(mine) if mine else "", mine.get("ai"))["base"]
         library.add(sig)
         if base:
             library.skip = set(library.skip) | {base}
@@ -126,8 +132,10 @@ def summary(described: list[dict] | None) -> list[dict]:
     """For the export: what was written and what was made of it."""
     out = []
     for item in described or []:
-        got = understand(item.get("name") or "", _all(item), item.get("ai"))
-        out.append({"name": item.get("name"), "brand_model": item.get("model") or None, "text": item.get("text"),
+        got = understand(item.get("name") or "", text_of(item), item.get("ai"))
+        said = " ".join(x for x in (item.get("brand"), item.get("model")) if x)
+        out.append({"name": item.get("name"), "brand_model": said or None,
+                    "text": item.get("description", item.get("text")),
                     "understood_as": got["base"], "by_ai": bool(item.get("ai")),
                     "model": f"{got['model']['brand']} {got['model']['model']}" if got["model"] else None,
                     "hours": sorted(k for k, v in got["hours"].items() if v > 0), "seconds": got["seconds"]})

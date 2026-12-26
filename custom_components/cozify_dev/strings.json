@@ -354,7 +354,8 @@
         "data": {
           "appliance_name": "Name",
           "appliance_model": "Brand and model",
-          "appliance_text": "Description"
+          "appliance_text": "Description",
+          "appliance_count": "How many"
         },
         "data_description": {
           "appliance_model": "The brand and model make the description exact instead of vague: a model the integration knows gets the right figures at once, and one it does not know can be looked up in the manufacturer's documentation and added for everyone. You find them on the type plate or in the manual."
@@ -711,6 +712,9 @@
       },
       "nilm_compare": {
         "name": "Difference from main meter"
+      },
+      "nilm_household_list": {
+        "name": "Household appliances"
       }
     },
     "select": {
@@ -1480,6 +1484,16 @@
         "commands": {
           "name": "Commands",
           "description": "List of command objects."
+        }
+      }
+    },
+    "get_appliances": {
+      "name": "Get the household appliances",
+      "description": "Returns the list of the home's appliances, each with its type, name, brand, model, description and count.",
+      "fields": {
+        "entry_id": {
+          "name": "Meter",
+          "description": "Optional. Which meter's list (its learning id). Empty: the main meter's."
         }
       }
     }

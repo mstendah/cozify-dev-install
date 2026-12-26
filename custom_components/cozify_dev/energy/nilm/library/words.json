@@ -1,6 +1,7 @@
 {
   "_comment": "How a free description of an appliance is understood, in Swedish, Finnish and English. Data only: add a word here and the next description that uses it is understood. 'kinds' maps words to a starter signature in seed.json; a word must match the start of a word in the text. 'types' maps words to one of the fixed appliance types (appliance_types.py), the first type with a matching word wins.",
   "version": 1,
+  "brands": ["AEG", "Asko", "Beko", "Bosch", "Electrolux", "Gorenje", "Harvia", "Jura", "LG", "Miele", "Mitsubishi", "Moccamaster", "Panasonic", "Samsung", "Siemens", "Toshiba", "Wallbox", "Whirlpool", "Zaptec"],
   "kinds": {
     "dryer": [
       "torktumlare",

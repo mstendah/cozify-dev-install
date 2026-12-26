@@ -26,6 +26,7 @@ from homeassistant.util import dt as dt_util, slugify
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, category_of_type, guess_type
+from . import appliance_list
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W
 from . import changes, chat as chat_mod, describe, household, teaching
@@ -283,8 +284,8 @@ class NilmRuntime:
         self.engine.library.skip = household.absent_seeds(entry.options)
         self.engine.library.absent_kinds = household.absent_kinds(entry.options)   # ... also for shared signatures
         self.engine.library.wrong = store.wrong_pairs()
-        self.engine.library.add_models(entry.options.get(household.MODELS))     # models the household named
-        describe.apply(self.engine.library, entry.options.get(describe.DESCRIBED))  # what the user described
+        self.engine.library.add_models(appliance_list.model_texts(entry.options))   # models the household named
+        describe.apply(self.engine.library, appliance_list.described(entry.options))  # what the user described
         self.engine.library.set_community(community_entries(hass))      # the shared library, after all of that
         self.engine.local_hour = lambda ts: dt_util.as_local(dt_util.utc_from_timestamp(ts)).hour
         self.engine.hint_name = lambda e: self._names.get(e, e)
@@ -541,7 +542,7 @@ class NilmRuntime:
             target = own[0]
         else:
             label = {"sv": "Luftvärmepump", "fi": "Ilmalämpöpumppu"}.get(self.hass.config.language, "Heat pump")
-            model = ((self.entry.options.get(household.MODELS) or {}).get("air_heat_pump") or "").strip()
+            model = appliance_list.models(self.entry.options).get("air_heat_pump", "")
             target = f"{label} ({model})" if model else label
         first = min(group, key=lambda x: self.meters._rank(all_[x]))
         old = all_[first].name
@@ -2335,26 +2336,27 @@ class NilmRuntime:
         temperature): what the user typed in the fields, else what the catalogue knows from a
         description of the same kind of appliance or from the household answers. Empty when none."""
         from .nilm.signatures import find_model
-        described = self.entry.options.get(describe.DESCRIBED) or []
+        described = appliance_list.described(self.entry.options)
 
         def read(item: dict) -> dict:
             make = (item.get("brand") or "").strip()
             model = (item.get("model") or "").strip()
-            kind = (item.get("type") or "").strip() or None
-            if make or kind:
-                if make and model.lower().startswith(make.lower()):
-                    model = model[len(make):].strip()
-                return {"make": make, "model": model, "type": kind}
-            known = describe.understand(item.get("name") or "", describe._all(item), item.get("ai"))["model"]
-            if known:
-                return {"make": known["brand"], "model": known["model"], "type": KIND_TYPE.get(known.get("kind"))}
-            return {"make": "", "model": "", "type": None}
+            kind = (item.get("type") or "").strip()
+            kind = None if kind in ("", "other") else kind
+            if not (make and model):
+                known = describe.understand(item.get("name") or "", describe.text_of(item), item.get("ai"))["model"]
+                if known and make in ("", known["brand"]):
+                    make, model = known["brand"], model or known["model"]
+                    kind = kind or KIND_TYPE.get(known.get("kind"))
+            return {"make": make, "model": model, "type": kind}
 
+        told_type = None
         for item in described:                      # under this very name
             if item.get("name") == name:
                 got = read(item)
-                if got["make"] or got["model"] or got["type"]:
+                if got["make"] or got["model"]:
                     return got
+                told_type = told_type or got["type"]
         want = guess_type(name)
         others = [a for a in self.appliances() if a != name]
         if want != "other" and not any(guess_type(a) == want for a in others):
@@ -2367,13 +2369,13 @@ class NilmRuntime:
                 if (got["type"] or guess_type(item.get("name") or "")) == want and (got["make"] or got["model"]):
                     return {**got, "type": got["type"] or want}
             kind = TYPE_KIND.get(want)
-            typed = ((self.entry.options.get(household.MODELS) or {}).get(kind) or "").strip() if kind else ""
+            typed = appliance_list.model_texts(self.entry.options).get(kind, "") if kind else ""
             if typed:
                 known = find_model(kind, typed)
                 if known:
                     return {"make": known["brand"], "model": known["model"], "type": want}
-                return {"make": "", "model": typed, "type": want}
-        return {"make": "", "model": "", "type": None}
+                return {"make": "", "model": typed, "type": told_type or want}
+        return {"make": "", "model": "", "type": told_type}
 
     @callback
     def async_pick_edit(self, name: str | None) -> None:
@@ -2392,22 +2394,25 @@ class NilmRuntime:
         make, model = (make or "").strip(), (model or "").strip()
         kind = (kind or "").strip()
         kind = "" if kind == "other" else kind
-        items = [dict(d) for d in self.entry.options.get(describe.DESCRIBED) or []]
-        item = next((d for d in items if d.get("name") in (name, old or name)), None)
+        items = appliance_list.items(self.entry.options)
+        item = next((d for d in items if not d.get("household") and d.get("name") in (name, old or name)), None)
         if item is None:
             if not (make or model or kind):
                 return
-            item = {"name": name, "model": "", "text": ""}
+            item = {"type": "other", "name": name, "brand": "", "model": "", "description": "", "count": 1}
             items.append(item)
         item["name"] = name
         item["brand"] = make
-        item["model"] = f"{make} {model}".strip()
-        item["type"] = kind
-        if not (item["model"] or kind or (item.get("text") or "").strip()):
+        item["model"] = model[len(make):].strip() if make and model.lower().startswith(make.lower()) else model
+        item["type"] = kind or "other"
+        if not (item["brand"] or item["model"] or kind or item["description"]):
             items.remove(item)
         from .learning import async_save_quietly
-        async_save_quietly(self.hass, self.entry, {describe.DESCRIBED: items})     # no reload
-        await self.hass.async_add_executor_job(describe.apply, self.engine.library, items)
+        async_save_quietly(self.hass, self.entry, {appliance_list.APPLIANCES: items})     # no reload
+        await self.hass.async_add_executor_job(
+            describe.apply, self.engine.library, [i for i in items if not i.get("household")])
+        for ent in self.listeners:
+            ent.async_write_ha_state()
 
     @callback
     def _write_naming(self) -> None:
@@ -3613,7 +3618,7 @@ def async_register_services(hass: HomeAssistant) -> None:
             cur.store.export_cycles, since, call.data["offset"], call.data["limit"])
         return {"total": total, "offset": call.data["offset"], "columns": list(cur.store.EXPORT_COLS),
                 "rows": rows, "household": household.summary(cur.entry.options),
-                "described": describe.summary(cur.entry.options.get(describe.DESCRIBED)),
+                "described": describe.summary(appliance_list.described(cur.entry.options)),
                 "big_steps": list(cur.big_steps),
                 "run_columns": ["name", "start", "end", "pulses", "on_seconds", "wh"],
                 "runs": await hass.async_add_executor_job(cur.usage_runs, since),
@@ -3667,6 +3672,21 @@ def async_register_services(hass: HomeAssistant) -> None:
     if not hass.services.has_service(DOMAIN, "learn_from_history"):
         hass.services.async_register(DOMAIN, "learn_from_history", _history, SERVICE_HISTORY,
                                      supports_response=SupportsResponse.OPTIONAL)
+    async def _appliances(call: ServiceCall) -> ServiceResponse:
+        # read from the options, so it answers also when the learning is off
+        from .learning import ROLE_MAIN, get, roles
+
+        key = call.data.get("entry_id") or next((k for k, role in roles(hass).items() if role == ROLE_MAIN), None)
+        learning = get(hass, key)
+        if learning is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="not_running")
+        found = appliance_list.public(learning.options)
+        return {"count": len(found), "appliances": found}
+
+    if not hass.services.has_service(DOMAIN, "get_appliances"):
+        hass.services.async_register(DOMAIN, "get_appliances", _appliances,
+                                     vol.Schema({vol.Optional("entry_id"): cv.string}),
+                                     supports_response=SupportsResponse.ONLY)
     if not hass.services.has_service(DOMAIN, "export_cycles"):
         hass.services.async_register(DOMAIN, "export_cycles", _export, SERVICE_EXPORT,
                                      supports_response=SupportsResponse.ONLY)

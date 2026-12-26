@@ -20,6 +20,8 @@ from homeassistant.helpers.typing import ConfigType
 
 from . import energy, han, hub
 from .const import DOMAIN, ENTITY_NAMES, KIND, KIND_ENERGY, KIND_HAN, KIND_HUB, NAMES_LANGUAGE
+from .energy import appliance_list
+from .energy.learning import METERS
 from .energy.nilm_runtime import async_register_services
 from .hub.services import async_register_services as async_register_hub_services
 
@@ -30,6 +32,7 @@ KINDS = {KIND_HAN: han, KIND_HUB: hub, KIND_ENERGY: energy}
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register the integration's actions once, whatever entries there are."""
+    await hass.async_add_executor_job(appliance_list.load)
     async_register_services(hass)
     async_register_hub_services(hass)
     return True
@@ -55,7 +58,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Version 1 is the first; an entry of a newer release is refused rather than guessed.
 
-    Minor version 2: the option ``entity_names`` says English or the Home Assistant language, English by default.
+    Minor version 3: the two older appliance options are also kept as one list (energy/appliance_list.py).
+        Minor version 2: the option ``entity_names`` says English or the Home Assistant language, English by default.
     An entry made before that followed the language, so it is stored as it was and its names do not change."""
     if entry.version != 1:
         return False
@@ -63,4 +67,10 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         options = dict(entry.options)
         options.setdefault(ENTITY_NAMES, NAMES_LANGUAGE)
         hass.config_entries.async_update_entry(entry, options=options, minor_version=2)
+    if entry.minor_version < 3:
+        await hass.async_add_executor_job(appliance_list.load)      # the catalogues are read outside the loop
+        options = appliance_list.migrated(dict(entry.options))
+        if meters := options.get(METERS):               # a hub: each meter's learning has its own options
+            options[METERS] = {key: appliance_list.migrated(value or {}) for key, value in meters.items()}
+        hass.config_entries.async_update_entry(entry, options=options, minor_version=3)
     return True

@@ -354,7 +354,8 @@
         "data": {
           "appliance_name": "Nimi",
           "appliance_model": "Merkki ja malli",
-          "appliance_text": "Kuvaus"
+          "appliance_text": "Kuvaus",
+          "appliance_count": "Lukumäärä"
         },
         "data_description": {
           "appliance_model": "Merkki ja malli tekevät kuvauksesta tarkan eikä epämääräisen: malli, jonka integraatio tuntee, saa heti oikeat luvut, ja tuntematon malli voidaan tarkistaa valmistajan dokumentaatiosta ja lisätä kaikille. Ne löytyvät arvokilvestä tai käyttöohjeesta."
@@ -711,6 +712,9 @@
       },
       "nilm_compare": {
         "name": "Ero päämittariin"
+      },
+      "nilm_household_list": {
+        "name": "Kodin laitteet"
       }
     },
     "select": {
@@ -1480,6 +1484,16 @@
         "commands": {
           "name": "Komennot",
           "description": "Luettelo komentoobjekteista."
+        }
+      }
+    },
+    "get_appliances": {
+      "name": "Hae kodin laitteet",
+      "description": "Palauttaa kodin laitteiden luettelon: tyyppi, nimi, merkki, malli, kuvaus ja lukumäärä.",
+      "fields": {
+        "entry_id": {
+          "name": "Mittari",
+          "description": "Valinnainen. Minkä mittarin luettelo (oppimisen tunnus). Tyhjä: päämittarin."
         }
       }
     }

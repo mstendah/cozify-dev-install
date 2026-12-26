@@ -4,6 +4,7 @@ from __future__ import annotations
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 
+from . import appliance_list
 from .entity import EnergyEntity
 from .naming import runtime_of
 from .nilm.groups import groups_of
@@ -53,6 +54,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([
         NilmUnknownSensor(entry, rt), NilmLastSensor(entry, rt), NilmActiveSensor(entry, rt),
         NilmTodaySensor(entry, rt), NilmBaseSensor(entry, rt), NilmStatusSensor(entry, rt),
+        ApplianceListSensor(entry, rt),
     ])
 
 
@@ -212,3 +214,19 @@ class NilmStatusSensor(_NilmBase):
             # group circuits not subtracted now: silent for over 90 s (a hub offline)
             attrs["silent_groups"] = sorted(data.silent_groups)
         return attrs
+
+
+class ApplianceListSensor(_NilmBase):
+    """The home's appliances (appliance_list.py): how many, and the list as an attribute."""
+
+    KEY, ICON = "nilm_household_list", "mdi:home-lightning-bolt-outline"
+    is_status = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+
+    @property
+    def native_value(self):
+        return len(appliance_list.public(self._entry.options))
+
+    @property
+    def extra_state_attributes(self):
+        return {"appliances": appliance_list.public(self._entry.options), "learning_id": self._entry.entry_id}

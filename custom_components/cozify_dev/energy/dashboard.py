@@ -18,10 +18,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 
 from ..web import async_serve
+from . import appliance_list
 from .const import DOMAIN, SOURCE
 from .ai import AI_ASK, AI_CHAT, AI_ENTITY, AI_QUICK, model_hints
 from .ai_decide import AI_DECIDE
-from .household import HAVE, HEATING, HEATINGS, KINDS, MODELS
+from .household import HAVE, HEATING, HEATINGS, KINDS
 from .household import answered as household_answered
 from .naming import runtime_of
 from .report import PROBLEM_REPORT
@@ -66,23 +67,24 @@ _SEED: list[dict] | None = None
 def household_of(options) -> dict:
     """The answers of the household questions as the dashboard's settings card shows them."""
     return {"heating": options.get(HEATING), "have": list(options.get(HAVE) or []),
-            "models": dict(options.get(MODELS) or {})}
+            "models": appliance_list.models(options)}
 
 
 _HOUSEHOLD = vol.Schema({
     vol.Optional("heating"): vol.Any(None, vol.In(HEATINGS)),
     vol.Optional("have", default=list): [vol.In(KINDS)],
-    vol.Optional("models", default=dict): {vol.In(KINDS): vol.All(str, vol.Length(max=80))},
+    vol.Optional("models", default=dict): {vol.In(KINDS): vol.All(str, vol.Length(max=500))},
 }, extra=vol.REMOVE_EXTRA)
 
 
-def household_changes(values: dict) -> dict:
+def household_changes(values: dict, options: dict) -> dict:
     """The household answers as options, checked the same way as the Configure steps: only the known heating
     kinds and appliances, a model only for what the home has, none of it longer than a model name."""
     clean = _HOUSEHOLD(values)
     have = list(dict.fromkeys(clean["have"]))
     models = {k: v.strip() for k, v in clean["models"].items() if k in have and v.strip()}
-    return {HEATING: clean.get("heating"), HAVE: have, MODELS: models}
+    return {HEATING: clean.get("heating"), HAVE: have,
+            appliance_list.APPLIANCES: appliance_list.with_household(options, have, models)}
 
 
 def ai_of(options, home: str = "off") -> dict:
@@ -221,7 +223,7 @@ async def ws_save(hass, connection, msg) -> None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
         return
     try:
-        changes = ai_changes(hass, msg["values"]) if msg["section"] == "ai" else household_changes(msg["values"])
+        changes = ai_changes(hass, msg["values"]) if msg["section"] == "ai" else household_changes(msg["values"], learning.options)
     except vol.Invalid as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return

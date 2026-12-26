@@ -66,7 +66,7 @@ def _library(hass: HomeAssistant) -> dict | None:
 def _options(options) -> dict:
     out: dict = {}
     for key, value in dict(options).items():
-        if key in ("described", "household_models", "household_heating", "household_appliances"):
+        if key in ("appliances", "described", "household_models", "household_heating", "household_appliances"):
             continue                    # the household part has its own section
         if key == AI_ENTITY:
             out["ai_task"] = bool(value)           # whether one is set, never which
@@ -83,7 +83,7 @@ def _options(options) -> dict:
 
 def _learning(hass: HomeAssistant, entry, since: float, limit: int, alias, names: bool = True) -> dict | None:
     """Executor: appliance learning as it stands, and the events since a time."""
-    from . import describe, household
+    from . import appliance_list, describe, household
 
     rt = nilm_for(entry)
     if rt is None:
@@ -133,7 +133,7 @@ def _learning(hass: HomeAssistant, entry, since: float, limit: int, alias, names
     }
     if alias("x") == "x":               # names are sent: the user's own words about the appliances too
         out["household"]["models"] = house.get("models")
-        out["described"] = describe.summary(entry.options.get(describe.DESCRIBED))
+        out["described"] = describe.summary(appliance_list.described(entry.options))
     else:
         out["notes"] = None             # the notes name the appliances
     return out
