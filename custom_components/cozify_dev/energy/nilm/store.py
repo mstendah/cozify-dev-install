@@ -335,10 +335,28 @@ class Store:
 
     @_locked
     def translate_labels(self, names: dict[str, str]) -> None:
-        """Automatic names follow the language of Home Assistant."""
+        """The starter library's names follow the language of Home Assistant.
+
+        Never a name the user taught (auto:personal): the user's own word for an appliance may be the starter
+        library's word in another language, and the user's name always wins."""
         for old, new in names.items():
-            self.db.execute("UPDATE cycles SET label=? WHERE label=? AND label_src LIKE 'auto:%'", (new, old))
+            self.db.execute("UPDATE cycles SET label=? WHERE label=? AND label_src LIKE 'auto:%'"
+                            " AND label_src != 'auto:personal'", (new, old))
+        self.restore_personal_names(names, commit=False)
         self.db.commit()
+
+    def restore_personal_names(self, names: dict[str, str], commit: bool = True) -> int:
+        """Events matched to a signature of the user's own whose name is a starter word in another language carry
+        that name again (an earlier start replaced it by the starter name). Only exactly that replacement is undone:
+        merges and renames the user made are left alone. Returns how many were put back."""
+        n = 0
+        for other, ours in names.items():
+            n += self.db.execute(
+                "UPDATE cycles SET label=? WHERE label=? AND label_src='auto:personal'"
+                " AND sig_id IN (SELECT id FROM personal WHERE name=?)", (other, ours, other)).rowcount
+        if commit:
+            self.db.commit()
+        return n
 
     @_locked
     def forget_label(self, name: str) -> int:

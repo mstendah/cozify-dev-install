@@ -1261,7 +1261,6 @@ const FRAME_CSS = `
   .frame.violet { background: linear-gradient(135deg, rgba(186,104,200,0.12), rgba(186,104,200,0.02)); border: 1px solid rgba(186,104,200,0.5); box-shadow: 0 0 16px rgba(186,104,200,0.18); padding: 12px; }
   .muted { color: var(--secondary-text-color); font-size: 12px; }
   .kick { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #ffca28; padding-bottom: 4px; }
-  .compact { cursor: pointer; padding-top: 10px; padding-bottom: 10px; }
   .head { font-size: 16px; line-height: 1.45; } .head b.kw { font-size: 20px; }
   .opt { width: 100%; margin-top: 8px; border-radius: 16px; padding: 11px 14px; font: inherit; font-weight: 600; text-align: left; cursor: pointer; color: var(--primary-text-color);
     display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, rgba(77,182,172,0.22), rgba(77,182,172,0.05)); border: 1px solid rgba(77,182,172,0.55); }
@@ -1322,10 +1321,6 @@ class CozifyEventCard extends HTMLElement {
         if (cand && this._cands) { this._nameIt(this._cands[Number(cand.dataset.n)]); return; }
         const b = ev.target.closest && ev.target.closest("button.opt");
         if (b && this._hass && this._ids) this._hass.callService("button", "press", { entity_id: this._ids[Number(b.dataset.i)] });
-      });
-      this._frame.addEventListener("click", (ev) => {
-        if (this._frame.classList.contains("compact") && !this._host.contains(ev.target) && this._hass && this._sel)
-          this._hass.callService("select", "select_option", { entity_id: this._sel, option: "–" });
       });
     }
     // the AI box belongs to this question: it lives inside this card, under the tap answers
@@ -1388,16 +1383,11 @@ class CozifyEventCard extends HTMLElement {
         (x.waiting ? `<div class="muted" style="padding-top:8px">${esc(L.waiting.replace("{0}", x.waiting))}</div>` : "") + `</div>`;
       this._ids = choices.map(([, id]) => id);
     }
-    // one thing open at a time: while an appliance tile is open, the event is one tappable line and the AI box is that appliance's
-    const selId = c.entities.selected, tileOpen = !!(selId && h.states[selId] && h.states[selId].state !== "–");
-    if (tileOpen && x.cycle_id != null) {
-      const d2 = new Date(x.start * 1000), p3 = (n) => String(n).padStart(2, "0");
-      html = `<div class="frame amber compact" data-close="1"><div class="kick">${esc(L.kicker)}</div><div class="head">${d2.getDate()}.${d2.getMonth() + 1}. ${p3(d2.getHours())}:${p3(d2.getMinutes())} · <b>${(x.power_w / 1000).toFixed(1).replace(".", c.comma)} kW</b> <span class="muted">· ${esc(L.open)}</span></div></div>`;
-    }
-    const goId = c.ask && c.ask.entities.go, aiOn = !tileOpen && !!(this._ask && goId && h.states[goId] && h.states[goId].state !== "unavailable");
+    // This card is only on Teach, where the question is always open: an appliance picked earlier on the Appliances page
+    // stays picked there and does not fold it. (The AI box here is about this event, whatever is picked elsewhere.)
+    const goId = c.ask && c.ask.entities.go, aiOn = !!(this._ask && goId && h.states[goId] && h.states[goId].state !== "unavailable");
     // html is one frame: its class and its inside go to the frame and body that stay in the page
     const m = /^<div class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(html) || [];
-    this._sel = selId;
     if (this._frame.className !== m[1]) this._frame.className = m[1];
     if (this._html !== m[2]) { this._html = m[2]; this._body.innerHTML = m[2]; }
     // the AI Assistant is one row that opens; it stays open while a conversation, a typed text, an unanswered question or the
@@ -1415,7 +1405,7 @@ class CozifyEventCard extends HTMLElement {
     } else this._host.hidden = true;
     this._actions();
     // the name field of our own: always there while an event is open; its text is kept per question and it is never rebuilt
-    const nh = this._nameHost, open = x.cycle_id != null && !tileOpen;
+    const nh = this._nameHost, open = x.cycle_id != null;
     nh.hidden = !open;
     if (open) {
       const subj = x.subject != null ? x.subject : x.cycle_id, inp = nh.querySelector("input"), sv = nh.querySelector("button");

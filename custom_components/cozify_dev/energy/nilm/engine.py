@@ -27,7 +27,9 @@ ONE_EXAMPLE_SCORE = 0.65    # a signature from one single example needs a cleare
 MAX_OPEN_S = 12 * 3600  # an unmatched on-step older than this is dropped
 GONE_FRACTION = 0.25    # an open on-step is gone when the house draws less than this share of it on its phases ...
 GONE_MIN_STEP_W = 300.0 # (the phases it moved by at least this much count) ...
-GONE_READINGS = 5       # ... for this many readings in a row ...
+GONE_ON_FRACTION = 0.6  # (a reading with most phases above this share of the step proves it is on and starts the count again;
+                        # in between, e.g. another load pulsing on one phase, proves nothing either way)
+GONE_READINGS = 5       # ... for this many readings ...
 GONE_S = 30.0           # ... over at least this long (a pulsing load is off for under a minute between pulses)
 STAGGER_S = 60          # on-steps this close together may belong to one 3-phase load
 PARTIAL_S = 1200        # a heater that ended a cycle this recently is still running (between thermostat pulses)
@@ -48,12 +50,26 @@ class Result:
     source: str | None = None      # where the label came from (auto:seed, auto:personal, auto:model, context)
 
 
+def _moved(ev: Event, p: list[float]) -> list[int]:
+    return [i for i in range(min(len(p), len(ev.dp))) if ev.dp[i] >= GONE_MIN_STEP_W]
+
+
 def far_below(ev: Event, p: list[float]) -> bool:
-    """The house draws clearly less than this on-step on every phase it moved: it cannot be on."""
+    """The house draws clearly less than this on-step on most of the phases it moved: it cannot be on.
+
+    Most, not all: another load on one phase (an oven pulsing, a car) must not keep a stopped three-phase load alive
+    while the other two phases prove it is off. A phase that exports counts for nothing (see drop_gone).
+    """
     if any(x < 0 for x in p) or sum(ev.dp) <= 0:
         return False
-    phases = [i for i in range(min(len(p), len(ev.dp))) if ev.dp[i] >= GONE_MIN_STEP_W]
-    return bool(phases) and all(p[i] < GONE_FRACTION * ev.dp[i] for i in phases)
+    ph = _moved(ev, p)
+    return bool(ph) and 2 * sum(p[i] < GONE_FRACTION * ev.dp[i] for i in ph) > len(ph)
+
+
+def clearly_on(ev: Event, p: list[float]) -> bool:
+    """Most of the phases it moved carry most of the step: it is really on (only this starts the count again)."""
+    ph = _moved(ev, p)
+    return bool(ph) and 2 * sum(p[i] >= GONE_ON_FRACTION * ev.dp[i] for i in ph) > len(ph)
 
 
 class NilmEngine:
@@ -83,8 +99,9 @@ class NilmEngine:
 
         An on-step whose off-step was missed or merged stays open for hours. It is on only while its phases carry
         its power: when the meter's own power (before anything measured is taken off, so a charger or a group circuit
-        cannot hide a load) stays under a quarter of the step on each phase it moved, for several readings in a row
-        over half a minute, it is gone (a pulse every minute leaves gaps longer than that). Export (a negative phase)
+        cannot hide a load) stays under a quarter of the step on most of the phases it moved (another load on one phase
+        does not keep it alive), for several readings over half a minute, it is gone. Readings that are neither clearly
+        low nor clearly on (another load pulsing) neither count nor reset. Export (a negative phase)
         proves nothing, since the sun may be carrying the load:
         the count starts again.
         """
@@ -97,7 +114,8 @@ class NilmEngine:
             key = id(ev)
             seen.add(key)
             if not far_below(ev, p):
-                self._low.pop(key, None)
+                if clearly_on(ev, p):
+                    self._low.pop(key, None)
                 continue
             n, since = self._low.get(key, (0, ts))
             n += 1
