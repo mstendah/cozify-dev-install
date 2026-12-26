@@ -169,6 +169,14 @@ CHOICES = 3             # one-tap names offered for an unknown event
 LIST_MIN_W = 300            # unknown events smaller than this are counted, not listed for naming
 NOTIFY_SAME_H = 6       # one "unknown appliance" event per kind of load in this many hours
 NOTIFY_MAX_H = 4        # and at most this many in one hour, whatever they are
+# A reading can catch only part of a short event. These rules keep such fragments stored and listed, but unasked.
+SHORT_EVENT_S = 20      # an event this short (one or two readings) is a fragment, not a run
+PULSE_WINDOW_S = 300    # a known appliance that pulsed twice or more within this long is "running in pulses"
+PULSE_LOG = 12          # pulses remembered per appliance
+PHASE_SLACK = 1.15      # a fragment may reach this far over the appliance's own power on a phase
+ACTIVE_SHARE = 0.25     # a phase carries the load when it has at least this share of the strongest phase
+SURGE_MAX_W = 1000      # a lone one-phase fragment of at most this power ...
+SURGE_Q_RATIO = 0.25    # ... with at least this much reactive power (a motor starting) is not asked about
 NAME_SUFFIXES = (" charging power", " power", " effekt", " teho", " current power")
 
 def _now() -> float:
@@ -294,6 +302,7 @@ class NilmRuntime:
         self.engine.reclassify()
         self.last: dict | None = None
         self._told: list[tuple[float, int, float]] = []    # (time, phases, power) of the unknown events announced
+        self._pulses: dict[str, list[tuple[float, list[float]]]] = {}   # appliance -> its recent (time, W per phase)
         self.listeners: list = []     # sensors to refresh
         self._unsub: list = []
         self._replaying = False
@@ -2537,10 +2546,44 @@ class NilmRuntime:
         data = getattr(self.entry, "runtime_data", None)
         return getattr(data, "role", None) == ROLE_DUPLICATE
 
-    def _announce_unknown(self, payload: dict) -> bool:
-        """Whether an unknown event is worth a message: not a small load, not the same kind of load again within
-        a few hours, and never a flood. The event stays in the list to be named; only the announcement is held back."""
+    def _note_pulse(self, label: str, cycle) -> None:
+        """Remember what a recognised appliance drew on each phase, to tell its fragments from something new."""
+        log = self._pulses.setdefault(label, [])
+        log.append((_now(), [abs(x) for x in cycle.dp]))
+        del log[:-PULSE_LOG]
+
+    def _fragment_of_running(self, cycle) -> bool:
+        """A one- or two-reading event that is only part of a pulse of an appliance that is running in pulses now:
+        on every phase at most what that appliance draws there, and only on phases it uses."""
+        now = _now()
+        mine = [abs(x) for x in cycle.dp]
+        for log in self._pulses.values():
+            recent = [w for t, w in log if now - t <= PULSE_WINDOW_S]
+            if len(recent) < 2:
+                continue
+            peak = [max(w[i] for w in recent) for i in range(3)]
+            top = max(peak)
+            if top <= 0:
+                continue
+            uses = {i for i in range(3) if peak[i] >= ACTIVE_SHARE * top}
+            if all(mine[i] <= peak[i] * PHASE_SLACK for i in range(3)) and \
+                    {i for i in range(3) if mine[i] > 0} <= uses:
+                return True
+        return False
+
+    @staticmethod
+    def _lone_surge(cycle) -> bool:
+        """A one-reading, one-phase event of modest power with clear reactive power: a motor starting."""
+        return cycle.n_phases == 1 and cycle.total_w <= SURGE_MAX_W and cycle.q_ratio >= SURGE_Q_RATIO
+
+    def _announce_unknown(self, payload: dict, cycle=None) -> bool:
+        """Whether an unknown event is worth a message: not a small load, not a fragment of something known or a
+        lone motor start, not the same kind of load again within a few hours, and never a flood. The event stays
+        in the list to be named; only the announcement is held back."""
         if payload["power_w"] < LIST_MIN_W:
+            return False
+        if cycle is not None and cycle.end is not None and (cycle.duration or 0) <= SHORT_EVENT_S and (
+                self._fragment_of_running(cycle) or self._lone_surge(cycle)):
             return False
         now = _now()
         self._told = [t for t in self._told if now - t[0] < NOTIFY_SAME_H * 3600]
@@ -2656,11 +2699,12 @@ class NilmRuntime:
             if res.source == "context":
                 payload["suggestion"] = res.label
             if res.label and res.status in ("auto", "labelled"):
+                self._note_pulse(res.label, res.cycle)
                 self.seen[res.label] = {"start": res.cycle.start, "end": res.cycle.end or _now(),
                                         "power_w": round(res.cycle.total_w)}
             self.last = payload
             known = res.status in ("auto", "labelled")
-            if not self._is_duplicate() and (known or self._announce_unknown(payload)):
+            if not self._is_duplicate() and (known or self._announce_unknown(payload, res.cycle)):
                 self.hass.bus.async_fire(EVENT_DETECTED if known else EVENT_UNKNOWN, payload)
                 if not known:
                     from .questions import async_ask_name
