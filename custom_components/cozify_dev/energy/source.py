@@ -26,6 +26,7 @@ from homeassistant.helpers.event import (
     async_call_later, async_track_state_change_event, async_track_state_report_event,
     async_track_time_interval,
 )
+from homeassistant.util import dt as dt_util
 
 from .const import (
     DOMAIN, ENERGY, EXPORT, KIND, KIND_HAN, KIND_HUB, METER_DEVICE, METER_ENTRY, POWER, PRICE, REACTIVE, SOURCE,
@@ -109,6 +110,7 @@ class Meter:
     price: str | None = None
     fuse: str | None = None                             # the main fuse size (A): only a Cozify HAN reports it
     cost_today: str | None = None                       # what the electricity cost today: only a Cozify HAN has it
+    price_slots: str | None = None                      # an entity whose attributes list the price slots (the HAN's total price)
     devices: set[str] = field(default_factory=set)      # the meter's own devices: never followed as loads
     entry_id: str | None = None                         # the Cozify HAN or HUB entry the meter is in
     coordinator: Any = None                             # that entry's coordinator (internal readings)
@@ -178,6 +180,7 @@ def _han(hass: HomeAssistant, entry_id: str) -> Meter | None:
     coordinator = han.runtime_data.coordinator
     meter = Meter(power=power, export=export if all(export) else [], reactive=reactive if all(reactive) else [],
                   total=find(HAN_KEYS[TOTAL_POWER]), energy=find(HAN_KEYS[ENERGY]), price=find(HAN_KEYS[PRICE]),
+                  price_slots=find("price_total"),
                   fuse=find("conf_fuse"), cost_today=find("cost_today"), entry_id=entry_id, coordinator=coordinator,
                   reader=lambda: han_sample(coordinator.data) if coordinator.last_update_success else None)
     meter.devices = {e.device_id for e in er.async_entries_for_config_entry(reg, entry_id) if e.device_id}
@@ -390,12 +393,35 @@ def price_currency(unit: str | None, default: str | None) -> str | None:
     return money if len(money) == 3 and money.isalpha() and money.isupper() else default
 
 
+def slots_of(attributes, factor: float) -> list[tuple[float, float]]:
+    """The price slots an entity lists in its attributes, as (start in seconds, minor units per kWh).
+
+    Two shapes are read: the Cozify HAN's "prices" ([[start in ms, price], ...]) and the "raw_today" and
+    "raw_tomorrow" lists of price sensors such as Nordpool ([{"start": ..., "value": ...}, ...])."""
+    out: list[tuple[float, float]] = []
+    for item in (attributes.get("prices") or []):
+        try:
+            out.append((float(item[0]) / 1000.0, float(item[1]) * factor))
+        except (TypeError, ValueError, IndexError, KeyError):
+            continue
+    for key in ("raw_today", "raw_tomorrow"):
+        for item in (attributes.get(key) or []):
+            try:
+                start = item["start"]
+                start = start.timestamp() if hasattr(start, "timestamp") else dt_util.parse_datetime(str(start)).timestamp()
+                out.append((start, float(item["value"]) * factor))
+            except (TypeError, ValueError, KeyError, AttributeError):
+                continue
+    return sorted(out)
+
+
 class Price:
     """The total electricity price from an entity, in minor units per kWh, now and earlier today."""
 
-    def __init__(self, hass: HomeAssistant, entity_id: str | None) -> None:
+    def __init__(self, hass: HomeAssistant, entity_id: str | None, slot_entity: str | None = None) -> None:
         self.hass = hass
         self.entity_id = entity_id
+        self.slot_entity = slot_entity or entity_id     # the entity that lists the day's price slots, when it has them
         self.known: list[tuple[float, float]] = []      # (time, c/kWh), oldest first
         self._unsub: CALLBACK_TYPE | None = None
 
@@ -424,6 +450,22 @@ class Price:
         if value is not None:
             self.known.append((ts, value))
             del self.known[:-500]
+
+    def seed_slots(self) -> int:
+        """The price slots the entity lists itself (no recorder needed): the prices of the whole day so far."""
+        state = self.hass.states.get(self.slot_entity) if self.slot_entity else None
+        if state is None:
+            return 0
+        factor = price_factor(state.attributes.get("unit_of_measurement"))
+        points = slots_of(state.attributes, factor)
+        self.seed(points)
+        return len(points)
+
+    def seed(self, points: list[tuple[float, float]]) -> None:
+        """Earlier prices from the recorder (time, c/kWh), so a run from before this start is priced at its own time."""
+        have = {t for t, _ in self.known}
+        self.known = sorted(self.known + [(t, v) for t, v in points if t not in have])
+        del self.known[:-500]
 
     @callback
     def start(self) -> None:

@@ -481,7 +481,11 @@ function shortName(hass, id) {
   const ent = (hass.entities || {})[id];
   const dev = ent && (hass.devices || {})[ent.device_id];
   const dn = dev ? (dev.name_by_user || dev.name || "") : "";
-  const out = shortApplianceName(locName(dn && n.startsWith(dn) ? n.slice(dn.length).trim() || n : n)).replace(/\s*\(dev\)\s*/gi, " ").trim();
+  // a name the user gave is shown as written (it may be the starter library's word in another language); only the
+  // starter library's names follow the dashboard's language
+  const own = !!(st && st.attributes && st.attributes.source === "named");
+  const bare = dn && n.startsWith(dn) ? n.slice(dn.length).trim() || n : n;
+  const out = shortApplianceName(own ? bare : locName(bare)).replace(/\s*\(dev\)\s*/gi, " ").trim();
   // a raw device id (letters, digits, dashes, no spaces) is not a name
   return /^(?=.*[0-9])[a-z0-9_.-]{10,}$/i.test(out.replace(/[…\u2026]/g, "")) ? T(window[LOC_KEY + "Lang"] || "en", "plug") : out;
 }

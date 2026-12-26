@@ -25,6 +25,8 @@ class Event:
 
 
 PULSE_EDGE = 0.6        # a sample below this share of the pulse's top was read across its edge
+PULSE_LEVEL = 0.85      # the pulse's power is the median of the samples at least this share of its top: a sample read
+                        # part of the way across an edge (two thirds of the way, say) is no level and must not pull it down
 PULSE_SINGLE = 3.0      # a pulse seen in one sample only must be this many thresholds high (noise is not)
 
 
@@ -63,7 +65,7 @@ class _PhaseTracker:
             # a reading taken across an edge lies between the two levels: not a level of its own
             high = [(t, d) for t, d in away if abs(d) >= self.thr and d * top > 0 and abs(d) >= PULSE_EDGE * abs(top)]
             if high and (len(high) >= 2 or abs(top) >= PULSE_SINGLE * self.thr):
-                delta = median(d for _, d in high)
+                delta = median(d for _, d in high if abs(d) >= PULSE_LEVEL * abs(top))
                 onset = high[0][0]
                 self.trans = None
                 self.hist.clear()

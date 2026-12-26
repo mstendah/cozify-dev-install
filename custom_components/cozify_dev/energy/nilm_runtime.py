@@ -218,7 +218,7 @@ class NilmRuntime:
         self.entry = entry
         self.store = store
         self.meter = meter or Meter(power=[])
-        self.price = Price(hass, self.meter.price)
+        self.price = Price(hass, self.meter.price, getattr(self.meter, "price_slots", None))
         self.live = None            # the live readings (source.LiveSource), set when the entry starts
         self._mask_open: dict[str, float] = {}
         self._mask_spans: list[tuple[float, float]] = []
@@ -2766,6 +2766,29 @@ class NilmRuntime:
             include_start_time_state=True, significant_changes_only=False,
             minimal_response=True, no_attributes=True))
 
+    async def async_seed_price(self) -> None:
+        """Today's prices from the entity's own price slots and from the recorder: a run from before this start is then
+        priced at the price of its time (the recorder may not record the price entity)."""
+        eid = self.meter.price
+        if not eid:
+            return
+        self.price.seed_slots()         # the price slots the entity lists itself: no recorder needed
+        if "recorder" not in self.hass.config.components:
+            return
+        start = dt_util.start_of_local_day() - timedelta(hours=1)
+        try:
+            states = await self._async_states(start, dt_util.utcnow(), [eid])
+        except Exception as err:  # noqa: BLE001 - the recorder may be busy or purged; the price now is the fallback
+            _LOGGER.debug("No price history for today's cost: %s", err)
+            return
+        factor = self.price.factor()
+        points = []
+        for ts, state in self._points(states.get(eid)):
+            value = to_float(state)
+            if value is not None:
+                points.append((ts, value * factor))
+        self.price.seed(points)
+
     async def async_backfill_today(self) -> None:
         """Today's energy and cost of the measured devices from the recorder (after a restart or update)."""
         if self.store.rejudge:
@@ -2775,6 +2798,7 @@ class NilmRuntime:
             reset, named = await self.hass.async_add_executor_job(again)
             self.store.rejudge = False
             _LOGGER.info("Big automatic names decided again with the evidence: %s reset, %s named", reset, named)
+        await self.async_seed_price()
         if "recorder" not in self.hass.config.components:
             return
         start = dt_util.start_of_local_day()
