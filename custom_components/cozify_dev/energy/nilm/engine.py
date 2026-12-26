@@ -25,6 +25,10 @@ SHORT_S = 15.0          # an on/off blip this short is easy to mix up (a kettle,
 SHORT_EXAMPLES = 3      # so it is named automatically only from a signature the user has named this often
 ONE_EXAMPLE_SCORE = 0.65    # a signature from one single example needs a clearer fit than a borderline one
 MAX_OPEN_S = 12 * 3600  # an unmatched on-step older than this is dropped
+GONE_FRACTION = 0.25    # an open on-step is gone when the house draws less than this share of it on its phases ...
+GONE_MIN_STEP_W = 300.0 # (the phases it moved by at least this much count) ...
+GONE_READINGS = 5       # ... for this many readings in a row ...
+GONE_S = 30.0           # ... over at least this long (a pulsing load is off for under a minute between pulses)
 STAGGER_S = 60          # on-steps this close together may belong to one 3-phase load
 PARTIAL_S = 1200        # a heater that ended a cycle this recently is still running (between thermostat pulses)
 PARTIAL_TOL = 0.15      # one element's power, per phase
@@ -42,6 +46,14 @@ class Result:
     alternatives: list[tuple[Signature, float]]
     status: str = "new"            # new / auto / masked
     source: str | None = None      # where the label came from (auto:seed, auto:personal, auto:model, context)
+
+
+def far_below(ev: Event, p: list[float]) -> bool:
+    """The house draws clearly less than this on-step on every phase it moved: it cannot be on."""
+    if any(x < 0 for x in p) or sum(ev.dp) <= 0:
+        return False
+    phases = [i for i in range(min(len(p), len(ev.dp))) if ev.dp[i] >= GONE_MIN_STEP_W]
+    return bool(phases) and all(p[i] < GONE_FRACTION * ev.dp[i] for i in phases)
 
 
 class NilmEngine:
@@ -62,8 +74,41 @@ class NilmEngine:
         self.trusted_hints: set[str] = set()  # hint devices the user listed in the options
         self.unreliable: set[str] = set()     # devices whose changes the meter never answers
         self.skip_existing = False          # history replay: do not store a cycle twice
+        self._low: dict[int, tuple[int, float]] = {}    # open on-step -> (readings in a row far below it, since when)
         self.skipped = 0                    # cycles not stored because they already were
         self.refresh_personal()
+
+    def drop_gone(self, ts: float, p: list[float]) -> list[Event]:
+        """The open on-steps that the house power says cannot be on any more (nothing is stored for them).
+
+        An on-step whose off-step was missed or merged stays open for hours. It is on only while its phases carry
+        its power: when the meter's own power (before anything measured is taken off, so a charger or a group circuit
+        cannot hide a load) stays under a quarter of the step on each phase it moved, for several readings in a row
+        over half a minute, it is gone (a pulse every minute leaves gaps longer than that). Export (a negative phase)
+        proves nothing, since the sun may be carrying the load:
+        the count starts again.
+        """
+        if any(x < 0 for x in p):
+            self._low.clear()
+            return []
+        out = []
+        seen: set[int] = set()
+        for ev in self.open:
+            key = id(ev)
+            seen.add(key)
+            if not far_below(ev, p):
+                self._low.pop(key, None)
+                continue
+            n, since = self._low.get(key, (0, ts))
+            n += 1
+            self._low[key] = (n, since)
+            if n >= GONE_READINGS and ts - since >= GONE_S:
+                out.append(ev)
+        self._low = {k: v for k, v in self._low.items() if k in seen}
+        for ev in out:
+            self.open.remove(ev)
+            self._low.pop(id(ev), None)
+        return out
 
     def refresh_personal(self) -> None:
         personal = self.store.personal_signatures()

@@ -52,7 +52,7 @@ class ApplianceSensor(EnergyEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.RUNNING
     # these change with every reading; keep them out of the recorder
     _unrecorded_attributes = frozenset({"power_w", "last_power_w", "energy_today_kwh", "energy_week_kwh",
-                                        "energy_month_kwh", "cost_today", "runs_today", "last_run_kwh"})
+                                        "energy_month_kwh", "cost_today", "cost_week", "cost_month", "runs_today", "last_run_kwh"})
 
     def __init__(self, entry, runtime, name: str) -> None:
         slug = slugify(name)
@@ -90,6 +90,8 @@ class ApplianceSensor(EnergyEntity, BinarySensorEntity):
             "energy_week_kwh": self._rt.period_kwh("week", self._name),
             "energy_month_kwh": self._rt.period_kwh("month", self._name),
             "cost_today": self._rt.cost_of(self._name),
+            "cost_week": self._rt.period_cost("week", self._name),      # None unless the price is known for every day
+            "cost_month": self._rt.period_cost("month", self._name),
             "appliance": self._name,
             "source": self._rt.source(self._name),
             "runs_today": run.get("count", 0),

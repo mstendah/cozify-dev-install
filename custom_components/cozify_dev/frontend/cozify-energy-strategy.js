@@ -41,7 +41,7 @@ const STR = {
     subtracted: "Subtracted power now", model: "Trained model", loaded: "loaded", none: "none",
     history_running: "Learning from history", day_of: "day {0} of {1}", cycles_so_far: "cycles so far", started: "started",
     history_last: "Last learning from history", cycles: "cycles", unknown_l: "unknown", known_l: "already known",
-    metered: "Metered devices", device: "Device", now: "Now", status: "Status", subtracting: "subtracted", learning_n: "learning",
+    metered: "Metered devices", device: "Device", status: "Status", subtracting: "subtracted", learning_n: "learning",
     mirror: "the meter itself", no_metered: "No metered devices found.", hints: "Hints", phase_short: "phase",
     no_meter: "Add appliance learning under Settings → Devices & services → Cozify first.", opt_advanced: "Advanced: the Learning tab",
     opt_luxury: "Luxury cards (needs button-card from the Marketplace)", opt_entry_id: "Meter",
@@ -54,7 +54,7 @@ const STR = {
     u_last: "Latest starts", u_none: "Not enough runs yet to describe how it is used.", u_min: "min", u_h: "h",
     u_use: "Consumption", setup_hint: "Get started: three questions about your home",
 ai_home: "Home context", ai_home_d: "Only after you answer Yes to the question in the chat, it is also given the name of your home, its areas, your meters with their serial numbers, whether someone was home at each event (only someone or nobody, never who) and which other devices changed at the same time, when that repeats. It is sent to the AI service above, and never includes coordinates, addresses, tokens or names of people. With a cloud service this leaves your home.", ai_home_unanswered: "not answered yet (asked in the chat)", ai_home_change: "Change", consent_q: "May I also look at when someone was home and what else ran at the same time? This is sent to {0}.", consent_yes: "Yes", consent_no: "No",
-ai_chat: "AI service for the chat", ai_quick: "AI service for quick jobs", ai_same: "Same as the main one", ai_model: "model", ai_model_unknown: "model not known", ai_suggested: "Suggested", ai_cost: "may cost more per question",
+ai_advanced: "Advanced", ai_chat: "AI service for the chat", ai_quick: "AI service for quick jobs", ai_same: "Same as the main one", ai_model: "model", ai_model_unknown: "model not known", ai_suggested: "Suggested", ai_cost: "may cost more per question",
 ai_why_chat: "A larger model reasons better in the chat; it", ai_why_quick: "A small, fast model is enough for quick jobs and costs less.", ai_chat_d: "Chat and reasoning: the questions you write.", ai_quick_d: "Quick jobs: reading a description, quick suggestions, explanations and clear decisions.",
 ai_more: "Add another AI Task in Home Assistant to choose a different model for the chat and for quick jobs.", ai_more_link: "Open integrations",
 mem_title: "What your home knows", mem_sub: "Facts you told the chat. It uses them in every later chat.", mem_empty: "Nothing yet. When you tell the chat something about your home, it is noted here.", mem_edit: "Edit", mem_delete: "Delete", mem_save: "Save", mem_cancel: "Cancel", mem_always: "always", mem_failed: "Could not change it.", mem_load_failed: "Could not load what your home knows.",
@@ -66,7 +66,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     d_named: "Named by you", d_guess: "A guess: confirm it if it is right", flow_base: "Always on",
     period_title: "Last 7 days and this month", p_week: "7 days", p_month: "Month",
     p_none: "Collected from today on. Come back tomorrow.", per_total: "Total", fix_new: "New name", fix_make: "Make", optional: "optional", fix_model: "Model", fix_type: "Type", fix_type_custom: "Other type", fix_hint: "Make and model help Cozify recognise it. Example: Miele, WMH 121 WPS.", fix_rename: "Rename",
-    fix_confirm: "It is right", fix_remove: "Remove", fix_wrong: "Wrong or unknown",
+    fix_confirm: "It is right", fix_edit: "Edit name, make, model and type", fix_remove: "Remove", fix_wrong: "Wrong or unknown",
     fix_wrong_q: "Is the guess wrong, or do you not know what this is? These events are asked about again, and this guess is not made for this kind of consumption any more.",
     fix_remove_q: "Remove this appliance? Its events are asked about again.",
     misplaced: "The meter never reacts to {0} devices. Are they in the right rooms?",
@@ -77,7 +77,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.",
     set_show: "Show in dashboard", set_show_d: "Gives this meter its own tab in the Cozify Energy dashboard.", set_hidden: "Meters not in use", set_unnamed: "Unnamed meter",
     set_rooms: "Rooms", set_rooms_d: "Which devices are in which room", choose_rooms: "Choose rooms",
-    ask_title: "AI Assistant (Beta)", ask_off: "AI Assistant (Beta): off", ask_off_d: "Switch on: Settings > AI Assistant", ask_hint: "Ask, tell or correct", similar: "{0} similar", f_all: "All", f_running: "Running", f_guess: "Guesses", t_none: "No appliances yet", ask_new: "New chat", k_app: "Appliance", k_guess: "Guess: confirm it or rename it", k_event: "Unrecognised event", k_close: "Close", k_open: "Tap to answer it", ask_about_app: "About this appliance", ask_scope_app: "Your question is about this appliance only.", ask_regarding: "About {0}:", ask_about: "About this event", ask_scope: "The AI Assistant sees this one event, the other groups of unnamed events and your appliances.", ask_send: "Send", ask_failed: "I did not get a usable answer from {0}. Try again, or word it differently.", ask_uses: "Answers come from the AI service of the AI Assistant: {0}", ask_done: "Done.", ch_add: "Add {0} as an appliance?", ch_stop: "Stop using the sensor of {0}?", ch_link: "{0} always charges {1}: name and link them?", ch_remember: "Remember: {1}", ch_undo: "Undo", ch_undone: "Taken back.", ch_skipped: "Not understood:", ask_name: "Name this event {1}?", ask_do: "Do it", fix_reading: "Reading what you wrote…", fix_rename: "Rename {0} to {1}?", fix_merge: "Merge {0} into {1}?", fix_remove: "Remove {0} and what was learned about it?", fix_change_type: "Change the type of {0} to {1}?", fix_failed: "I could not tell which appliance and what to change. Try again.", fix_done: "Done.", tell_confirm: "Name these steps", tell_reading: "Reading what you wrote…", tell_waiting: "Waiting for the time window to end, then I will look at it.", tell_proposal: "I found {0} step(s) to name as {1}. Tap to confirm.", tell_blocked: "That cannot be learned from one window.", tell_none: "I found no steps in that window.", tell_failed: "I could not read that. Try again.", tell_done: "Done. Learning has stored it.", q_explain: "Why this suggestion?", q_ai_explains: "Explanation:", q_ask: "Ask the AI Assistant (Beta)", q_asking: "Asking…", q_ask_failed: "No answer. Try again", q_ai_note: "AI suggestion:", q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
+    ask_title: "AI Assistant (Beta)", ask_off: "AI Assistant (Beta): off", ask_off_d: "Switch on: Settings > AI Assistant", ask_hint: "Ask, tell or correct", similar: "{0} similar", f_all: "All", f_running: "Running", f_guess: "Guesses", t_none: "No appliances yet", ask_new: "New chat", k_app: "Appliance", k_guess: "Guess: confirm it or rename it", k_event: "Unrecognised event", k_close: "Close", k_open: "Tap to answer it", ask_about_app: "About this appliance", ask_scope_app: "Your question is about this appliance only.", ask_regarding: "About {0}:", ask_about: "About this event", ask_scope: "The AI Assistant sees this one event, the other groups of unnamed events and your appliances.", ask_send: "Send", ask_failed: "I did not get a usable answer from {0}. Try again, or word it differently.", ask_uses: "Answers come from the AI service of the AI Assistant: {0}", ask_done: "Done.", ch_add: "Add {0} as an appliance?", ch_stop: "Stop using the sensor of {0}?", ch_link: "{0} always charges {1}: name and link them?", ch_remember: "Remember: {1}", ch_undo: "Undo", ch_undone: "Taken back.", ch_skipped: "Not understood:", ask_name: "Name this event {1}?", ask_do: "Do it", fix_reading: "Reading what you wrote…", fx_rename: "Rename {0} to {1}?", fix_merge: "Merge {0} into {1}?", fx_remove: "Remove {0} and what was learned about it?", fix_change_type: "Change the type of {0} to {1}?", fix_failed: "I could not tell which appliance and what to change. Try again.", fix_done: "Done.", tell_confirm: "Name these steps", tell_reading: "Reading what you wrote…", tell_waiting: "Waiting for the time window to end, then I will look at it.", tell_proposal: "I found {0} step(s) to name as {1}. Tap to confirm.", tell_blocked: "That cannot be learned from one window.", tell_none: "I found no steps in that window.", tell_failed: "I could not read that. Try again.", tell_done: "Done. Learning has stored it.", q_explain: "Why this suggestion?", q_ai_explains: "Explanation:", q_ask: "Ask the AI Assistant (Beta)", q_asking: "Asking…", q_ask_failed: "No answer. Try again", q_ai_note: "AI suggestion:", q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
     settings: "Settings", set_more: "More",
     set_configure: "Change settings", set_configure_d: "House and rooms, household, learning, entity names",
     set_report: "Report a problem", set_report_d: "A finished mail to support",
@@ -86,9 +86,9 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.",
     today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month",
     flow_unknown: "Unidentified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
-    q_waiting: "{0} more waiting",
+    q_waiting: "{0} more waiting", t_all: "Show all {0} events", unused_today: "{0} not used today", unused_week: "{0} not used in 7 days", unused_month: "{0} not used this month",
     g_title: "{0} similar events", g_same: "{0} times on {1} between {2} and {3}: something drew about {4} for {5}", g_span: "{0} times between {1} {2} and {3} {4}: something drew about {5} for {6}",
-    g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", u_min: "{0} min", u_h1: "1 hour", u_h: "{0} hours", u_d1: "1 day", u_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
+    g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
     ask_scope_group: "The AI Assistant sees these {0} events, the other groups of unnamed events and your appliances.", ask_name_all: "Name all {0} events {1}?", ask_do_all: "Do it for all {0}", ask_name_btn: "Name all {0}: {1}",
     r_name: "Named {0} events", r_name1: "Named 1 event", r_ignore: "Ignored {0} events", r_ignore1: "Ignored 1 event", r_changed: " ({0} had changed meanwhile)", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", running_w: "Running", off_w: "Off",
     today_w: "today", 
@@ -112,7 +112,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     subtracted: "Avdragen effekt nu", model: "Tränad modell", loaded: "laddad", none: "ingen",
     history_running: "Historikinlärning pågår", day_of: "dygn {0} av {1}", cycles_so_far: "cykler hittills", started: "startade",
     history_last: "Senaste historikinlärning", cycles: "cykler", unknown_l: "okända", known_l: "redan kända",
-    metered: "Mätande enheter", device: "Enhet", now: "Nu", status: "Status", subtracting: "dras av", learning_n: "lär sig",
+    metered: "Mätande enheter", device: "Enhet", status: "Status", subtracting: "dras av", learning_n: "lär sig",
     mirror: "mätaren själv", no_metered: "Inga effektmätta enheter hittade.", hints: "Ledtrådar", phase_short: "fas",
     no_meter: "Lägg först till appinlärningen under Inställningar → Enheter och tjänster → Cozify.",
     opt_advanced: "Avancerat: fliken Inlärning", opt_luxury: "Lyxkort (kräver button-card från Marketplace)",
@@ -126,7 +126,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     u_none: "För få körningar ännu för att beskriva hur den används.", u_min: "min", u_h: "h", u_use: "Förbrukning",
     setup_hint: "Kom igång: tre frågor om ditt hem",
 ai_home: "Hemkontext", ai_home_d: "Först när du svarar Ja på frågan i chatten får den även hemmets namn, dess områden, dina mätare med serienummer, om någon var hemma vid varje händelse (bara någon eller ingen, aldrig vem) och vilka andra enheter som ändrades samtidigt, när det upprepas. Det skickas till AI-tjänsten ovan och innehåller aldrig koordinater, adresser, tokens eller namn på personer. Med en molntjänst lämnar det ditt hem.", ai_home_unanswered: "inte besvarad än (frågas i chatten)", ai_home_change: "Ändra", consent_q: "Får jag också titta på när någon var hemma och vad annat som gick samtidigt? Detta skickas till {0}.", consent_yes: "Ja", consent_no: "Nej",
-ai_chat: "AI-tjänst för chatten", ai_quick: "AI-tjänst för snabba uppgifter", ai_same: "Samma som huvudtjänsten", ai_model: "modell", ai_model_unknown: "modell okänd", ai_suggested: "Föreslagen", ai_cost: "kan kosta mer per fråga",
+ai_advanced: "Avancerat", ai_chat: "AI-tjänst för chatten", ai_quick: "AI-tjänst för snabba uppgifter", ai_same: "Samma som huvudtjänsten", ai_model: "modell", ai_model_unknown: "modell okänd", ai_suggested: "Föreslagen", ai_cost: "kan kosta mer per fråga",
 ai_why_chat: "En större modell resonerar bättre i chatten; den", ai_why_quick: "En liten, snabb modell räcker för snabba uppgifter och kostar mindre.", ai_chat_d: "Chatt och resonemang: frågorna du skriver.", ai_quick_d: "Snabba uppgifter: läsa en beskrivning, snabba förslag, förklaringar och tydliga beslut.",
 ai_more: "Lägg till ytterligare en AI Task i Home Assistant för att välja en annan modell för chatten och för snabba uppgifter.", ai_more_link: "Öppna integrationer",
 mem_title: "Vad ditt hem vet", mem_sub: "Fakta du berättat för chatten. Den använder dem i varje senare chatt.", mem_empty: "Inget ännu. När du berättar något om ditt hem för chatten noteras det här.", mem_edit: "Ändra", mem_delete: "Ta bort", mem_save: "Spara", mem_cancel: "Avbryt", mem_always: "alltid", mem_failed: "Kunde inte ändras.", mem_load_failed: "Kunde inte läsa vad ditt hem vet.",
@@ -137,7 +137,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     d_derived: "Syns i sin egen temperatur", d_named: "Namngiven av dig", d_guess: "En gissning: bekräfta om den stämmer",
     flow_base: "Alltid på", period_title: "Senaste 7 dagarna och den här månaden", p_week: "7 dagar", p_month: "Månad",
     p_none: "Samlas in från och med i dag. Titta igen i morgon.", per_total: "Totalt", fix_new: "Nytt namn", fix_make: "Märke", optional: "valfritt", fix_model: "Modell", fix_type: "Typ", fix_type_custom: "Annan typ", fix_hint: "Märke och modell hjälper Cozify att känna igen den. Exempel: Miele, WMH 121 WPS.",
-    fix_rename: "Byt namn", fix_confirm: "Den stämmer", fix_remove: "Ta bort", fix_wrong: "Fel eller okänd",
+    fix_rename: "Byt namn", fix_edit: "Redigera namn, märke, modell och typ", fix_confirm: "Den stämmer", fix_remove: "Ta bort", fix_wrong: "Fel eller okänd",
     fix_wrong_q: "Är gissningen fel, eller vet du inte vad det här är? Händelserna frågas om igen, och den här gissningen görs inte längre för den här sortens förbrukning.",
     fix_remove_q: "Ta bort den här apparaten? Dess händelser frågas om igen.",
     misplaced: "Mätaren reagerar aldrig på {0} enheter. Ligger de i rätt rum?",
@@ -148,7 +148,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.",
     set_show: "Visa på dashboarden", set_show_d: "Ger mätaren en egen flik i dashboarden Cozify Energy.", set_hidden: "Mätare som inte används", set_unnamed: "Namnlös mätare",
     set_rooms: "Rum", set_rooms_d: "Vilka enheter som finns i vilket rum", choose_rooms: "Välj rum",
-    ask_title: "AI-assistent (beta)", ask_off: "AI-assistent (beta): av", ask_off_d: "Slå på: Inställningar > AI-assistent", ask_hint: "Fråga, berätta eller rätta", similar: "{0} liknande", f_all: "Alla", f_running: "Pågår", f_guess: "Gissningar", t_none: "Inga apparater än", ask_new: "Ny chatt", k_app: "Apparat", k_guess: "Gissning: bekräfta eller byt namn", k_event: "Okänd händelse", k_close: "Stäng", k_open: "Tryck för att svara", ask_about_app: "Om den här apparaten", ask_scope_app: "Din fråga gäller bara den här apparaten.", ask_regarding: "Om {0}:", ask_about: "Om den här händelsen", ask_scope: "AI-assistenten ser just den här händelsen, de andra grupperna av namnlösa händelser och dina apparater.", ask_send: "Skicka", ask_failed: "Jag fick inget användbart svar från {0}. Försök igen, eller formulera om.", ask_uses: "Svaren kommer från AI-assistentens AI-tjänst: {0}", ask_done: "Klart.", ch_add: "Lägga till {0} som apparat?", ch_stop: "Sluta använda sensorn för {0}?", ch_link: "{0} laddar alltid {1}: namnge och koppla ihop?", ch_remember: "Kom ihåg: {1}", ch_undo: "Ångra", ch_undone: "Ångrat.", ch_skipped: "Förstod inte:", ask_name: "Namnge den här händelsen {1}?", ask_do: "Gör det", fix_reading: "Läser det du skrev…", fix_rename: "Byta namn på {0} till {1}?", fix_merge: "Slå ihop {0} med {1}?", fix_remove: "Ta bort {0} och det som lärts om den?", fix_change_type: "Ändra typ för {0} till {1}?", fix_failed: "Kunde inte avgöra vilken apparat och vad som ska ändras. Försök igen.", fix_done: "Klart.", tell_confirm: "Namnge dessa steg", tell_reading: "Läser det du skrev…", tell_waiting: "Väntar tills tidsfönstret är slut och tittar sedan.", tell_proposal: "Hittade {0} steg att namnge som {1}. Tryck för att bekräfta.", tell_blocked: "Det går inte att lära sig av ett enda fönster.", tell_none: "Hittade inga steg i det fönstret.", tell_failed: "Kunde inte läsa det. Försök igen.", tell_done: "Klart. Inlärningen har sparat det.", q_explain: "Varför detta förslag?", q_ai_explains: "Förklaring:", q_ask: "Fråga AI-assistenten (beta)", q_asking: "Frågar…", q_ask_failed: "Inget svar. Försök igen", q_ai_note: "AI-förslag:", q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
+    ask_title: "AI-assistent (beta)", ask_off: "AI-assistent (beta): av", ask_off_d: "Slå på: Inställningar > AI-assistent", ask_hint: "Fråga, berätta eller rätta", similar: "{0} liknande", f_all: "Alla", f_running: "Pågår", f_guess: "Gissningar", t_none: "Inga apparater än", ask_new: "Ny chatt", k_app: "Apparat", k_guess: "Gissning: bekräfta eller byt namn", k_event: "Okänd händelse", k_close: "Stäng", k_open: "Tryck för att svara", ask_about_app: "Om den här apparaten", ask_scope_app: "Din fråga gäller bara den här apparaten.", ask_regarding: "Om {0}:", ask_about: "Om den här händelsen", ask_scope: "AI-assistenten ser just den här händelsen, de andra grupperna av namnlösa händelser och dina apparater.", ask_send: "Skicka", ask_failed: "Jag fick inget användbart svar från {0}. Försök igen, eller formulera om.", ask_uses: "Svaren kommer från AI-assistentens AI-tjänst: {0}", ask_done: "Klart.", ch_add: "Lägga till {0} som apparat?", ch_stop: "Sluta använda sensorn för {0}?", ch_link: "{0} laddar alltid {1}: namnge och koppla ihop?", ch_remember: "Kom ihåg: {1}", ch_undo: "Ångra", ch_undone: "Ångrat.", ch_skipped: "Förstod inte:", ask_name: "Namnge den här händelsen {1}?", ask_do: "Gör det", fix_reading: "Läser det du skrev…", fx_rename: "Byta namn på {0} till {1}?", fix_merge: "Slå ihop {0} med {1}?", fx_remove: "Ta bort {0} och det som lärts om den?", fix_change_type: "Ändra typ för {0} till {1}?", fix_failed: "Kunde inte avgöra vilken apparat och vad som ska ändras. Försök igen.", fix_done: "Klart.", tell_confirm: "Namnge dessa steg", tell_reading: "Läser det du skrev…", tell_waiting: "Väntar tills tidsfönstret är slut och tittar sedan.", tell_proposal: "Hittade {0} steg att namnge som {1}. Tryck för att bekräfta.", tell_blocked: "Det går inte att lära sig av ett enda fönster.", tell_none: "Hittade inga steg i det fönstret.", tell_failed: "Kunde inte läsa det. Försök igen.", tell_done: "Klart. Inlärningen har sparat det.", q_explain: "Varför detta förslag?", q_ai_explains: "Förklaring:", q_ask: "Fråga AI-assistenten (beta)", q_asking: "Frågar…", q_ask_failed: "Inget svar. Försök igen", q_ai_note: "AI-förslag:", q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
     settings: "Inställningar", set_more: "Mer",
     set_configure: "Ändra inställningar", set_configure_d: "Hus och rum, hushåll, inlärning, entitetsnamn",
     set_report: "Rapportera ett fel", set_report_d: "Ett färdigt mejl till supporten",
@@ -157,9 +157,9 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.",
     today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad",
     flow_unknown: "Oidentifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag",
-    flow_total: "I dag", q_waiting: "{0} till väntar",
+    flow_total: "I dag", q_waiting: "{0} till väntar", t_all: "Visa alla {0} händelser", unused_today: "{0} oanvända i dag", unused_week: "{0} oanvända på 7 dagar", unused_month: "{0} oanvända den här månaden",
     g_title: "{0} liknande händelser", g_same: "{0} gånger {1} mellan {2} och {3}: något drog ungefär {4} i {5}", g_span: "{0} gånger mellan {1} {2} och {3} {4}: något drog ungefär {5} i {6}",
-    g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", u_min: "{0} min", u_h1: "1 timme", u_h: "{0} timmar", u_d1: "1 dygn", u_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
+    g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
     ask_scope_group: "AI-assistenten ser de här {0} händelserna, de andra grupperna av namnlösa händelser och dina apparater.", ask_name_all: "Namnge alla {0} händelser {1}?", ask_do_all: "Gör det för alla {0}", ask_name_btn: "Namnge alla {0}: {1}",
     r_name: "Namngav {0} händelser", r_name1: "Namngav 1 händelse", r_ignore: "Ignorerade {0} händelser", r_ignore1: "Ignorerade 1 händelse", r_changed: " ({0} hade ändrats under tiden)", q_today: "Idag", q_yesterday: "Igår", q_min: "min", running_w: "Igång",
     off_w: "Av", today_w: "i dag", 
@@ -183,7 +183,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     subtracted: "Vähennetty teho nyt", model: "Koulutettu malli", loaded: "ladattu", none: "ei",
     history_running: "Historiasta oppiminen käynnissä", day_of: "vrk {0}/{1}", cycles_so_far: "jaksoa tähän mennessä",
     started: "alkoi", history_last: "Viimeisin historiasta oppiminen", cycles: "jaksoa", unknown_l: "tuntematonta",
-    known_l: "jo tunnettua", metered: "Mittaavat laitteet", device: "Laite", now: "Nyt", status: "Tila",
+    known_l: "jo tunnettua", metered: "Mittaavat laitteet", device: "Laite", status: "Tila",
     subtracting: "vähennetään", learning_n: "oppii", mirror: "mittari itse", no_metered: "Tehoa mittaavia laitteita ei löytynyt.",
     hints: "Vihjeet", phase_short: "vaihe", no_meter: "Lisää ensin laitteiden tunnistus kohdassa Asetukset → Laitteet ja palvelut → Cozify.",
     opt_advanced: "Edistynyt: Oppiminen-välilehti", opt_luxury: "Ylelliset kortit (vaatii button-cardin Marketplacesta)",
@@ -197,7 +197,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     u_none: "Käyttökertoja on vielä liian vähän käytön kuvaamiseen.", u_min: "min", u_h: "h", u_use: "Kulutus",
     setup_hint: "Aloita: kolme kysymystä kodistasi",
 ai_home: "Kodin tiedot", ai_home_d: "Vasta kun vastaat Kyllä keskustelun kysymykseen, se saa myös kotisi nimen, alueet, mittarisi sarjanumeroineen, oliko joku kotona kunkin tapahtuman aikana (vain joku tai ei kukaan, ei koskaan kuka) ja mitkä muut laitteet muuttuivat samaan aikaan, kun se toistuu. Tiedot lähetetään yllä olevalle tekoälypalvelulle, eikä niihin koskaan kuulu koordinaatteja, osoitteita, tunnisteita eikä ihmisten nimiä. Pilvipalvelun kanssa tiedot poistuvat kodistasi.", ai_home_unanswered: "ei vielä vastattu (kysytään keskustelussa)", ai_home_change: "Muuta", consent_q: "Saanko katsoa myös, milloin joku oli kotona ja mikä muu kävi samaan aikaan? Tämä lähetetään palvelulle {0}.", consent_yes: "Kyllä", consent_no: "Ei",
-ai_chat: "Tekoälypalvelu keskustelulle", ai_quick: "Tekoälypalvelu nopeille tehtäville", ai_same: "Sama kuin pääpalvelu", ai_model: "malli", ai_model_unknown: "malli ei tiedossa", ai_suggested: "Ehdotus", ai_cost: "voi maksaa enemmän kysymystä kohden",
+ai_advanced: "Lisäasetukset", ai_chat: "Tekoälypalvelu keskustelulle", ai_quick: "Tekoälypalvelu nopeille tehtäville", ai_same: "Sama kuin pääpalvelu", ai_model: "malli", ai_model_unknown: "malli ei tiedossa", ai_suggested: "Ehdotus", ai_cost: "voi maksaa enemmän kysymystä kohden",
 ai_why_chat: "Suurempi malli päättelee keskustelussa paremmin; se", ai_why_quick: "Pieni, nopea malli riittää nopeisiin tehtäviin ja maksaa vähemmän.", ai_chat_d: "Keskustelu ja päättely: kirjoittamasi kysymykset.", ai_quick_d: "Nopeat tehtävät: kuvauksen lukeminen, nopeat ehdotukset, selitykset ja selvät päätökset.",
 ai_more: "Lisää toinen AI Task Home Assistantiin, niin voit valita eri mallin keskustelulle ja nopeille tehtäville.", ai_more_link: "Avaa integraatiot",
 mem_title: "Mitä kotisi tietää", mem_sub: "Keskustelulle kertomasi tiedot. Se käyttää niitä kaikissa myöhemmissä keskusteluissa.", mem_empty: "Ei vielä mitään. Kun kerrot keskustelulle jotain kodistasi, se kirjataan tänne.", mem_edit: "Muokkaa", mem_delete: "Poista", mem_save: "Tallenna", mem_cancel: "Peruuta", mem_always: "aina", mem_failed: "Muutos ei onnistunut.", mem_load_failed: "Kotisi tietojen lataus ei onnistunut.",
@@ -208,7 +208,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     d_derived: "Näkyy omassa lämpötilassaan", d_named: "Sinun nimeämäsi", d_guess: "Arvaus: vahvista, jos se on oikein",
     flow_base: "Aina päällä", period_title: "Viimeiset 7 päivää ja tämä kuukausi", p_week: "7 päivää", p_month: "Kuukausi",
     p_none: "Kerätään tästä päivästä alkaen. Katso huomenna uudelleen.", per_total: "Yhteensä", fix_new: "Uusi nimi", fix_make: "Merkki", optional: "valinnainen", fix_model: "Malli", fix_type: "Tyyppi", fix_type_custom: "Muu tyyppi", fix_hint: "Merkki ja malli auttavat Cozifyta tunnistamaan sen. Esimerkki: Miele, WMH 121 WPS.",
-    fix_rename: "Nimeä uudelleen", fix_confirm: "Se on oikein", fix_remove: "Poista", fix_wrong: "Väärä tai tuntematon",
+    fix_rename: "Nimeä uudelleen", fix_edit: "Muokkaa nimeä, merkkiä, mallia ja tyyppiä", fix_confirm: "Se on oikein", fix_remove: "Poista", fix_wrong: "Väärä tai tuntematon",
     fix_wrong_q: "Onko arvaus väärä, tai etkö tiedä mikä tämä on? Tapahtumista kysytään uudelleen, eikä tätä arvausta enää tehdä tällaiselle kulutukselle.",
     fix_remove_q: "Poistetaanko tämä laite? Sen tapahtumista kysytään uudelleen.",
     misplaced: "Mittari ei koskaan reagoi {0} laitteeseen. Ovatko ne oikeissa huoneissa?",
@@ -221,7 +221,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.",
     set_show: "Näytä kojelaudalla", set_show_d: "Antaa mittarille oman välilehden Cozify Energy -kojelaudalla.", set_hidden: "Käyttämättömät mittarit", set_unnamed: "Nimetön mittari",
     set_rooms: "Huoneet", set_rooms_d: "Mitkä laitteet ovat missäkin huoneessa", choose_rooms: "Valitse huoneet",
-    ask_title: "Tekoälyavustaja (beta)", ask_off: "Tekoälyavustaja (beta): pois", ask_off_d: "Ota käyttöön: Asetukset > Tekoälyavustaja", ask_hint: "Kysy, kerro tai korjaa", similar: "{0} vastaavaa", f_all: "Kaikki", f_running: "Käynnissä", f_guess: "Arvaukset", t_none: "Ei vielä laitteita", ask_new: "Uusi keskustelu", k_app: "Laite", k_guess: "Arvaus: vahvista tai nimeä uudelleen", k_event: "Tunnistamaton tapahtuma", k_close: "Sulje", k_open: "Napauta vastataksesi", ask_about_app: "Tästä laitteesta", ask_scope_app: "Kysymyksesi koskee vain tätä laitetta.", ask_regarding: "Laitteesta {0}:", ask_about: "Tästä tapahtumasta", ask_scope: "Tekoälyavustaja näkee tämän tapahtuman, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_send: "Lähetä", ask_failed: "En saanut käyttökelpoista vastausta palvelulta {0}. Yritä uudelleen tai muotoile toisin.", ask_uses: "Vastaukset tulevat tekoälyavustajan tekoälypalvelusta: {0}", ask_done: "Valmis.", ch_add: "Lisätäänkö {0} laitteeksi?", ch_stop: "Lopetetaanko laitteen {0} anturin käyttö?", ch_link: "{0} lataa aina laitetta {1}: nimetäänkö ja yhdistetäänkö?", ch_remember: "Muista: {1}", ch_undo: "Kumoa", ch_undone: "Kumottu.", ch_skipped: "En ymmärtänyt:", ask_name: "Nimetäänkö tämä tapahtuma {1}?", ask_do: "Tee se", fix_reading: "Luetaan kirjoittamaasi…", fix_rename: "Nimetäänkö {0} uudelleen: {1}?", fix_merge: "Yhdistetäänkö {0} kohteeseen {1}?", fix_remove: "Poistetaanko {0} ja siitä opittu?", fix_change_type: "Vaihdetaanko laitteen {0} tyypiksi {1}?", fix_failed: "En saanut selvää, mikä laite ja mitä muutetaan. Yritä uudelleen.", fix_done: "Valmis.", tell_confirm: "Nimeä nämä vaiheet", tell_reading: "Luetaan kirjoittamaasi…", tell_waiting: "Odotetaan aikaikkunan päättymistä, sitten katsotaan.", tell_proposal: "Löytyi {0} vaihetta nimettäväksi: {1}. Vahvista napauttamalla.", tell_blocked: "Tätä ei voi oppia yhdestä ikkunasta.", tell_none: "Ikkunasta ei löytynyt vaiheita.", tell_failed: "En saanut selvää. Yritä uudelleen.", tell_done: "Valmis. Oppiminen on tallentanut sen.", q_explain: "Miksi tämä ehdotus?", q_ai_explains: "Selitys:", q_ask: "Kysy tekoälyavustajalta (beta)", q_asking: "Kysytään…", q_ask_failed: "Ei vastausta. Yritä uudelleen", q_ai_note: "Tekoälyn ehdotus:", q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
+    ask_title: "Tekoälyavustaja (beta)", ask_off: "Tekoälyavustaja (beta): pois", ask_off_d: "Ota käyttöön: Asetukset > Tekoälyavustaja", ask_hint: "Kysy, kerro tai korjaa", similar: "{0} vastaavaa", f_all: "Kaikki", f_running: "Käynnissä", f_guess: "Arvaukset", t_none: "Ei vielä laitteita", ask_new: "Uusi keskustelu", k_app: "Laite", k_guess: "Arvaus: vahvista tai nimeä uudelleen", k_event: "Tunnistamaton tapahtuma", k_close: "Sulje", k_open: "Napauta vastataksesi", ask_about_app: "Tästä laitteesta", ask_scope_app: "Kysymyksesi koskee vain tätä laitetta.", ask_regarding: "Laitteesta {0}:", ask_about: "Tästä tapahtumasta", ask_scope: "Tekoälyavustaja näkee tämän tapahtuman, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_send: "Lähetä", ask_failed: "En saanut käyttökelpoista vastausta palvelulta {0}. Yritä uudelleen tai muotoile toisin.", ask_uses: "Vastaukset tulevat tekoälyavustajan tekoälypalvelusta: {0}", ask_done: "Valmis.", ch_add: "Lisätäänkö {0} laitteeksi?", ch_stop: "Lopetetaanko laitteen {0} anturin käyttö?", ch_link: "{0} lataa aina laitetta {1}: nimetäänkö ja yhdistetäänkö?", ch_remember: "Muista: {1}", ch_undo: "Kumoa", ch_undone: "Kumottu.", ch_skipped: "En ymmärtänyt:", ask_name: "Nimetäänkö tämä tapahtuma {1}?", ask_do: "Tee se", fix_reading: "Luetaan kirjoittamaasi…", fx_rename: "Nimetäänkö {0} uudelleen: {1}?", fix_merge: "Yhdistetäänkö {0} kohteeseen {1}?", fx_remove: "Poistetaanko {0} ja siitä opittu?", fix_change_type: "Vaihdetaanko laitteen {0} tyypiksi {1}?", fix_failed: "En saanut selvää, mikä laite ja mitä muutetaan. Yritä uudelleen.", fix_done: "Valmis.", tell_confirm: "Nimeä nämä vaiheet", tell_reading: "Luetaan kirjoittamaasi…", tell_waiting: "Odotetaan aikaikkunan päättymistä, sitten katsotaan.", tell_proposal: "Löytyi {0} vaihetta nimettäväksi: {1}. Vahvista napauttamalla.", tell_blocked: "Tätä ei voi oppia yhdestä ikkunasta.", tell_none: "Ikkunasta ei löytynyt vaiheita.", tell_failed: "En saanut selvää. Yritä uudelleen.", tell_done: "Valmis. Oppiminen on tallentanut sen.", q_explain: "Miksi tämä ehdotus?", q_ai_explains: "Selitys:", q_ask: "Kysy tekoälyavustajalta (beta)", q_asking: "Kysytään…", q_ask_failed: "Ei vastausta. Yritä uudelleen", q_ai_note: "Tekoälyn ehdotus:", q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
     settings: "Asetukset", set_more: "Lisää",
     set_configure: "Muuta asetuksia", set_configure_d: "Talo ja huoneet, kotitalous, oppiminen, entiteettien nimet",
     set_report: "Ilmoita viasta", set_report_d: "Valmis viesti tukeen",
@@ -230,9 +230,9 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.",
     today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi",
     flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään",
-    flow_total: "Tänään", q_waiting: "{0} odottaa vielä",
+    flow_total: "Tänään", q_waiting: "{0} odottaa vielä", t_all: "Näytä kaikki {0} tapahtumaa", unused_today: "{0} käyttämätöntä tänään", unused_week: "{0} käyttämätöntä 7 päivässä", unused_month: "{0} käyttämätöntä tässä kuussa",
     g_title: "{0} vastaavaa tapahtumaa", g_same: "{0} kertaa {1} välillä {2}–{3}: jokin veti noin {4} {5} ajan", g_span: "{0} kertaa välillä {1} {2} ja {3} {4}: jokin veti noin {5} {6} ajan",
-    g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", u_min: "{0} min", u_h1: "1 tunti", u_h: "{0} tuntia", u_d1: "1 vrk", u_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
+    g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
     ask_scope_group: "Tekoälyavustaja näkee nämä {0} tapahtumaa, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_name_all: "Nimetäänkö kaikki {0} tapahtumaa {1}?", ask_do_all: "Tee se kaikille {0}", ask_name_btn: "Nimeä kaikki {0}: {1}",
     r_name: "Nimettiin {0} tapahtumaa", r_name1: "Nimettiin 1 tapahtuma", r_ignore: "Ohitettiin {0} tapahtumaa", r_ignore1: "Ohitettiin 1 tapahtuma", r_changed: " ({0} oli ehtinyt muuttua)", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min",
     running_w: "Päällä", off_w: "Pois", today_w: "tänään", 
@@ -486,7 +486,10 @@ function shortName(hass, id) {
   return /^(?=.*[0-9])[a-z0-9_.-]{10,}$/i.test(out.replace(/[…\u2026]/g, "")) ? T(window[LOC_KEY + "Lang"] || "en", "plug") : out;
 }
 
-const FLOW_COLORS = ["#ffb300", "#4fc3f7", "#ff7043", "#66bb6a", "#ab47bc", "#26a69a", "#ec407a", "#9ccc65"];
+// twelve colours that differ clearly from each other and read on a dark card; "always on" and "unidentified" have their own
+const FLOW_COLORS = ["#ffb300", "#4fc3f7", "#ff7043", "#66bb6a", "#ab47bc", "#26a69a", "#ec407a", "#9ccc65", "#ffee58", "#7e57c2", "#29b6f6", "#ff8a65"];
+// the same appliance has the same colour in every period (by its place among the names, not by its size)
+const flowColor = (ids, id) => FLOW_COLORS[[...ids].sort().indexOf(id) % FLOW_COLORS.length];
 
 // Today's consumption split into appliances and the rest: a sankey chart when that card is
 // installed, glowing bars otherwise.
@@ -515,7 +518,7 @@ function todayFlow(m, e, l, hass, lux, sankey) {
   const seen = {};
   const flowNames = m.appliances.map((id) => {
     // "<charger>, <car>": the car matters more to the owner than the charger, so the car's name stands alone
-    const base = labelOf(hass, id, 13).main;
+    const base = labelOf(hass, id, 22).main;       // the same short name as on the tile
     seen[base] = (seen[base] || 0) + 1;
     return seen[base] > 1 ? `${base} ${seen[base]}` : base;
   });
@@ -529,10 +532,10 @@ function todayFlow(m, e, l, hass, lux, sankey) {
         children: [...m.appliances, ...(e.nilm_base ? [e.nilm_base] : []), "cozify_energy_unknown"] }] },
       { entities: [
         ...m.appliances.map((id, i) => ({ entity_id: id, attribute: ATTR[key], unit_of_measurement: "kWh",
-          name: flowNames[i] + guessMark(hass, id), color: FLOW_COLORS[i % FLOW_COLORS.length] })),
+          name: flowNames[i] + guessMark(hass, id), color: flowColor(m.appliances, id) })),
         ...(e.nilm_base ? [{ entity_id: e.nilm_base, attribute: ATTR[key], unit_of_measurement: "kWh",
-          name: T(l, "flow_base"), color: "#5c6bc0" }] : []),
-        { entity_id: "cozify_energy_unknown", type: "remaining_parent_state", name: T(l, "flow_unknown"), color: "#78909c" }] },
+          name: T(l, "flow_base"), color: "#7986cb" }] : []),
+        { entity_id: "cozify_energy_unknown", type: "remaining_parent_state", name: T(l, "flow_unknown"), color: "#90a4ae" }] },
     ] });
   if (sankey && m.appliances.length) {
     if (!sel) return [...head, chart("today", T(l, "flow_total"))];
@@ -548,11 +551,12 @@ function todayFlow(m, e, l, hass, lux, sankey) {
       unknown_kwh: Math.max(0, (P.total_kwh || 0) - (P.base_kwh || 0) - (P.appliances || []).reduce((x, r) => x + r.kwh, 0)) } : entity.attributes;
     const rows = P ? (P.appliances || []) : (a.appliances || []), total = P ? (P.total_kwh || 0) : (Number(entity.state) || 0);
     if (!total) return muted('${T(l, "flow_none")}');
-    const C = ${JSON.stringify(FLOW_COLORS)}, UNK = '#78909c';
+    const C = ${JSON.stringify(FLOW_COLORS)}, UNK = '#90a4ae';
+    const hash = (t) => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
     const n = (v, d) => Number(v).toFixed(d).replace('.', '${comma}');
     const cur = ${JSON.stringify(CURRENCY)}[a.currency] || a.currency || '';
-    const parts = rows.map((r, i) => ({ name: nm(r.name), kwh: r.kwh, cost: r.cost, c: C[i % C.length] }));
-    if (a.base_kwh >= 0.01) parts.push({ name: '${T(l, "flow_base")}' + (a.base_w ? ' (' + a.base_w + ' W)' : ''), kwh: a.base_kwh, c: '#5c6bc0' });
+    const parts = rows.map((r, i) => ({ name: nm(r.name), kwh: r.kwh, cost: r.cost, c: C[hash(r.name) % C.length] }));
+    if (a.base_kwh >= 0.01) parts.push({ name: '${T(l, "flow_base")}' + (a.base_w ? ' (' + a.base_w + ' W)' : ''), kwh: a.base_kwh, c: '#7986cb' });
     if (a.unknown_kwh >= 0.01) parts.push({ name: '${T(l, "flow_unknown")}', kwh: a.unknown_kwh, c: UNK });
     const pct = (v) => Math.max(0, Math.min(100, v / total * 100));
     const bar = '<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 10px;background:rgba(255,255,255,0.06)">' +
@@ -576,7 +580,7 @@ function askLabels(l) {
   return { aboutApp: T(l, "ask_about_app"), scopeApp: T(l, "ask_scope_app"), regarding: T(l, "ask_regarding"), about: T(l, "ask_about"), scope: T(l, "ask_scope"), ai: T(l, "ask_title"), day: [T(l, "q_today"), T(l, "q_yesterday")], min: T(l, "q_min"), suggest: T(l, "q_ask"), asking: T(l, "q_asking"), explain: T(l, "q_explain"), scopeGroup: T(l, "ask_scope_group"), nameAllQ: T(l, "ask_name_all"), doAll: T(l, "ask_do_all"), nameAllBtn: T(l, "ask_name_btn"), hint: T(l, "ask_hint"), newChat: T(l, "ask_new"), send: T(l, "ask_send"), do: T(l, "ask_do"), uses: T(l, "ask_uses"), noted: T(l, "noted"), consentQ: T(l, "consent_q"), consentYes: T(l, "consent_yes"), consentNo: T(l, "consent_no"), checking: T(l, "checking"), fbFailed: T(l, "ai_fallback_failed"), fbGone: T(l, "ai_fallback_gone"),
           reading: T(l, "tell_reading"), failed: T(l, "ask_failed"), done: T(l, "ask_done"), waiting: T(l, "tell_waiting"),
           blocked: T(l, "tell_blocked"), none: T(l, "tell_none"), tell_proposal: T(l, "tell_proposal"), name_proposal: T(l, "ask_name"),
-          rename: T(l, "fix_rename"), merge: T(l, "fix_merge"), remove: T(l, "fix_remove"), change_type: T(l, "fix_change_type"),
+          rename: T(l, "fx_rename"), merge: T(l, "fix_merge"), remove: T(l, "fx_remove"), change_type: T(l, "fix_change_type"),
           add: T(l, "ch_add"), stop: T(l, "ch_stop"), link: T(l, "ch_link"), remember: T(l, "ch_remember"),
           undo: T(l, "ch_undo"), undone: T(l, "ch_undone"), skipped: T(l, "ch_skipped") };
 }
@@ -607,8 +611,8 @@ function detailSection(e, l) {
     // how it is used: what a person recognises the appliance by
     const u = a.pattern, span = (m) => (m >= 90 ? n(m / 60, 1) + ' ${T(l, "u_h")}' : Math.round(m) + ' ${T(l, "u_min")}');
     const day = (t) => { const d = new Date(t * 1000); return d.getDate() + '.' + (d.getMonth() + 1) + '. ' + hm(t); };
-    out += '<div style="padding:8px 0 2px;font-weight:600">${T(l, "u_title")}</div>';
-    if (!u) out += muted('${T(l, "u_none")}');
+    if (u || a.source !== 'measured') out += '<div style="padding:8px 0 2px;font-weight:600">${T(l, "u_title")}</div>';
+    if (!u) { if (a.source !== 'measured') out += muted('${T(l, "u_none")}'); }
     else {
       const bits = [];
       let first = (u.per_day >= 1 ? '${T(l, "u_runs")}'.replace('{0}', n(u.per_day, u.per_day < 10 ? 1 : 0)) : '${T(l, "u_runs_rare")}'.replace('{0}', u.runs));
@@ -633,8 +637,8 @@ function detailSection(e, l) {
     const only = (card, when) => { card.triggers_update = [e.nilm_edit];
       card.styles.card.push({ display: `[[[ return ${when} ? 'block' : 'none'; ]]]` }); return card; };
     const mine = `(${src} === 'named' || ${src} === 'recognised')`;       // not measured by a device
-    cards.push({ type: "conditional", conditions: [picked], card: { type: "vertical-stack", cards: [
-      only(luxButton({ name: T(l, "fix_confirm"), icon: "mdi:check-decagram", rgb: "102,187,106", tap_action: press(e.nilm_confirm) }), `${src} === 'recognised'`),
+    // short: the summary above, then "It is right" / "Wrong" for a guess; the name, make, model and type are behind one Edit row
+    const editing = [
       ...(e.nilm_edit_name ? [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit_name, state_not: "unavailable" }],
         card: { type: "entities", show_header_toggle: false, entities: [{ entity: e.nilm_edit_name, name: T(l, "fix_new") }] } }] : []),
       // make and model can be added to every appliance, also one that cannot be renamed (seen in its own temperature)
@@ -648,8 +652,11 @@ function detailSection(e, l) {
       ...(e.nilm_edit_make ? [full({ type: "markdown", text_only: true, content: `<font color="gray">${T(l, "fix_hint")}</font>` })] : []),
       { type: "grid", columns: 2, square: false, cards: [
         only(luxButton({ name: T(l, "fix_rename"), icon: "mdi:rename", rgb: "77,182,172", tap_action: press(e.nilm_rename) }), `(${mine} || ${src} === 'measured' || ${src} === 'derived')`),
-        only(luxButton({ name: T(l, "fix_remove"), icon: "mdi:delete-outline", rgb: "239,83,80", tap_action: press(e.nilm_forget, T(l, "fix_remove_q")) }), `${src} === 'named'`),
-        only(luxButton({ name: T(l, "fix_wrong"), icon: "mdi:close-octagon-outline", rgb: "239,83,80", tap_action: press(e.nilm_forget, T(l, "fix_wrong_q")) }), `${src} === 'recognised'`)] }] } });
+        only(luxButton({ name: T(l, "fix_remove"), icon: "mdi:delete-outline", rgb: "239,83,80", tap_action: press(e.nilm_forget, T(l, "fix_remove_q")) }), `${src} === 'named'`)] }];
+    cards.push({ type: "conditional", conditions: [picked], card: { type: "vertical-stack", cards: [
+      only(luxButton({ name: T(l, "fix_confirm"), icon: "mdi:check-decagram", rgb: "102,187,106", tap_action: press(e.nilm_confirm) }), `${src} === 'recognised'`),
+      only(luxButton({ name: T(l, "fix_wrong"), icon: "mdi:close-octagon-outline", rgb: "239,83,80", tap_action: press(e.nilm_forget, T(l, "fix_wrong_q")) }), `${src} === 'recognised'`),
+      { type: `custom:${TYPE}-fold-card`, label: T(l, "fix_edit"), icon: "mdi:pencil-outline", cards: editing }] } });
   }
   if (e.nilm_ask && e.nilm_ask_go && e.nilm_pick) {
     cards.push({ type: "conditional", conditions: [picked, { condition: "state", entity: e.nilm_ask_go, state_not: "unavailable" }], card: {
@@ -667,7 +674,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   const named = m.appliances.length
     ? [{ type: `custom:${TYPE}-tiles-card`, grid_options: { columns: "full", rows: "auto" }, appliances: m.appliances, names: Object.fromEntries(m.appliances.map((id) => [id, labelOf(hass, id, 22)])), period: e.nilm_period, edit: e.nilm_edit, dec: DEC,
       labels: { today: T(l, "flow_total"), week: T(l, "flow_week"), month: T(l, "flow_month"), all: T(l, "f_all"), running: T(l, "f_running"), guesses: T(l, "f_guess"),
-        runningNow: T(l, "running_w"), off: T(l, "off_w"), none: T(l, "t_none") } }]
+        runningNow: T(l, "running_w"), off: T(l, "off_w"), none: T(l, "t_none"),
+        unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") } }]
     : [{ type: "markdown", content: T(l, "none_named") }];
   sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...detailSection(e, l)] });
 
@@ -675,7 +683,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   if (e.nilm_pick && e.nilm_unknown) {
     const s = e.nilm_status, pick = e.nilm_pick;
     naming.push(heading(T(l, "q_title"), "mdi:help-circle-outline"));
-    naming.push({ type: `custom:${TYPE}-event-card`, grid_options: { columns: "full", rows: "auto" },
+    const actions = [];      // More than one thing / Ask me later / Never ask: in the event card, directly under the name buttons
+    naming.push({ type: `custom:${TYPE}-event-card`, grid_options: { columns: "full", rows: "auto" }, actions,
       entities: { pick, choices: [1, 2, 3].map((i) => e["nilm_choice_" + i]).filter(Boolean), selected: e.nilm_edit, name: e.nilm_name, label: e.nilm_label }, comma,
       // the AI box is part of this card (one question, one card)
       ask: e.nilm_ask && e.nilm_ask_go ? { entry_id: m.entry_id, entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, fresh: e.nilm_ask_new, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick },
@@ -684,7 +693,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
         for: T(l, "q_for"), min: T(l, "q_min"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
         gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gAll: T(l, "g_all"),
-        uMin: T(l, "u_min"), uH1: T(l, "u_h1"), uH: T(l, "u_h"), uD1: T(l, "u_d1"), uD: T(l, "u_d"),
+        uMin: T(l, "g_min"), uH1: T(l, "g_h1"), uH: T(l, "g_h"), uD1: T(l, "g_d1"), uD: T(l, "g_d"),
         showAll: T(l, "q_all"), hideAll: T(l, "q_hide"), noneYet: T(l, "q_none"), other: T(l, "q_other"), else: T(l, "q_else"), save: T(l, "q_save") } });
     const press = (id) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id } });
     const ask = { condition: "state", entity: pick, state_not: "–" };
@@ -706,20 +715,20 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
       many.styles.card.push({ display: `[[[ return ((states['${pick}'] && states['${pick}'].attributes.choices) || []).length >= 2 ? 'block' : 'none'; ]]]` });
       many.name = `[[[ return ${mixing} ? ${JSON.stringify(T(l, "q_many_on"))} : ${JSON.stringify(T(l, "q_many"))}; ]]]`;
       many.styles.name.push({ "white-space": "normal" }, { "text-align": "left" });
-      naming.push({ type: "conditional", conditions: [ask], card: many });
+      actions.push({ type: "conditional", conditions: [ask], card: many });
       const together = luxButton({ name: T(l, "q_many_save"), icon: "mdi:layers-check", rgb: "255,179,0", tap_action: press(e.nilm_label) });
       together.triggers_update = [pick];
       together.styles.card.push({ display: `[[[ return ${mixing} && (states['${pick}'].attributes.together || []).length >= 2 ? 'block' : 'none'; ]]]` });
-      naming.push({ type: "conditional", conditions: [ask], card: together });
+      actions.push({ type: "conditional", conditions: [ask], card: together });
     }
-    naming.push({ type: "conditional", conditions: [ask], card: { type: "grid", columns: 2, square: false, cards: [
+    actions.push({ type: "conditional", conditions: [ask], card: { type: "grid", columns: 2, square: false, cards: [
       ...(e.nilm_skip ? [luxButton({ name: T(l, "q_later"), icon: "mdi:clock-outline", rgb: "255,179,0", tap_action: press(e.nilm_skip) })] : []),
       luxButton({ name: T(l, "q_never"), icon: "mdi:eye-off", rgb: "144,164,174", tap_action: press(e.nilm_ignore) })] } });
   }
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), header: T(l, "banner_n"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gFold: T(l, "g_fold"),
+      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
@@ -917,7 +926,7 @@ function linkButton(l, lux, key, icon, rgb, path) {
   return lux ? luxButton({ name: T(l, key), desc: T(l, key + "_d"), icon, rgb, tap_action })
     : { type: "button", name: T(l, key), icon, tap_action };
 }
-const reportButton = (l, lux) => linkButton(l, lux, "set_report", "mdi:email-fast-outline", "129,199,132", integrationPage.navigation_path);
+const reportButton = (l, lux) => linkButton(l, lux, "set_report", "mdi:email-fast-outline", NEUTRAL, integrationPage.navigation_path);
 
 function learningButtons(m, e, l, lux) {
   const s = e.nilm_status;
@@ -1045,19 +1054,20 @@ function learningView(m, e, l, lux) {
 // The switches of the meters that are not shown, so a hidden meter always has a way back (HIDDEN is set from the
 // websocket answer before the views are built).
 let HIDDEN = [];
+// one neutral look for the rows of Settings; gold is only for the main action
+const NEUTRAL = "176,190,197";
 function hiddenCards(l, lux) {
   const on = T(l, "set_on"), off = T(l, "set_off");
   const cards = [];
+  // one row per meter that is not in use, with both its switches in it (the first carries the meter's name)
   HIDDEN.forEach((h) => {
-    [["nilm_show_in_dashboard", "set_show", "mdi:view-dashboard-outline", "100,181,246"],
-      ["nilm_learning", "set_learn", "mdi:brain", "186,104,200"]].forEach(([k, label, icon, rgb]) => {
-      const ent = (h.entities || {})[k];
-      if (!ent) return;
-      const title = String(h.title || "").replace(/[?\s]/g, "") ? h.title : T(l, "set_unnamed");
-      const name = `${title}: ${T(l, label)}`;
-      cards.push(lux ? luxButton({ entity: ent, icon, rgb, nameJs: `${JSON.stringify(name + ": ")} + (entity.state === 'on' ? '${on}' : '${off}')`, tap_action: { action: "toggle" } })
-        : { type: "button", entity: ent, name, icon, show_state: true, tap_action: { action: "toggle" } });
-    });
+    const title = String(h.title || "").replace(/[?\s]/g, "") ? h.title : T(l, "set_unnamed");
+    const sw = [["nilm_show_in_dashboard", "set_show", "mdi:view-dashboard-outline"], ["nilm_learning", "set_learn", "mdi:brain"]]
+      .map(([k, label, icon], i) => { const ent = (h.entities || {})[k]; if (!ent) return null;
+        const name = (i === 0 ? title + " · " : "") + T(l, label);
+        return lux ? luxButton({ entity: ent, icon, rgb: NEUTRAL, nameJs: `${JSON.stringify(name + ": ")} + (entity.state === 'on' ? '${on}' : '${off}')`, tap_action: { action: "toggle" } })
+          : { type: "button", entity: ent, name, icon, show_state: true, tap_action: { action: "toggle" } }; }).filter(Boolean);
+    if (sw.length) cards.push({ type: "grid", columns: sw.length, square: false, cards: sw });
   });
   return cards.length ? [heading(T(l, "set_hidden"), "mdi:eye-off-outline"), ...cards] : [];
 }
@@ -1067,8 +1077,8 @@ function settingsView(m, e, l, lux, advanced) {
   const link = (key, icon, rgb, path) => linkButton(l, lux, key, icon, rgb, path);
   const on = T(l, "set_on"), off = T(l, "set_off");
   // The meter's switches: "Name: On/Off", as in the Cozify HAN's Settings.
-  const features = [["nilm_learning", "set_learn", "mdi:brain", "186,104,200"],
-    ["nilm_show_in_dashboard", "set_show", "mdi:view-dashboard-outline", "100,181,246"]].filter(([k]) => e[k]).map(([k, label, icon, rgb]) => {
+  const features = [["nilm_learning", "set_learn", "mdi:brain", NEUTRAL],
+    ["nilm_show_in_dashboard", "set_show", "mdi:view-dashboard-outline", NEUTRAL]].filter(([k]) => e[k]).map(([k, label, icon, rgb]) => {
     const name = T(l, label), desc = T(l, label + "_d");
     return lux ? luxButton({ entity: e[k], icon, rgb, desc, nameJs: `${JSON.stringify(name + ": ")} + (entity.state === 'on' ? '${on}' : '${off}')`, tap_action: { action: "toggle" } })
       : { type: "button", entity: e[k], name, icon, show_state: true, tap_action: { action: "toggle" } };
@@ -1080,10 +1090,10 @@ function settingsView(m, e, l, lux, advanced) {
       ...(m.ai.ask ? [{ type: `custom:${TYPE}-memory-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" } }] : [])] : []),
     heading(T(l, "set_more"), "mdi:cog-outline"),
     link("set_configure", "mdi:cog", "255,202,40", integration),
-    link("set_rooms", "mdi:floor-plan", "77,182,172", integration),
+    link("set_rooms", "mdi:floor-plan", NEUTRAL, integration),
     ...(m.report ? [reportButton(l, lux)] : []),
-    ...(advanced ? [link("set_learning", "mdi:brain", "186,104,200", "__LEARNING__")] : []),
-    link("set_repairs", "mdi:wrench-outline", "239,154,154", "/config/repairs"),
+    ...(advanced ? [link("set_learning", "mdi:brain", NEUTRAL, "__LEARNING__")] : []),
+    link("set_repairs", "mdi:wrench-outline", NEUTRAL, "/config/repairs"),
     full({ type: "markdown", text_only: true, content: `<font color="gray">${T(l, "set_note")}</font>` }),
     DISCLAIMER(l)];
   return { title: T(l, "settings"), path: "settings", type: "sections", max_columns: 2,
@@ -1259,6 +1269,18 @@ const FRAME_CSS = `
 `;
 // The amber frame: when and how big it was, what the AI noted, and the tap answers
 class CozifyEventCard extends HTMLElement {
+  // the cards under the name buttons (More than one thing, Ask me later, Never ask): made once, kept, given every update
+  async _actions() {
+    if (this._actionSt) { this._actionSt.hass = this._hass; return; }
+    if (this._makingActions || !this._c.actions || !this._c.actions.length || !window.loadCardHelpers) return;
+    this._makingActions = true;
+    try {
+      const helpers = await window.loadCardHelpers();
+      this._actionSt = helpers.createCardElement({ type: "vertical-stack", cards: this._c.actions });
+      this._root.querySelector(".actionhost").append(this._actionSt);
+      if (this._hass) this._actionSt.hass = this._hass;
+    } catch (err) { this._makingActions = false; }
+  }
   setConfig(config) {
     this._c = config;
     if (!this._root) {
@@ -1266,6 +1288,10 @@ class CozifyEventCard extends HTMLElement {
       // The frame, the tap answers and the AI box are made once and only updated after that: a redraw that moved the AI box
       // would drop the keyboard of a phone and the text being typed.
       this._root.innerHTML = `<style>${FRAME_CSS}
+        .askrow { width: 100%; box-sizing: border-box; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; margin-top: 10px; text-align: left;
+          color: var(--primary-text-color); background: rgba(179,157,219,0.10); border: 1px solid rgba(179,157,219,0.35); border-radius: 16px; }
+        .askrow .at { flex: 1; font-weight: 600; } .askrow ha-icon { --mdc-icon-size: 20px; color: rgb(179,157,219); } .askrow:disabled { cursor: default; opacity: 1; }
+        .askwrap[hidden], .askhost[hidden] { display: none; } .actionhost { padding-top: 8px; }
         .opt.sm { margin-top: 6px; padding: 8px 12px; font-weight: 500; min-height: 40px; } .more { margin-top: 10px; background: none; border: 0; padding: 8px 0; min-height: 44px; font: inherit; font-size: 13px; font-weight: 600; color: #4db6ac; cursor: pointer; text-align: left; }
         .namehost { padding-top: 12px; } .namehost[hidden] { display: none; } .namehost .row { display: flex; gap: 8px; align-items: stretch; }
         .namehost input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 8px 14px; font: inherit; font-size: 16px; color: var(--primary-text-color); border-radius: 16px; outline: 0;
@@ -1273,7 +1299,7 @@ class CozifyEventCard extends HTMLElement {
         .namehost button { flex: none; min-width: 48px; min-height: 48px; border-radius: 16px; cursor: pointer; font: inherit; font-weight: 600; padding: 0 14px; color: var(--primary-text-color);
           background: linear-gradient(135deg, rgba(77,182,172,0.28), rgba(77,182,172,0.08)); border: 1px solid rgba(77,182,172,0.6); } .namehost button:disabled { opacity: .45; cursor: default; }
         .namehost .hint { padding-bottom: 6px; font-size: 13px; color: var(--secondary-text-color); }
-      </style><div class="frame amber"><div class="body"></div><div class="namehost" hidden><div class="hint"></div><div class="row"><input type="text" maxlength="40" enterkeyhint="done" autocomplete="off"><button type="button" disabled></button></div></div><div class="askhost" hidden></div></div>`;
+      </style><div class="frame amber"><div class="body"></div><div class="namehost" hidden><div class="hint"></div><div class="row"><input type="text" maxlength="40" enterkeyhint="done" autocomplete="off"><button type="button" disabled></button></div></div><div class="actionhost"></div><div class="askwrap" hidden><button class="askrow" type="button" aria-expanded="false"><ha-icon icon="mdi:creation-outline"></ha-icon><span class="at"></span><ha-icon class="ac" icon="mdi:chevron-down"></ha-icon></button><div class="askhost" hidden></div></div></div>`;
       this._nameHost = this._root.querySelector(".namehost"); this._drafts = {};
       const inp = this._nameHost.querySelector("input"), sv = this._nameHost.querySelector("button");
       const nameIt = async (name) => {
@@ -1287,6 +1313,8 @@ class CozifyEventCard extends HTMLElement {
       inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sv.click(); } });
       sv.addEventListener("click", async () => { const v = inp.value; inp.value = ""; this._drafts[this._subj] = ""; sv.disabled = true; await nameIt(v); });
       this._frame = this._root.querySelector(".frame"); this._body = this._root.querySelector(".body"); this._host = this._root.querySelector(".askhost");
+      this._askWrap = this._root.querySelector(".askwrap"); this._askRow = this._root.querySelector(".askrow");
+      this._askRow.addEventListener("click", () => { this._askOpen = !this._askOpen; this._paint(); });
       this._body.addEventListener("click", (ev) => {
         const more = ev.target.closest && ev.target.closest("button.more");
         if (more) { this._all = !this._all; this._html = null; this._paint(); return; }
@@ -1372,8 +1400,20 @@ class CozifyEventCard extends HTMLElement {
     this._sel = selId;
     if (this._frame.className !== m[1]) this._frame.className = m[1];
     if (this._html !== m[2]) { this._html = m[2]; this._body.innerHTML = m[2]; }
-    this._host.hidden = !aiOn;
-    if (aiOn) this._ask.hass = h;
+    // the AI Assistant is one row that opens; it stays open while a conversation, a typed text, an unanswered question or the
+    // Yes/No about the home is there (and the box keeps its node, text and focus: it is only hidden, never rebuilt)
+    this._askWrap.hidden = !aiOn;
+    if (aiOn) {
+      this._ask.hass = h;
+      const live = this._ask.hasContent ? this._ask.hasContent() : false;
+      const openIt = !!this._askOpen || live;
+      this._host.hidden = !openIt;
+      this._askRow.setAttribute("aria-expanded", String(openIt));
+      this._askRow.querySelector(".at").textContent = (c.ask && c.ask.labels && c.ask.labels.ai) || "AI";
+      this._askRow.querySelector(".ac").setAttribute("icon", openIt ? "mdi:chevron-up" : "mdi:chevron-down");
+      this._askRow.disabled = live && !this._askOpen;      // content keeps it open: nothing to toggle until it is empty
+    } else this._host.hidden = true;
+    this._actions();
     // the name field of our own: always there while an event is open; its text is kept per question and it is never rebuilt
     const nh = this._nameHost, open = x.cycle_id != null && !tileOpen;
     nh.hidden = !open;
@@ -1497,6 +1537,12 @@ class CozifyAskCard extends HTMLElement {
     const scope = c.scope && h && h.states[c.scope.entity] ? h.states[c.scope.entity].state : null;
     const pick = h && h.states[c.entities.pick];
     return scope ? "app:" + scope : (pick && pick.attributes.group ? "group:" : "event:") + String(pick && pick.attributes.start != null ? pick.attributes.start : "");
+  }
+  // something that must stay in view: a conversation, a typed text, a question waiting for an answer, the Yes/No about the home
+  hasContent() {
+    if (!this._root || !this._hass) return false;
+    const chat = this._log(), cons = this._root.querySelector(".consent");
+    return chat.items.length > 0 || !!(chat.draft && chat.draft.trim()) || !!(cons && !cons.hidden) || !!(this._ta && this._ta.value.trim()) || document.activeElement === this._ta || (this._root.activeElement === this._ta);
   }
   _log() {
     const all = (window.__cozifyDevAskChats = window.__cozifyDevAskChats || {});
@@ -1773,8 +1819,10 @@ class CozifyAiCard extends HTMLElement {
     const modelOf = (id) => { const d = reg[id] && devs[reg[id].device_id]; return (d && (d.model || d.model_id)) || ""; };
     const all = Object.keys(st).filter((id) => id.startsWith("ai_task.")).sort()
       .map((id) => ({ id, name: (st[id].attributes && st[id].attributes.friendly_name) || id, model: modelOf(id) }));
-    // two services with the same name could not be told apart: those get their entity id after the name
-    return all.map((x) => (all.filter((y) => y.name === x.name).length > 1 ? { ...x, name: `${x.name} (${x.id.slice("ai_task.".length)})` } : x));
+    // two services with the same name could not be told apart: those get their model, else a number, after the name
+    // (never the entity id)
+    const seen = {};
+    return all.map((x) => { if (all.filter((y) => y.name === x.name).length < 2) return x; seen[x.name] = (seen[x.name] || 0) + 1; return { ...x, name: `${x.name} (${x.model || seen[x.name]})` }; });
   }
   // "small" or "large" by the patterns of the data file (energy/ai_models.json), or "" when the model is not known
   _family(x) {
@@ -1808,7 +1856,10 @@ class CozifyAiCard extends HTMLElement {
       return `<div style="margin-top:14px"><div style="font-size:14px;font-weight:500">${hhEsc(title)}</div><div style="font-size:12px;opacity:.7;margin:2px 0 8px">${hhEsc(desc)}</div>` +
         `<div style="display:flex;flex-direction:column;gap:6px">${chips.join("")}</div></div>`;
     };
-    const jobs = list.length > 1 ? picker("chat", T(l, "ai_chat"), T(l, "ai_chat_d"), "large") + picker("quick", T(l, "ai_quick"), T(l, "ai_quick_d"), "small")
+    const advanced = (inner) => `<div style="margin-top:14px"><div data-adv role="button" tabindex="0" aria-expanded="${!!s.adv}" style="cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:14px;` +
+      `border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04)"><span style="flex:1;font-size:14px;font-weight:500">${hhEsc(T(l, "ai_advanced"))}</span>` +
+      `<ha-icon icon="mdi:chevron-${s.adv ? "up" : "down"}" style="--mdc-icon-size:20px;opacity:.7"></ha-icon></div>${s.adv ? inner : ""}</div>`;
+    const jobs = list.length > 1 ? advanced(picker("chat", T(l, "ai_chat"), T(l, "ai_chat_d"), "large") + picker("quick", T(l, "ai_quick"), T(l, "ai_quick_d"), "small"))
       : (list.length === 1 ? `<div style="font-size:12px;opacity:.75;margin-top:12px">${hhEsc(T(l, "ai_more"))} ` +
         `<a href="/config/integrations" style="color:rgb(${rgb})">${hhEsc(T(l, "ai_more_link"))}</a></div>` : "");
     // the answer to looking at the home too: a small line, not a switch; a new user has said Yes by switching the chat on
@@ -1844,6 +1895,7 @@ class CozifyAiCard extends HTMLElement {
     q("[data-decide]").forEach((el) => act(el, () => { s.decide = !s.decide; this._render(); }));
     q("[data-ask]").forEach((el) => act(el, () => { s.ask = !s.ask; s.homeAns = undefined; this._render(); }));
     q("[data-homechange]").forEach((el) => act(el, () => { s.homeAns = !(s.homeAns === undefined ? s.home === "yes" : s.homeAns); this._render(); }));
+    q("[data-adv]").forEach((el) => act(el, () => { s.adv = !s.adv; this._render(); }));
     q("[data-job]").forEach((el) => act(el, () => { s[el.getAttribute("data-job")] = el.getAttribute("data-id"); s.msg = ""; this._render(); }));
     q("[data-save]").forEach((el) => act(el, () => this._save()));
   }
@@ -1930,17 +1982,31 @@ class CozifyTilesCard extends HTMLElement {
       .tile { box-sizing: border-box; min-height: 132px; border-radius: 18px; padding: 10px 8px 9px; display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer;
         font: inherit; color: var(--primary-text-color); background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.12); transition: all .3s ease; }
       .tile.on { background: linear-gradient(135deg, rgba(255,179,0,0.32), rgba(255,179,0,0.08)); border-color: rgba(255,179,0,0.7); box-shadow: 0 0 14px rgba(255,179,0,0.3); }
-      .tile.hot.on { background: linear-gradient(135deg, rgba(255,112,67,0.32), rgba(255,112,67,0.08)); border-color: rgba(255,112,67,0.7); box-shadow: 0 0 14px rgba(255,112,67,0.3); }
       .tile.sel { outline: 2px solid rgba(100,181,246,0.95); box-shadow: 0 0 16px rgba(100,181,246,0.6); }
       .tile ha-icon { --mdc-icon-size: 22px; flex: none; } .tile.on ha-icon { color: #ffb300; }
       .nm { font-size: clamp(10.5px, 3.1vw, 13px); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; overflow-wrap: break-word; } .sb { font-weight: 400; font-size: 11px; color: var(--secondary-text-color); }
       .v { font-size: 15px; font-weight: 500; } .s { font-size: 12px; color: var(--secondary-text-color); line-height: 1.3; }
       .share { margin-top: auto; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); overflow: hidden; } .share i { display: block; height: 100%; background: #ffb300; }
       .empty { color: var(--secondary-text-color); padding: 8px 2px; }
+      .fold { grid-column: 1 / -1; font: inherit; font-size: 13px; cursor: pointer; text-align: left; border-radius: 14px; padding: 9px 12px; min-height: 40px; color: var(--secondary-text-color);
+        background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); display: flex; justify-content: space-between; align-items: center; }
+      .fold ha-icon { --mdc-icon-size: 18px; }
     </style><div class="bar"><span class="grp per"></span><span class="grp flt"></span></div><div class="grid"></div><div class="empty" hidden></div>`;
   }
   getCardSize() { return 4; }
   set hass(hass) { this._hass = hass; if (this._root) this._paint(); }
+  // The details open in the card under the tiles, which can be far below the tapped tile: bring them into view,
+  // smoothly, and only as far as needed (a card already in view does not move the page).
+  _reveal() {
+    const up = (n) => (n && n.parentNode instanceof ShadowRoot ? n.parentNode.host : n && n.parentNode);
+    clearTimeout(this._revealT);
+    this._revealT = setTimeout(() => {
+      let n = this;
+      while (n && !(n.nextElementSibling && n.nextElementSibling.getBoundingClientRect().height > 0)) n = up(n);
+      const next = n && n.nextElementSibling;
+      if (next && next.getBoundingClientRect().height > 0) next.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 350);
+  }
   _paint() {
     const h = this._hass, c = this._c, L = c.labels, esc = (t) => String(t ?? "").replace(/[&<>"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";");
     const per = (c.period && h.states[c.period] && h.states[c.period].state) || "today";
@@ -1951,7 +2017,7 @@ class CozifyTilesCard extends HTMLElement {
       const st = h.states[id]; if (!st || st.state === "unavailable") return null;
       const a = st.attributes;
       const kwh = Number(per === "week" ? a.energy_week_kwh : per === "month" ? a.energy_month_kwh : a.energy_today_kwh) || 0;
-      const cost = per === "today" && Number(a.cost_today) >= 0.005 ? Number(a.cost_today) : 0;
+      const cost = Number(per === "week" ? a.cost_week : per === "month" ? a.cost_month : a.cost_today) >= 0.005 ? Number(per === "week" ? a.cost_week : per === "month" ? a.cost_month : a.cost_today) : 0;
       return { id, st, a, kwh, cost, on: st.state === "on", ev: String(a.category || "").toLowerCase() === "ev", guess: a.source === "recognised",
         name: (c.names[id] || {}).main || a.friendly_name || id, sub: (c.names[id] || {}).sub || "" };
     }).filter(Boolean);
@@ -1960,6 +2026,11 @@ class CozifyTilesCard extends HTMLElement {
     items.sort((x, y) => (y.ev - x.ev) || ((anyCost ? y.cost - x.cost : 0) || (y.kwh - x.kwh)) || String(x.name).localeCompare(String(y.name)));
     if (this._filter === "running") items = items.filter((i) => i.on);
     if (this._filter === "guess") items = items.filter((i) => i.guess);
+    // tiles with no use in the period fold into one row (never a running or a selected one; the Running and Guesses
+    // filters show everything that matches)
+    const idle = this._filter === "all" ? items.filter((i) => !i.on && i.kwh < 0.005 && !(edit && i.a.appliance === edit)) : [];
+    const fold = idle.length >= 2;
+    if (fold && !this._unused) items = items.filter((i) => !idle.includes(i));
     const pills = [["today", L.today], ["week", L.week], ["month", L.month]];
     const perEl = this._root.querySelector(".per");
     const ph = c.period ? pills.map(([k, t]) => `<button class="pill${per === k ? " on" : ""}" type="button" data-per="${k}" aria-pressed="${per === k}">${esc(t)}</button>`).join("") : "";
@@ -1972,21 +2043,28 @@ class CozifyTilesCard extends HTMLElement {
       const kw = i.on ? (i.a.power_w >= 100 ? num(i.a.power_w / 1000, 1) + " kW" : L.runningNow) : L.off;
       const used = `${num(i.kwh, 1)} kWh`, money = i.cost ? `${num(i.cost, 2)} ${cur[i.a.currency] || i.a.currency || ""}` : "";
       const sel = edit && i.a.appliance === edit;
-      return `<button class="tile${i.on ? " on" : ""}${["heating", "sauna"].includes(i.a.category) ? " hot" : ""}${sel ? " sel" : ""}" type="button" data-id="${esc(i.id)}" aria-pressed="${!!sel}">` +
+      return `<button class="tile${i.on ? " on" : ""}${sel ? " sel" : ""}" type="button" data-id="${esc(i.id)}" aria-pressed="${!!sel}">` +
         `<ha-icon icon="${esc(i.a.icon || "mdi:power-plug")}"></ha-icon><span class="nm" title="${esc(i.sub ? i.name + ", " + i.sub : i.name)}">${esc(i.name)}${i.guess ? " ?" : ""}${i.sub ? `<br><span class="sb">${esc(i.sub)}</span>` : ""}</span>` +
         `<span class="v">${esc(kw)}</span><span class="s">${esc(used)}${money ? "<br>" + esc(money) : ""}</span><span class="share"><i style="width:${Math.max(i.kwh > 0 ? 3 : 0, Math.min(100, i.kwh / total * 100))}%"></i></span></button>`;
     }).join("");
+    const word = { today: L.unusedToday, week: L.unusedWeek, month: L.unusedMonth }[per] || L.unusedToday;
+    const foldHtml = fold ? `<button class="fold" type="button" data-fold="1" aria-expanded="${!!this._unused}"><span>${esc(String(word).replace("{0}", idle.length))}</span><ha-icon icon="mdi:chevron-${this._unused ? "up" : "down"}"></ha-icon></button>` : "";
     const grid = this._root.querySelector(".grid");
-    if (grid.dataset.h !== html) {
-      grid.innerHTML = html; grid.dataset.h = html;
+    const gridHtml = html + foldHtml;
+    if (grid.dataset.h !== gridHtml) {
+      grid.innerHTML = gridHtml; grid.dataset.h = gridHtml;
+      const fb = grid.querySelector("[data-fold]");
+      if (fb) fb.addEventListener("click", () => { this._unused = !this._unused; this._paint(); });
       grid.querySelectorAll(".tile").forEach((b) => b.addEventListener("click", () => {
         const it = c.appliances.includes(b.dataset.id) && this._hass.states[b.dataset.id];
         const own = it && it.attributes.appliance;
-        if (own && c.edit) this._hass.callService("select", "select_option", { entity_id: c.edit, option: (this._hass.states[c.edit] || {}).state === own ? "–" : own });
+        const opening = (this._hass.states[c.edit] || {}).state !== own;
+        if (own && c.edit) this._hass.callService("select", "select_option", { entity_id: c.edit, option: opening ? own : "–" });
+        if (own && c.edit && opening) this._reveal();         // closing it again does not move the page
       }));
     }
     const empty = this._root.querySelector(".empty");
-    empty.hidden = !!items.length; empty.textContent = L.none;
+    empty.hidden = !!items.length || fold; empty.textContent = L.none;
   }
 }
 
@@ -2006,6 +2084,7 @@ class CozifyTeachCard extends HTMLElement {
     .row.sel { border-color: rgba(100,181,246,0.95); box-shadow: 0 0 14px rgba(100,181,246,0.5); background: linear-gradient(135deg, rgba(100,181,246,0.18), rgba(100,181,246,0.03)); }
     .row ha-icon { --mdc-icon-size: 20px; color: #ffca28; flex: none; } .row .when { font-weight: 600; } .row .what { color: var(--secondary-text-color); font-size: 13px; }
     .row:active { transform: scale(.98); }
+    .more { font: inherit; font-size: 13px; cursor: pointer; min-height: 40px; border-radius: 14px; color: var(--secondary-text-color); background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); }
     .wrap { display: block; max-width: 1100px; } .detail { margin: 8px 0 4px; } .detail[hidden] { display: none; }
     @media (min-width: 900px) { .wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; } .detail { margin: 0; } }
   </style><div class="undo" hidden><button type="button"><ha-icon icon="mdi:undo"></ha-icon><span></span></button></div><div class="wrap"><div class="frame amber"><div class="kick"></div><div class="rows"></div></div><div class="side"><div class="detail" hidden></div></div></div>`; this._detail = this._root.querySelector(".detail"); this._side = this._root.querySelector(".side"); } }
@@ -2050,7 +2129,22 @@ class CozifyTeachCard extends HTMLElement {
         what: `${(g.power_typ / 1000).toFixed(1).replace(".", dec)} kW · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
+    // the list is short: the first few events (a group with its single events is one), the open one always, the rest behind "Show all"
+    const SHOW = 4;
+    const blocks = [];
+    rows.forEach((r) => { if (r.sub && blocks.length) blocks[blocks.length - 1].push(r); else blocks.push([r]); });
+    const keep = blocks.filter((b, i) => this._allRows || i < SHOW || b.some((r) => r.sel));
+    this._hiddenBlocks = blocks.length - keep.length;
+    this._blocks = blocks.length;
+    rows.splice(0, rows.length, ...keep.flat());
     this._rows = rows;
+    // Arriving on Teach (the banner on Now opens this tab) with no event open: the first one is opened, so the page
+    // lands on a question. Only once per page: closing it again is the user's choice.
+    if (events.length && !this._landed) {
+      this._landed = true;
+      const first = (picked && picked !== "–") ? null : rows.find((r) => r.opt);
+      if (first) this._hass.callService("select", "select_option", { entity_id: c.entities.pick, option: first.opt });
+    }
     // Undo the last naming or ignoring (of a single event or of a whole group): only when the backend has the button and something to take back
     const undo = c.undo && h.states[c.undo] && pick && pick.attributes.undo ? this._root.querySelector(".undo") : null;
     this._root.querySelector(".undo").hidden = !undo;
@@ -2116,11 +2210,20 @@ class CozifyTeachCard extends HTMLElement {
       want.push(w);
     });
     for (const [k, w] of this._rowEls) if (!seen.has(k)) { w.remove(); this._rowEls.delete(k); }
+    if (!this._moreEl) {
+      this._moreEl = document.createElement("button"); this._moreEl.type = "button"; this._moreEl.className = "more";
+      this._moreEl.addEventListener("click", () => { this._allRows = !this._allRows; this._paint(); });
+    }
+    const showMore = this._hiddenBlocks > 0 || (this._allRows && this._blocks > SHOW);
+    this._moreEl.textContent = this._allRows ? L.showFewerRows : L.showAllRows.replace("{0}", this._blocks);
+    this._moreEl.setAttribute("aria-expanded", String(!!this._allRows));
     const at = rows.findIndex((r) => r.sel), open = at >= 0 ? want[at] : null;
     this._detail.hidden = !open;
-    if (open && !wide) want.splice(want.indexOf(open) + 1, 0, this._detail);      // a phone: right under the tapped row
-    else if (this._detail.parentNode !== this._side) this._side.append(this._detail);   // a wide screen: the right column
+    // a phone: the question card is on top, the list under it; a wide screen: the right column
+    if (open && !wide) { const wrap = this._root.querySelector(".wrap"); if (this._detail.parentNode !== wrap || wrap.firstChild !== this._detail) wrap.insertBefore(this._detail, wrap.firstChild); }
+    else if (this._detail.parentNode !== this._side) this._side.append(this._detail);
     let cur = box.firstChild;
+    if (showMore) want.push(this._moreEl);
     for (const n of want) { if (n === cur) cur = cur.nextSibling; else box.insertBefore(n, cur); }
     while (cur) { const nx = cur.nextSibling; cur.remove(); cur = nx; }
     if (this._st) this._st.hass = h;
@@ -2137,7 +2240,49 @@ class CozifyTeachCard extends HTMLElement {
   }
 }
 
+// --- one closed row that opens other cards (the editing fields of an appliance). The cards inside are made once and
+// stay, so a half-written text survives every update of the page; closing only hides them. ----------------------
+class CozifyFoldCard extends HTMLElement {
+  setConfig(config) {
+    this._c = config;
+    if (this._root) return;
+    this._root = this.attachShadow({ mode: "open" });
+    this._root.innerHTML = `<style>${FRAME_CSS}
+      .head { width: 100%; box-sizing: border-box; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; text-align: left;
+        color: var(--primary-text-color); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; }
+      .head ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); } .head .t { flex: 1; font-weight: 600; } .head .c { transition: transform .2s ease; }
+      .head[aria-expanded="true"] .c { transform: rotate(180deg); }
+      .body { padding-top: 8px; } .body[hidden] { display: none; }
+    </style><button class="head" type="button" aria-expanded="false"><ha-icon class="i"></ha-icon><span class="t"></span><ha-icon class="c" icon="mdi:chevron-down"></ha-icon></button><div class="body" hidden></div>`;
+    const head = this._root.querySelector(".head");
+    head.addEventListener("click", () => {
+      const body = this._root.querySelector(".body");
+      body.hidden = !body.hidden;
+      head.setAttribute("aria-expanded", String(!body.hidden));
+    });
+    this._root.querySelector(".t").textContent = config.label || "";
+    this._root.querySelector(".i").setAttribute("icon", config.icon || "mdi:pencil-outline");
+  }
+  getCardSize() { return 1; }
+  set hass(hass) {
+    this._hass = hass;
+    if (this._st) this._st.hass = hass;
+    else this._make();
+  }
+  async _make() {
+    if (this._st || this._making || !this._c || !this._c.cards || !window.loadCardHelpers) return;
+    this._making = true;
+    try {
+      const helpers = await window.loadCardHelpers();
+      this._st = helpers.createCardElement({ type: "vertical-stack", cards: this._c.cards });
+      this._root.querySelector(".body").append(this._st);
+      if (this._hass) this._st.hass = this._hass;
+    } catch (err) { this._making = false; }
+  }
+}
+
 if (!customElements.get(`ll-strategy-dashboard-${TYPE}`)) {
+  customElements.define(`${TYPE}-fold-card`, CozifyFoldCard);
   customElements.define(`${TYPE}-tiles-card`, CozifyTilesCard);
   customElements.define(`${TYPE}-teach-card`, CozifyTeachCard);
   customElements.define(`${TYPE}-ask-card`, CozifyAskCard);

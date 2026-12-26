@@ -5,7 +5,8 @@ from __future__ import annotations
 _WORDS: list[tuple[str, tuple[str, ...]]] = [
     ("sauna", ("bastu", "sauna", "kiuas")),
     ("ev", ("elbil", "laddbox", "laddare", "laddning", "wallbox", "charger", "sähköauto", "lataus",
-            "latausasema", "polestar", "tesla", "cupra")),
+            "latausasema", "polestar", "tesla", "cupra", "ev charging", "ev-charging", "car charging", "vehicle charging",
+            "charging station")),
     ("laundry", ("tvätt", "tork", "pesukone", "kuivaus", "washing", "washer", "dryer", "laundry")),
     ("kitchen", ("disk", "ugn", "spis", "häll", "mikro", "vattenkokare", "kaffe", "astianpesu", "uuni", "liesi",
                  "mikro", "vedenkeitin", "kahvi", "dishwasher", "oven", "stove", "hob", "microwave", "kettle",

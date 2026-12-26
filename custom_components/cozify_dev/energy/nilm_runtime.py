@@ -29,7 +29,7 @@ from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, category_of_type, guess_type
 from . import appliance_list
 from .nilm.categories import guess_category
-from .nilm.engine import BIG_W
+from .nilm.engine import BIG_W, far_below
 from . import changes, chat as chat_mod, describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
 from .nilm import groups as groups_mod
@@ -605,6 +605,7 @@ class NilmRuntime:
         residual = self.meters.residual(p)
         self._note_big_step(ts, p, residual)
         results = self.engine.feed(ts, residual, q)
+        self.engine.drop_gone(ts, p)        # an on-step that the house power says is over (its off-step was missed)
         for res in results:
             if res.cycle.total_w >= BIG_STEP_W:        # an event this big: what the last readings were
                 self.big_steps.append({"event_w": round(res.cycle.total_w), "event_start": round(res.cycle.start, 1),
@@ -1263,6 +1264,8 @@ class NilmRuntime:
     def pattern_of(self, name: str) -> dict | None:
         if name in self.thermal:
             return self.thermal[name].get("pattern")
+        if self.source(name) == "measured":
+            return None             # the runs came from the house meter's events, not from what the device measured
         return self.patterns.get(name)
 
     def base_today(self) -> tuple[float | None, float]:
@@ -1349,6 +1352,11 @@ class NilmRuntime:
         """An appliance's energy over the last 7 days or this month (0 when it is not in the table)."""
         shown = {r["name"] for r in ((self.history or {}).get(key) or {}).get("appliances", [])}
         return (self.period_rows.get(key) or {}).get(name, {}).get("kwh", 0.0) if name in shown else 0.0
+
+    def period_cost(self, key: str, name: str) -> float | None:
+        """An appliance's cost over the last 7 days or this month, or None when any day of it has no price."""
+        shown = {r["name"] for r in ((self.history or {}).get(key) or {}).get("appliances", [])}
+        return (self.period_rows.get(key) or {}).get(name, {}).get("cost") if name in shown else None
 
     def save_daily(self) -> None:
         """Executor: keep the measured devices' energy over a restart, and today's split for the week and month."""
@@ -3378,9 +3386,12 @@ class NilmRuntime:
             step, Counter(), groups, scales)
         scratch.close()
         taken = 0
+        present = self._present_power()
         for ev in engine.open:
             if any(abs(o.ts - ev.ts) < 1 and abs(o.total - ev.total) < 1 for o in self.engine.open):
                 continue
+            if present is not None and far_below(ev, present):
+                continue                    # the house draws far less than the step: its off-step was missed
             self.engine.open.append(ev)
             taken += 1
         self.engine.open.sort(key=lambda e: e.ts)
@@ -3397,6 +3408,23 @@ class NilmRuntime:
             rows += [(ts, eid, s) for ts, s in context_changes(self._points(states.get(eid)))]
         added = self.store.add_context_many(rows) if rows else 0
         return spans, added
+
+    def _present_power(self) -> list[float] | None:
+        """The house meter's power now per phase (one total on the first), or None when a reading is missing."""
+        out = []
+        for eid in self.meter.power:
+            state = self.hass.states.get(eid)
+            value = to_float(state.state) if state is not None else None
+            if value is None:
+                return None
+            unit = str(state.attributes.get("unit_of_measurement") or "W").lower()
+            out.append(value * 1000.0 if unit == "kw" else value)
+        for eid in self.meter.export:
+            state = self.hass.states.get(eid)
+            value = to_float(state.state) if state is not None else None
+            if value is None or value > 0:
+                return None                 # exporting (or unknown): the sun may be carrying a load, nothing can be told
+        return [out[0], 0.0, 0.0] if len(out) == 1 else out if len(out) == 3 else None
 
     def _history_engine(self, spans, store=None):
         library = self.engine.library
