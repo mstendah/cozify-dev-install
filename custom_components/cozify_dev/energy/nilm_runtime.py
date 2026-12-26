@@ -917,7 +917,9 @@ class NilmRuntime:
             "model_loaded": self.engine.model is not None,
             "last_history": self.last_history,
             "history_running": self.history_running,
+            "charging": self.meters.charging_explained(3),
         }
+        self._follow_group()
         self._stats_at = _now()
 
     # --- named appliances ------------------------------------------------------
@@ -1594,6 +1596,26 @@ class NilmRuntime:
         members = [e for e in self.stats.get("unknown_events") or [] if e["id"] in ids]
         return groups_mod.summary(members) if len(members) >= 2 else None
 
+    def _follow_group(self) -> None:
+        """A picked group is the group as it is now: newer similar events that join it are part of it (the card, the
+        tile, the chat and what an answer names are the same events), and answered ones drop out. The conversation and
+        the draft belong to the subject, which stays the same, so nothing typed or said is lost."""
+        ids = set(self.naming.get("group_ids") or [])
+        if not self.naming.get("group") or not ids:
+            return
+        by_group: dict = {}
+        for e in self.stats.get("unknown_events") or []:
+            by_group.setdefault(e.get("group", e["id"]), []).append(e)
+        best = max(by_group.values(), key=lambda g: len(ids & {e["id"] for e in g}), default=None)
+        if not best or not ids & {e["id"] for e in best}:
+            return                                  # every one of them is gone: the picked event is dealt with elsewhere
+        now = [e["id"] for e in best]
+        if len(now) < 2:
+            self.naming["group"], self.naming["group_ids"] = False, []
+            self.naming["cycle_id"] = now[0]
+        elif set(now) != ids or self.naming.get("cycle_id") != now[0]:
+            self.naming["group_ids"], self.naming["cycle_id"] = now, now[0]
+
     @callback
     def async_pick(self, cycle_id: int | None, group: bool = False) -> None:
         """The user picked an unknown event, or the group it belongs to, to name; offer its suggestion as the name.
@@ -1605,7 +1627,8 @@ class NilmRuntime:
                        "name": (ev or {}).get("suggestion") or "",
                        "category": self.naming.get("category", "other"), "make": "", "model": "",
                        "type": guess_type((ev or {}).get("suggestion") or ""), "mixing": False, "together": [],
-                       "group": grouped, "group_ids": [e["id"] for e in members] if grouped else []}
+                       "group": grouped, "group_ids": [e["id"] for e in members] if grouped else [],
+                       "subject": (f"g{cycle_id}" if grouped else cycle_id) if ev else None}
         self._write_naming()
 
     @callback
@@ -2066,6 +2089,8 @@ class NilmRuntime:
 
     def subject_key(self):
         """What the box is about: the picked event's id, or "g<id>" for a picked group (a conversation of its own)."""
+        if self.naming.get("subject") is not None:
+            return self.naming["subject"]       # fixed when it was picked: events joining the group do not change it
         cid = self.naming.get("cycle_id")
         return f"g{cid}" if cid is not None and self.naming.get("group") else cid
 

@@ -13,6 +13,7 @@ Metered devices are used two ways:
 from __future__ import annotations
 
 import math
+import re
 from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -98,6 +99,7 @@ class Meter:
     sessions: deque = field(default_factory=lambda: deque(maxlen=12))   # ... and the last ones (start, end, W)
     last_ts: float = 0.0         # when the last reading came
     last_report: float = 0.0     # a car: when it last said anything (a late cloud sensor is told from a silent one)
+    lost_at: float = 0.0         # a car: when its charging reading turned unknown or unavailable (0: it did not)
     session_wh: float = 0.0      # a charger: the energy of the session going on
     charges: deque = field(default_factory=lambda: deque(maxlen=60))   # a charger: closed sessions (start, end, W, kWh)
 
@@ -209,6 +211,7 @@ class Meters:
         m.last_ts = ts
         if m.role == "vehicle":
             m.last_report = ts
+            m.lost_at = 0.0
         m.watts = watts
         if m.role in ("charger", "vehicle"):
             self._note_session(m, ts, watts)
@@ -268,14 +271,59 @@ class Meters:
             if self._session_hits[pair] >= SESSION_HITS:
                 self._join(m.entity_id, o.entity_id)
 
+    def charging_explained(self, limit: int = 3) -> list[dict]:
+        """The last charger sessions, what was decided and what each car sensor said (a small note for the status)."""
+        from datetime import datetime, timezone
+
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")      # noqa: E731
+        cars = self._car_data()
+        charges = sorted((charging.Charge(m.entity_id, s, e, p, kwh) for m in self.meters.values() if m.role == "charger"
+                          for s, e, p, kwh in m.charges), key=lambda c: c.start)[-limit:]
+        out = []
+        for ch in charges:
+            d = charging.decide(ch, cars)
+            out.append({"charger": ch.charger, "start": iso(ch.start), "end": iso(ch.end), "peak_w": round(ch.peak_w),
+                        "kwh": round(ch.kwh, 2), "decision": d.kind, "car": d.car,
+                        "cars": [{**{k: (iso(v) if k in ("start", "end", "last_report") and v else v) for k, v in
+                                     charging.why(ch, c).items()}} for c in cars]})
+        chargers = []
+        for m in self.meters.values():
+            if m.role == "charger":
+                chargers.append({"charger": m.entity_id, "observations": m.n, "pulsed": bool(m.pulsed),
+                                 "mirror": bool(m.mirror), "share_sum": round(sum(m.sxy) / m.sxx, 2) if m.sxx > 0 else None,
+                                 "shares_known": m.shares() is not None})
+        return [{"chargers": chargers}, *out]
+
+    def _same_car(self, a: Meter, b: Meter) -> bool:
+        """Two sensors that show one car: seen to measure one load (twins), or two integrations whose device names say
+        the same (one name's words are all in the other's: "Car" and "Car 4 SUV", never "Car 2" and "Car 4 SUV").
+        Two cars of one make from one integration are two cars."""
+        if self.is_twin(a.entity_id, b.entity_id):
+            return True
+        words = [set(re.findall(r"\w+", m.name.lower())) for m in (a, b)]
+        return bool(a.origin[0] and b.origin[0] and a.origin[0] != b.origin[0] and words[0] and words[1]
+                    and (words[0] <= words[1] or words[1] <= words[0]))
+
     def charging_booked(self, since: float = 0.0) -> list[dict]:
         """Every charging session of the chargers from `since` on, with the car it was for (see charging.py):
         decided session by session from the cars' own data, so a late report from a car settles it afterwards."""
-        cars = [charging.CarData(m.entity_id, tuple(m.sessions), m.last_report)
-                for m in self.meters.values() if m.role == "vehicle"]
+        cars = self._car_data()
         charges = [charging.Charge(m.entity_id, s, e, p, kwh) for m in self.meters.values() if m.role == "charger"
                    for s, e, p, kwh in m.charges if s >= since]
         return charging.book(sorted(charges, key=lambda c: c.start), cars, self.price_at)
+
+    def _car_data(self) -> list:
+        """What each car's own sensor has told (see charging.py), with the sensors of one car marked."""
+        vehicles = sorted((m for m in self.meters.values() if m.role == "vehicle"), key=self._rank)
+        cars = []
+        for m in vehicles:
+            sessions = tuple(m.sessions)
+            if m.session_start and m.lost_at and m.lost_at - m.session_start >= SESSION_MIN_S:
+                # the car's reading went unknown while it was charging and has not come back: that session ended then
+                sessions += ((m.session_start, m.lost_at, m.session_peak),)
+            cars.append(charging.CarData(m.entity_id, sessions, max(m.last_report, m.lost_at),
+                                         tuple(o.entity_id for o in vehicles if o is not m and self._same_car(m, o))))
+        return cars
 
     def _join(self, a: str, b: str) -> None:
         """a and b are one load, and so is whatever already was one load with either."""
@@ -546,8 +594,12 @@ class Meters:
         credit for whatever the house did in the next minute.
         """
         m = self.meters.get(entity_id)
+        if m is not None and m.role == "vehicle" and m.session_start and not m.lost_at:
+            m.lost_at = ts      # a car that stays unknown after charging never says 0: this is when it went quiet
         if m is not None and m.watts >= MIN_CHANGE_W:
             m.changes.append((ts, 0.0))
+        if m is not None and m.role == "vehicle":
+            m.watts = 0.0       # a car that no longer says anything is not drawing its last power (chargers keep theirs)
 
     def charger_busy(self, ts: float, window: float = LATE_WINDOW_S) -> bool:
         """A charger changed its power, or stopped reporting, close to ts: steps then are its own."""

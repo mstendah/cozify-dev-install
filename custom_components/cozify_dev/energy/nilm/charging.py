@@ -6,7 +6,8 @@ session of a charger is looked at on its own:
 
 - one car's own session starts and ends within `lag_s` of the charger's session (a car's cloud sensor reports late)
   at about the same power: the session belongs to that car;
-- more than one car fits: unclear, and the session keeps the charger's own name (never a guess);
+- more than one car fits: unclear, and the session keeps the charger's own name (never a guess). Two sensors of
+  the same car (two integrations showing one car, known as twins) are one car, named once;
 - no car fits and every known car has reported since the session ended, so they would have shown it: a guest car;
 - no car fits but some car has said nothing since: unclear (its data may just be late or missing), the charger's name.
 
@@ -38,6 +39,7 @@ class CarData:
     car: str
     sessions: tuple
     last_report: float
+    same: tuple = ()            # the other sensors known to show this same car (twins)
 
 
 @dataclass(frozen=True)
@@ -55,13 +57,34 @@ def _fits(charge: Charge, session, lag_s: float) -> bool:
 def decide(charge: Charge, cars: list[CarData], lag_s: float = LAG_S) -> Decision:
     """The car of one session, from what the cars have reported so far."""
     fitting = [c for c in cars if any(_fits(charge, s, lag_s) for s in c.sessions)]
-    if len(fitting) == 1:
-        return Decision(CAR, fitting[0].car)
-    if len(fitting) > 1 or not cars:
+    one: list[CarData] = []             # one sensor for each car: twins of one car count once (the first listed)
+    for c in fitting:
+        if not any(c.car in o.same or o.car in c.same for o in one):
+            one.append(c)
+    if len(one) == 1:
+        return Decision(CAR, one[0].car)
+    if len(one) > 1 or not cars:
         return Decision(UNCLEAR)
     if all(c.last_report >= charge.end for c in cars):
         return Decision(GUEST)
     return Decision(UNCLEAR)
+
+
+def why(charge: Charge, car: CarData, lag_s: float = LAG_S) -> dict:
+    """What one car sensor said about a session, and why it did or did not fit (for the learning's status)."""
+    if not car.sessions:
+        return {"car": car.car, "fits": False, "why": "no session recorded", "last_report": car.last_report}
+    s = min(car.sessions, key=lambda x: abs(x[0] - charge.start) + abs(x[1] - charge.end))
+    reasons = []
+    if abs(s[0] - charge.start) > lag_s:
+        reasons.append(f"start off by {round(s[0] - charge.start)} s")
+    if abs(s[1] - charge.end) > lag_s:
+        reasons.append(f"end off by {round(s[1] - charge.end)} s")
+    if abs(s[2] - charge.peak_w) > POWER_TOL * max(s[2], charge.peak_w):
+        reasons.append(f"peak {round(s[2])} W against {round(charge.peak_w)} W")
+    return {"car": car.car, "fits": not reasons, "why": "fits" if not reasons else ", ".join(reasons),
+            "start": round(s[0]), "end": round(s[1]), "peak_w": round(s[2]), "last_report": round(car.last_report),
+            "same_as": list(car.same)}
 
 
 def book(charges: list[Charge], cars: list[CarData], price_at=None, lag_s: float = LAG_S) -> list[dict]:

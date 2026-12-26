@@ -162,7 +162,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
             "report": PROBLEM_REPORT,
             "setup": bool(options.get("setup_done") or options.get("test_device") or household_answered(options)),
             "household": household_of(options),
-            "ai": ai_of(options, getattr(getattr(runtime_of(entry), "nilm", None), "ai_home_state", "off")),
+            "ai": ai_of(options, getattr(runtime_of(entry), "ai_home_state", "off")),
             "choices": {"heating": HEATINGS, "kinds": KINDS},
             # the house meter's own sensors, for the charts: total power (or the phases) and the price
             "meter": {"power": list(meter.power) if meter else [], "total": meter.total if meter else None,
@@ -268,7 +268,7 @@ def ws_chat(hass, connection, msg) -> None:
     vol.Required("type"): WS_MEMORY,
     vol.Required("entry_id"): str,
     vol.Optional("action", default="list"): vol.In(["list", "delete", "edit"]),
-    vol.Optional("id"): str,
+    vol.Optional("fact_id"): str,            # not "id": that is the websocket message's own number
     vol.Optional("text"): vol.All(str, vol.Length(max=400)),
 })
 @websocket_api.async_response
@@ -279,10 +279,10 @@ async def ws_memory(hass, connection, msg) -> None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
         return
     changed = False
-    if msg["action"] == "delete" and msg.get("id"):
-        changed = rt.memory.remove(msg["id"])
-    elif msg["action"] == "edit" and msg.get("id") and msg.get("text"):
-        changed = rt.memory.edit(msg["id"], msg["text"])
+    if msg["action"] == "delete" and msg.get("fact_id"):
+        changed = rt.memory.remove(msg["fact_id"])
+    elif msg["action"] == "edit" and msg.get("fact_id") and msg.get("text"):
+        changed = rt.memory.edit(msg["fact_id"], msg["text"])
     if changed:
         await rt._save_memory()
     connection.send_result(msg["id"], {"facts": rt.memory.facts, "changed": changed})
