@@ -124,6 +124,57 @@ learn_from_history:
       required: false
       selector:
         text:
+recalculate_costs:
+  name: Recalculate costs
+  description: >-
+    Work the stored costs of whole past days out again from known prices, for example after a price entity was in
+    the wrong currency. Only costs change: never the energy, names or events. The old rows are copied to a backup first
+    and everything is written at once; give the backup's time as Restore to put it back. Needs an administrator.
+    Run it as a dry run first (the default): it answers with each day's old and new cost and writes nothing.
+  fields:
+    start_date:
+      name: First day
+      description: The first whole local day to work out again.
+      required: false
+      selector:
+        date:
+    end_date:
+      name: Last day
+      description: The last whole local day (at most 31 days from the first, and not today).
+      required: false
+      selector:
+        date:
+    prices:
+      name: Prices
+      description: >-
+        Optional. Price per kWh in the present currency by the hour, as a list of [start in epoch milliseconds, price].
+        Empty: the statistics of the meter's price entity. A day whose prices are incomplete is skipped and reported.
+      required: false
+      selector:
+        object:
+    dry_run:
+      name: Dry run
+      description: Only show what would change (the default). Turn off to write the new costs.
+      required: false
+      default: true
+      selector:
+        boolean:
+    restore:
+      name: Restore
+      description: >-
+        Optional. The time of an earlier run's backup (its stamp in the answer): put those costs back as they were.
+        The dates are then not needed.
+      required: false
+      selector:
+        text:
+    entry_id:
+      name: Meter
+      description: >-
+        Optional. Which meter's appliance learning (its id, shown as learning_id on the learning status
+        sensor; the dashboard sends it). Empty: the main meter's.
+      required: false
+      selector:
+        text:
 export_cycles:
   name: Export appliance events
   description: >-

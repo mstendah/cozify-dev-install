@@ -201,6 +201,15 @@ SERVICE_HISTORY = vol.Schema({
 })
 
 
+SERVICE_RECALCULATE = vol.Schema({
+    vol.Optional("entry_id"): cv.string,
+    vol.Optional("start_date"): cv.date,
+    vol.Optional("end_date"): cv.date,
+    vol.Optional("prices"): vol.All(cv.ensure_list, [vol.All([vol.Coerce(float)], vol.Length(min=2, max=2))]),
+    vol.Optional("dry_run", default=True): cv.boolean,
+    vol.Optional("restore"): cv.string,
+})
+
 SERVICE_EXPORT = vol.Schema({
     vol.Optional("entry_id"): cv.string,
     vol.Optional("days"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3650)),
@@ -1150,6 +1159,11 @@ class NilmRuntime:
             return None                     # a name that is already something else
         return label, on_charger
 
+    def _charge_taken(self) -> set[str]:
+        """Names a car's row cannot take: a car's own sensor is the car, not a device with the car's name."""
+        return {*(n for n, m in self.metered_appliances().items() if m.role != "vehicle"), *self.thermal,
+                *self._auto_names, *(sig.name for sig in self.engine.library.sigs if sig.source == "personal")}
+
     def refresh_charging(self) -> None:
         """Executor: book the chargers' closed sessions to their cars from what the cars have reported so far, keep
         them, and work out today's split. Sessions before the first booking (earlier versions did not keep any) stay
@@ -1166,8 +1180,7 @@ class NilmRuntime:
             self.store.save_charges(booked)
         rows = self.store.charges_since(midnight)
         # a car's own sensor is the car, not a device with the car's name: it never keeps the car's row away
-        taken = {*(n for n, m in self.metered_appliances().items() if m.role != "vehicle"), *self.thermal, *self._auto_names,
-                 *(sig.name for sig in self.engine.library.sigs if sig.source == "personal")}
+        taken = self._charge_taken()
         factor: dict[str, float] = {}
         for r in rows:
             factor[r["charger"]] = factor.get(r["charger"], 0.0) + (r["kwh"] or 0.0)
@@ -1308,12 +1321,20 @@ class NilmRuntime:
         return {"total_kwh": round(total, 2), "known_kwh": round(known, 2), "base_w": base_w,
                 "base_kwh": round(base_kwh, 2), "unknown_kwh": round(rest - base_kwh, 2), "appliances": rows}
 
+    def _currency_now(self) -> str | None:
+        """The currency the price entity is in now (its unit): costs are stored with it, and a day in another one is
+        left out of the cost sums."""
+        try:
+            return (self.currency() if self.currency else None) or None
+        except Exception:  # noqa: BLE001 - a price entity that is not ready must not stop the days being saved
+            return None
+
     def periods(self) -> dict:
         """The last 7 days and this month per appliance (kWh and cost), biggest first."""
         now = dt_util.now()
         out = {}
         for key, since in (("week", (now - timedelta(days=6)).date()), ("month", now.date().replace(day=1))):
-            got = self.store.usage_since(since.isoformat())
+            got = self.store.usage_since(since.isoformat(), self._currency_now())
             total = got.pop("__total__", (0.0, None))[0]
             base = got.pop("__base__", (0.0, None))[0]
             # Only what the home has now: a device that was renamed or left keeps its old days in
@@ -1370,7 +1391,7 @@ class NilmRuntime:
         today = self.today()
         usage = [(r["name"], r["kwh"], r["cost"]) for r in today["appliances"]]
         usage += [("__total__", today["total_kwh"], None), ("__base__", today["base_kwh"], None)]
-        self.store.save_usage(day, usage)
+        self.store.save_usage(day, usage, self._currency_now())
         self.history = self.periods()
 
     def refresh_energy(self) -> None:
@@ -2789,6 +2810,159 @@ class NilmRuntime:
                 points.append((ts, value * factor))
         self.price.seed(points)
 
+    async def _async_seed_and_reprice(self) -> None:
+        """Read the prices of earlier today, then work today's cost out again: setup worked it out first, before the
+        prices of earlier today were known, and it is only worked out again when a cycle ends."""
+        before = len(self.price.known) if self.price else 0
+        await self.async_seed_price()
+        again = bool(self.price) and len(self.price.known) != before
+        if again:
+            await self.hass.async_add_executor_job(self.refresh_energy)
+        if self.price:
+            known = self.price.known
+            _LOGGER.info("Prices of earlier today: %s known (%s before), first %s, last %s, cost worked out again: %s",
+                         len(known), before, int(known[0][0]) if known else None, int(known[-1][0]) if known else None,
+                         again)
+
+    async def async_recalculate_costs(self, start_date, end_date, prices: list | None, dry_run: bool,
+                                      restore: str | None) -> dict:
+        """Work the stored costs of whole past days out again from known prices (the action `recalculate_costs`).
+
+        Only costs change, never kWh, names or events. Cycle-based appliances are priced from their stored cycles,
+        measured devices from their counters by the hour, cars from their charging sessions, anything else at the
+        day's mean price; each is scaled to the kWh stored. The rows are copied to a backup first and everything is
+        written in one transaction; `restore` puts a backup back."""
+        from . import recalc
+
+        if restore:
+            n = await self.hass.async_add_executor_job(self.store.restore_costs, restore)
+            if not n:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_such_backup")
+            await self._async_refresh_periods()
+            return {"restored_rows": n, "stamp": restore,
+                    "backups": await self.hass.async_add_executor_job(self.store.cost_backups)}
+        today = dt_util.now().date()
+        if start_date is None or end_date is None or end_date < start_date or (end_date - start_date).days >= 31:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="bad_dates")
+        currency = self._currency_now()
+        days = [start_date + timedelta(days=i) for i in range((end_date - start_date).days + 1)]
+        first, last = recalc.day_bounds(days[0])[0], recalc.day_bounds(days[-1])[1] + 86400.0
+        source = "given"
+        if prices:
+            slots = [(float(t) / 1000.0, float(p)) for t, p in prices]
+        else:
+            slots, source = await self._async_price_stats(first, last), "price statistics of the meter's price"
+        plist = recalc.PriceList(slots)
+        counters, weights = await self._async_recalc_inputs(first, last)
+        aliases = self._alias
+        mixed = self.mixed_names()
+        taken = self._charge_taken()
+        spans = await self.hass.async_add_executor_job(self.store.cycle_spans, first)
+
+        def work() -> dict:
+            out, usage, charges, cur = [], [], [], {}
+            for day in days:
+                iso = day.isoformat()
+                start, end = recalc.day_bounds(day)
+                if day >= today:
+                    out.append({"day": iso, "status": "skipped", "reason": "today is worked out live"})
+                    continue
+                rows = self.store.usage_day_rows(iso)
+                if not rows:
+                    out.append({"day": iso, "status": "skipped", "reason": "no stored rows"})
+                    continue
+                cyc: dict[str, list[tuple[float, float, float]]] = {}
+                for whole, b, e, wh in spans:
+                    if start <= b < end:
+                        parts = whole.split(MIX_JOIN) if whole in mixed else [whole]
+                        for label in parts:
+                            cyc.setdefault(aliases.get(label, label), []).append((b, e, wh / len(parts)))
+                stored = self.store.charges_between(start, end)
+                cars: dict[str, list[dict]] = {}
+                for r in stored:
+                    got = self._charge_label(r, taken)
+                    if got is not None:
+                        cars.setdefault(got[0], []).append(r)
+                hourly = {n: {h: k for h, k in per.items() if start <= h < end} for n, per in counters.items()}
+                try:
+                    res = recalc.recalc_day(day, rows, plist, cycles=cyc, car_sessions=cars, counters=hourly,
+                                            weights={h: w for h, w in weights.items() if start <= h < end},
+                                            charges=stored)
+                except recalc.MissingPrices:
+                    out.append({"day": iso, "status": "skipped", "reason": "the prices do not cover the day"})
+                    continue
+                res["status"] = "done"
+                out.append(res)
+                usage += [(iso, r["name"], r["new_cost"]) for r in res["rows"]]
+                charges += [(c["charger"], c["start"], c["new_cost"]) for c in res["charges"]]
+                cur[iso] = currency
+            return {"days": out, "usage": usage, "charges": charges, "cur": cur}
+
+        done = await self.hass.async_add_executor_job(work)
+        stamp = None
+        if not dry_run and (done["usage"] or done["charges"]):
+            stamp = dt_util.now().isoformat(timespec="seconds")
+            have = set(await self.hass.async_add_executor_job(self.store.cost_backups))
+            while stamp in have:
+                stamp += "+"
+            await self.hass.async_add_executor_job(
+                self.store.apply_costs, stamp, done["usage"], done["charges"], done["cur"])
+            await self._async_refresh_periods()
+        return {"dry_run": dry_run, "currency": currency, "prices": source, "stamp": stamp,
+                "days": done["days"], "backups": await self.hass.async_add_executor_job(self.store.cost_backups)}
+
+    async def _async_refresh_periods(self) -> None:
+        def periods() -> None:
+            self.history = self.periods()
+        await self.hass.async_add_executor_job(periods)
+        for ent in self.listeners:
+            ent.async_write_ha_state()
+
+    async def _async_price_stats(self, first: float, last: float) -> list[tuple[float, float]]:
+        """The meter's price per kWh by the hour from the statistics, in the present currency (none: no recorder)."""
+        eid = self.meter.price
+        if not eid or "recorder" not in self.hass.config.components:
+            return []
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        got = await get_instance(self.hass).async_add_executor_job(partial(
+            statistics_during_period, self.hass, dt_util.utc_from_timestamp(first), dt_util.utc_from_timestamp(last),
+            {eid}, "hour", None, {"mean"}))
+        factor = self.price.factor() / 100.0
+        return [(float(r["start"]), r["mean"] * factor) for r in (got or {}).get(eid, []) if r.get("mean") is not None]
+
+    async def _async_recalc_inputs(self, first: float, last: float) -> tuple[dict, dict]:
+        """The measured devices' energy by the hour and the home's by the hour, for the days worked out again."""
+        counters: dict[str, dict[float, float]] = {}
+        weights: dict[float, float] = {}
+        if "recorder" not in self.hass.config.components:
+            return counters, weights
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        job = get_instance(self.hass).async_add_executor_job
+        begin, finish = dt_util.utc_from_timestamp(first), dt_util.utc_from_timestamp(last)
+        names = {c: m.name for eid, c in self._counters.items()
+                 if (m := self.meters.meters.get(eid)) is not None and m.name in self.metered_appliances()}
+        try:
+            if names:
+                got = await job(partial(statistics_during_period, self.hass, begin, finish, set(names), "hour", None,
+                                        {"change"}))
+                for cid, name in names.items():
+                    state = self.hass.states.get(cid)
+                    wh = str((state.attributes.get("unit_of_measurement") if state else None) or "kWh").lower() == "wh"
+                    for r in (got or {}).get(cid, []):
+                        if r.get("change") is not None:
+                            counters.setdefault(name, {})[float(r["start"])] = max(0.0, r["change"] / (1000.0 if wh else 1.0))
+            ids = set(self._power_ids())
+            if ids:
+                got = await job(partial(statistics_during_period, self.hass, begin, finish, ids, "hour", None, {"mean"}))
+                weights = {t: max(0.0, w) / 1000.0 for t, w in self._power_rows(got, "mean")}
+        except Exception as err:  # noqa: BLE001 - the by-hour figures are a help; the day's mean price is the fallback
+            _LOGGER.debug("No hourly figures for the costs: %s", err)
+        return counters, weights
+
     async def async_backfill_today(self) -> None:
         """Today's energy and cost of the measured devices from the recorder (after a restart or update)."""
         if self.store.rejudge:
@@ -2798,7 +2972,7 @@ class NilmRuntime:
             reset, named = await self.hass.async_add_executor_job(again)
             self.store.rejudge = False
             _LOGGER.info("Big automatic names decided again with the evidence: %s reset, %s named", reset, named)
-        await self.async_seed_price()
+        await self._async_seed_and_reprice()
         if "recorder" not in self.hass.config.components:
             return
         start = dt_util.start_of_local_day()
@@ -2948,7 +3122,7 @@ class NilmRuntime:
         rows = [(day, name, round(v[0], 2), None) for (day, name), v in past.items() if name in found and day != first]
         if rows:
             def keep():
-                self.store.add_usage(rows)
+                self.store.add_usage(rows, self._currency_now())
                 self.history = self.periods()
             await self.hass.async_add_executor_job(keep)
         if changed and self.on_new_appliance:
@@ -3106,7 +3280,7 @@ class NilmRuntime:
             rows.append((day, "__total__", round(total, 2), None))
             rows.append((day, "__base__", round(min(base.get(day, 0.0) * 24 / 1000.0, max(0.0, total - known)), 2), None))
         if rows:
-            await self.hass.async_add_executor_job(self.store.add_usage, rows)
+            await self.hass.async_add_executor_job(self.store.add_usage, rows, self._currency_now())
         _LOGGER.info("Week and month views filled from history: %s days", len({r[0] for r in rows}))
 
     async def _async_meter_today(self, midnight: datetime) -> None:
@@ -3737,6 +3911,11 @@ def async_register_services(hass: HomeAssistant) -> None:
                 "measured": sorted(cur.metered_appliances()),
                 "hints": await hass.async_add_executor_job(cur.hint_rows)}
 
+    async def _recalculate(call: ServiceCall) -> ServiceResponse:
+        cur = _runtime(call)
+        return await cur.async_recalculate_costs(call.data.get("start_date"), call.data.get("end_date"),
+                                                 call.data.get("prices"), call.data["dry_run"], call.data.get("restore"))
+
     async def _contribute(call: ServiceCall) -> ServiceResponse:
         return await async_export(hass, _runtime(call))
 
@@ -3798,6 +3977,10 @@ def async_register_services(hass: HomeAssistant) -> None:
     if not hass.services.has_service(DOMAIN, "get_appliances"):
         hass.services.async_register(DOMAIN, "get_appliances", _appliances,
                                      vol.Schema({vol.Optional("entry_id"): cv.string}),
+                                     supports_response=SupportsResponse.ONLY)
+    if not hass.services.has_service(DOMAIN, "recalculate_costs"):
+        from homeassistant.helpers.service import async_register_admin_service
+        async_register_admin_service(hass, DOMAIN, "recalculate_costs", _recalculate, SERVICE_RECALCULATE,
                                      supports_response=SupportsResponse.ONLY)
     if not hass.services.has_service(DOMAIN, "export_cycles"):
         hass.services.async_register(DOMAIN, "export_cycles", _export, SERVICE_EXPORT,

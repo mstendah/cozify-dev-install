@@ -1128,6 +1128,12 @@
     },
     "unknown_answer": {
       "message": "Answer with same, different or not_sure."
+    },
+    "bad_dates": {
+      "message": "Those days or that backup do not exist: give whole days, at most 31, the last one before today."
+    },
+    "no_such_backup": {
+      "message": "There is no such backup."
     }
   },
   "issues": {
@@ -1494,6 +1500,36 @@
         "entry_id": {
           "name": "Meter",
           "description": "Optional. Which meter's list (its learning id). Empty: the main meter's."
+        }
+      }
+    },
+    "recalculate_costs": {
+      "name": "Recalculate costs",
+      "description": "Works the stored costs of whole past days out again from known prices, for example after a price entity was in the wrong currency. Only costs change, never the energy, names or events. The old rows are backed up first and everything is written at once. Needs an administrator. A dry run (the default) writes nothing.",
+      "fields": {
+        "start_date": {
+          "name": "First day",
+          "description": "The first whole local day to work out again."
+        },
+        "end_date": {
+          "name": "Last day",
+          "description": "The last whole local day (at most 31 days from the first, and not today)."
+        },
+        "prices": {
+          "name": "Prices",
+          "description": "Optional. Price per kWh in the present currency by the hour: a list of [start in epoch milliseconds, price]. Empty: the statistics of the meter's price entity."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only show what would change (the default). Turn off to write the new costs."
+        },
+        "restore": {
+          "name": "Restore",
+          "description": "Optional. The time of an earlier run's backup (its stamp in the answer): put those costs back as they were."
+        },
+        "entry_id": {
+          "name": "Meter",
+          "description": "Optional. Which meter's learning (its id). Empty: the main meter's."
         }
       }
     }

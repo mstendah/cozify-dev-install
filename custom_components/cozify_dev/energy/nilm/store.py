@@ -36,6 +36,13 @@ CREATE TABLE IF NOT EXISTS daily (
 CREATE TABLE IF NOT EXISTS usage (
   day TEXT, name TEXT, kwh REAL, cost REAL, PRIMARY KEY (day, name)
 );
+CREATE TABLE IF NOT EXISTS usage_cur (day TEXT PRIMARY KEY, cur TEXT);
+CREATE TABLE IF NOT EXISTS cost_backup_usage (
+  stamp TEXT, day TEXT, name TEXT, cost REAL, cur TEXT, had_cur INTEGER, PRIMARY KEY (stamp, day, name)
+);
+CREATE TABLE IF NOT EXISTS cost_backup_charges (
+  stamp TEXT, charger TEXT, start REAL, cost REAL, PRIMARY KEY (stamp, charger, start)
+);
 CREATE TABLE IF NOT EXISTS rejected (name TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS synced_rejected (name TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS teaching_pending (id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT, a TEXT, b TEXT);
@@ -502,19 +509,100 @@ class Store:
 
     # --- consumption per day (week and month views) ---------------------------
     @_locked
-    def save_usage(self, day: str, rows: list[tuple[str, float, float | None]]) -> None:
+    def save_usage(self, day: str, rows: list[tuple[str, float, float | None]], cur: str | None = None) -> None:
+        """A day's rows. `cur` is the currency their costs are in (the days table `usage_cur`, a table of its own so
+        that an earlier version still reads the database); a day without one is in the currency the home has now."""
         self.db.execute("DELETE FROM usage WHERE day=?", (day,))
         self.db.executemany("INSERT INTO usage VALUES (?,?,?,?)", [(day, n, k, c) for n, k, c in rows])
+        self.db.execute("DELETE FROM usage_cur WHERE day=?", (day,))
+        if cur:
+            self.db.execute("INSERT INTO usage_cur VALUES (?,?)", (day, cur))
         self.db.execute("DELETE FROM usage WHERE day < date(?, '-400 days')", (day,))
+        self.db.execute("DELETE FROM usage_cur WHERE day < date(?, '-400 days')", (day,))
         self.db.commit()
+
+    @_locked
+    def usage_day_rows(self, day: str) -> list[tuple[str, float, float | None]]:
+        """(name, kWh, cost) of a stored day, the day's total and always-on rows left out."""
+        return [(r["name"], r["kwh"] or 0.0, r["cost"]) for r in self.db.execute(
+            "SELECT name, kwh, cost FROM usage WHERE day=? AND name NOT LIKE '\\_\\_%' ESCAPE '\\' ORDER BY name", (day,))]
+
+    @_locked
+    def charges_between(self, start: float, end: float) -> list[dict]:
+        return [dict(r) for r in self.db.execute(
+            "SELECT charger, start, end, kwh, cost, kind, car FROM charges WHERE start>=? AND start<? ORDER BY start",
+            (start, end))]
+
+    @_locked
+    def apply_costs(self, stamp: str, usage: list[tuple[str, str, float]], charges: list[tuple[str, float, float]],
+                    cur: dict[str, str | None], keep: int = 10) -> None:
+        """New costs for stored rows, all or nothing. What each row held is copied to the backup tables first, under
+        `stamp`, so `restore_costs` can put it back exactly. `cur`: the currency of each day's costs now."""
+        try:
+            with self.db:
+                for day, name, cost in usage:
+                    old = self.db.execute("SELECT cost FROM usage WHERE day=? AND name=?", (day, name)).fetchone()
+                    if old is None:
+                        continue
+                    had = self.db.execute("SELECT cur FROM usage_cur WHERE day=?", (day,)).fetchone()
+                    self.db.execute("INSERT OR REPLACE INTO cost_backup_usage VALUES (?,?,?,?,?,?)",
+                                    (stamp, day, name, old["cost"], had["cur"] if had else None, 1 if had else 0))
+                    self.db.execute("UPDATE usage SET cost=? WHERE day=? AND name=?", (cost, day, name))
+                for charger, start, cost in charges:
+                    old = self.db.execute("SELECT cost FROM charges WHERE charger=? AND start=?",
+                                          (charger, start)).fetchone()
+                    if old is None:
+                        continue
+                    self.db.execute("INSERT OR REPLACE INTO cost_backup_charges VALUES (?,?,?,?)",
+                                    (stamp, charger, start, old["cost"]))
+                    self.db.execute("UPDATE charges SET cost=? WHERE charger=? AND start=?", (cost, charger, start))
+                for day, currency in cur.items():
+                    if currency:
+                        self.db.execute("INSERT OR REPLACE INTO usage_cur VALUES (?,?)", (day, currency))
+                old_stamps = [r[0] for r in self.db.execute(
+                    "SELECT DISTINCT stamp FROM (SELECT stamp FROM cost_backup_usage UNION"
+                    " SELECT stamp FROM cost_backup_charges) ORDER BY stamp DESC")][keep:]
+                for old_stamp in old_stamps:
+                    self.db.execute("DELETE FROM cost_backup_usage WHERE stamp=?", (old_stamp,))
+                    self.db.execute("DELETE FROM cost_backup_charges WHERE stamp=?", (old_stamp,))
+        except Exception:
+            self.db.rollback()
+            raise
+
+    @_locked
+    def cost_backups(self) -> list[str]:
+        return [r[0] for r in self.db.execute(
+            "SELECT DISTINCT stamp FROM (SELECT stamp FROM cost_backup_usage UNION SELECT stamp FROM"
+            " cost_backup_charges) ORDER BY stamp DESC")]
+
+    @_locked
+    def restore_costs(self, stamp: str) -> int:
+        """Put back exactly what `apply_costs` copied under this stamp (costs and the days' currencies): the number of
+        rows restored, 0 when there is no such backup."""
+        n = 0
+        with self.db:
+            for r in self.db.execute("SELECT * FROM cost_backup_usage WHERE stamp=?", (stamp,)).fetchall():
+                n += self.db.execute("UPDATE usage SET cost=? WHERE day=? AND name=?",
+                                     (r["cost"], r["day"], r["name"])).rowcount
+                if r["had_cur"]:
+                    self.db.execute("INSERT OR REPLACE INTO usage_cur VALUES (?,?)", (r["day"], r["cur"]))
+                else:
+                    self.db.execute("DELETE FROM usage_cur WHERE day=?", (r["day"],))
+            for r in self.db.execute("SELECT * FROM cost_backup_charges WHERE stamp=?", (stamp,)).fetchall():
+                n += self.db.execute("UPDATE charges SET cost=? WHERE charger=? AND start=?",
+                                     (r["cost"], r["charger"], r["start"])).rowcount
+        return n
 
     @_locked
     def usage_days(self) -> set[str]:
         return {r["day"] for r in self.db.execute("SELECT DISTINCT day FROM usage")}
 
     @_locked
-    def add_usage(self, rows: list[tuple[str, str, float, float | None]]) -> None:
+    def add_usage(self, rows: list[tuple[str, str, float, float | None]], cur: str | None = None) -> None:
         """(day, name, kWh, cost) for days read from history; never replaces what is already there."""
+        if cur:
+            self.db.executemany("INSERT OR IGNORE INTO usage_cur SELECT ?, ? WHERE NOT EXISTS"
+                                " (SELECT 1 FROM usage WHERE day=?)", [(d, cur, d) for d in {r[0] for r in rows}])
         self.db.executemany("INSERT OR IGNORE INTO usage VALUES (?,?,?,?)", rows)
         # a day stored without a cost gets one when the price of that day is known
         self.db.executemany("UPDATE usage SET cost=? WHERE day=? AND name=? AND cost IS NULL",
@@ -522,16 +610,19 @@ class Store:
         self.db.commit()
 
     @_locked
-    def usage_since(self, day: str) -> dict[str, tuple[float, float | None]]:
+    def usage_since(self, day: str, cur: str | None = None) -> dict[str, tuple[float, float | None]]:
         """name -> (kWh, cost) summed from a day (YYYY-MM-DD) on.
 
         The cost is None when it is not known for every day the appliance used energy
-        (days read from history have no price), so a part of the cost is never shown as the whole.
+        (days read from history have no price), so a part of the cost is never shown as the whole. A day whose costs
+        are in another currency than `cur` counts as having no cost (its kWh still count).
         """
+        gone = "cost IS NULL OR day IN (SELECT day FROM usage_cur WHERE cur != ?)" if cur else "cost IS NULL"
+        marks = (cur, cur) if cur else ()
         return {r["name"]: (r["kwh"] or 0.0, None if r["missing"] else (r["cost"] or 0.0)) for r in self.db.execute(
-            "SELECT name, SUM(kwh) AS kwh, SUM(cost) AS cost,"
-            " SUM(CASE WHEN cost IS NULL AND kwh >= 0.05 THEN 1 ELSE 0 END) AS missing"
-            " FROM usage WHERE day>=? GROUP BY name", (day,))}
+            "SELECT name, SUM(kwh) AS kwh, SUM(CASE WHEN NOT (" + gone + ") THEN cost END) AS cost,"
+            " SUM(CASE WHEN (" + gone + ") AND kwh >= 0.05 THEN 1 ELSE 0 END) AS missing"
+            " FROM usage WHERE day>=? GROUP BY name", (*marks, day))}
 
     @_locked
     def unexplained_since(self, day: str, names: set[str]) -> float:

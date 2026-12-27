@@ -1128,6 +1128,12 @@
     },
     "unknown_answer": {
       "message": "Valitse yksi vastauksista: same, different, not_sure."
+    },
+    "bad_dates": {
+      "message": "Näitä päiviä tai tuota varmuuskopiota ei ole: anna kokonaisia päiviä, enintään 31, viimeinen ennen tätä päivää."
+    },
+    "no_such_backup": {
+      "message": "Tuota varmuuskopiota ei ole."
     }
   },
   "issues": {
@@ -1494,6 +1500,36 @@
         "entry_id": {
           "name": "Mittari",
           "description": "Valinnainen. Minkä mittarin luettelo (oppimisen tunnus). Tyhjä: päämittarin."
+        }
+      }
+    },
+    "recalculate_costs": {
+      "name": "Laske kustannukset uudelleen",
+      "description": "Laskee tallennettujen kokonaisten, aiempien päivien kustannukset uudelleen tunnetuista hinnoista, esimerkiksi kun hintaentiteetti on ollut väärässä valuutassa. Vain kustannukset muuttuvat, ei koskaan energia, nimet tai tapahtumat. Vanhat rivit varmuuskopioidaan ensin ja kaikki kirjoitetaan kerralla. Vaatii ylläpitäjän. Kuivaharjoitus (oletus) ei kirjoita mitään.",
+      "fields": {
+        "start_date": {
+          "name": "Ensimmäinen päivä",
+          "description": "Ensimmäinen kokonainen paikallinen päivä, joka lasketaan uudelleen."
+        },
+        "end_date": {
+          "name": "Viimeinen päivä",
+          "description": "Viimeinen kokonainen paikallinen päivä (enintään 31 päivää ensimmäisestä, ei tämä päivä)."
+        },
+        "prices": {
+          "name": "Hinnat",
+          "description": "Valinnainen. Hinta per kWh nykyisessä valuutassa tunneittain: lista [alku epoch-millisekunteina, hinta]. Tyhjä: mittarin hintaentiteetin tilastot."
+        },
+        "dry_run": {
+          "name": "Kuivaharjoitus",
+          "description": "Näytä vain, mitä muuttuisi (oletus). Sammuta kirjoittaaksesi uudet kustannukset."
+        },
+        "restore": {
+          "name": "Palauta",
+          "description": "Valinnainen. Aiemman ajon varmuuskopion aika (sen leima vastauksessa): palauta ne kustannukset ennalleen."
+        },
+        "entry_id": {
+          "name": "Mittari",
+          "description": "Valinnainen. Minkä mittarin oppiminen (sen tunnus). Tyhjä: päämittarin."
         }
       }
     }

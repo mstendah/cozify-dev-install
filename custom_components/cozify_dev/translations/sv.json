@@ -1128,6 +1128,12 @@
     },
     "unknown_answer": {
       "message": "Svara med same, different eller not_sure."
+    },
+    "bad_dates": {
+      "message": "De dagarna eller den säkerhetskopian finns inte: ange hela dagar, högst 31, den sista före idag."
+    },
+    "no_such_backup": {
+      "message": "Den säkerhetskopian finns inte."
     }
   },
   "issues": {
@@ -1494,6 +1500,36 @@
         "entry_id": {
           "name": "Mätare",
           "description": "Valfritt. Vilken mätares lista (inlärningens id). Tomt: huvudmätarens."
+        }
+      }
+    },
+    "recalculate_costs": {
+      "name": "Räkna om kostnader",
+      "description": "Räknar om de sparade kostnaderna för hela, tidigare dagar utifrån kända priser, till exempel efter att en prisentitet stått i fel valuta. Bara kostnaderna ändras, aldrig energin, namnen eller händelserna. De gamla raderna säkerhetskopieras först och allt skrivs på en gång. Kräver administratör. En provkörning (standard) skriver ingenting.",
+      "fields": {
+        "start_date": {
+          "name": "Första dagen",
+          "description": "Första hela lokala dagen som ska räknas om."
+        },
+        "end_date": {
+          "name": "Sista dagen",
+          "description": "Sista hela lokala dagen (högst 31 dagar från den första, och inte idag)."
+        },
+        "prices": {
+          "name": "Priser",
+          "description": "Valfritt. Pris per kWh i nuvarande valuta per timme: en lista med [start i epok-millisekunder, pris]. Tomt: statistiken för mätarens prisentitet."
+        },
+        "dry_run": {
+          "name": "Provkörning",
+          "description": "Visa bara vad som skulle ändras (standard). Stäng av för att skriva de nya kostnaderna."
+        },
+        "restore": {
+          "name": "Återställ",
+          "description": "Valfritt. Tiden för en tidigare körnings säkerhetskopia (dess stämpel i svaret): lägg tillbaka de kostnaderna som de var."
+        },
+        "entry_id": {
+          "name": "Mätare",
+          "description": "Valfritt. Vilken mätares inlärning (dess id). Tomt: huvudmätarens."
         }
       }
     }
