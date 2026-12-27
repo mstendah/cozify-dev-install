@@ -358,9 +358,15 @@ class Store:
     def rename_label(self, old: str, new: str) -> int:
         """Rename an appliance; renaming to an existing name merges the two."""
         n = self.db.execute("UPDATE cycles SET label=? WHERE label=?", (new, old)).rowcount
-        self.db.execute("UPDATE usage SET name=? WHERE name=? AND NOT EXISTS"
-                        " (SELECT 1 FROM usage u WHERE u.day=usage.day AND u.name=?)", (new, old, new))
-        self.db.execute("DELETE FROM usage WHERE name=?", (old,))
+        if old != new:          # merging: a day with both names has the use of both, never only of one
+            for r in self.db.execute("SELECT day, kwh, cost FROM usage WHERE name=?", (old,)).fetchall():
+                have = self.db.execute("SELECT kwh, cost FROM usage WHERE day=? AND name=?", (r["day"], new)).fetchone()
+                kwh, cost = r["kwh"] or 0.0, r["cost"]
+                if have:
+                    kwh += have["kwh"] or 0.0
+                    cost = None if cost is None and have["cost"] is None else (cost or 0.0) + (have["cost"] or 0.0)
+                self.db.execute("INSERT OR REPLACE INTO usage(day,name,kwh,cost) VALUES (?,?,?,?)", (r["day"], new, kwh, cost))
+            self.db.execute("DELETE FROM usage WHERE name=?", (old,))
         self.db.commit()
         return n
 
