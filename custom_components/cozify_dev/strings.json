@@ -847,6 +847,9 @@
       "nilm_undo": {
         "name": "Undo last"
       },
+      "nilm_watch": {
+        "name": "Keep watching event"
+      },
       "nilm_skip": {
         "name": "Skip event"
       },

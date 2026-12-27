@@ -17,6 +17,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         LabelButton(entry, rt, "nilm_label", "mdi:tag-check"),
         IgnoreButton(entry, rt, "nilm_ignore", "mdi:eye-off"),
         SkipButton(entry, rt, "nilm_skip", "mdi:skip-next"),
+        WatchButton(entry, rt, "nilm_watch", "mdi:eye-outline"),
         UndoButton(entry, rt, "nilm_undo", "mdi:undo"),
         TogetherButton(entry, rt, "nilm_together", "mdi:layers-plus"),
         EditButton(entry, rt, "nilm_rename", "mdi:rename", "rename"),
@@ -53,6 +54,13 @@ class SkipButton(NamingEntity, ButtonEntity):
 
     async def async_press(self) -> None:
         await self._rt.async_skip_picked()
+
+
+class WatchButton(NamingEntity, ButtonEntity):
+    """The user does not know what it was: keep it in the learning and ask again when there is more to go on."""
+
+    async def async_press(self) -> None:
+        await self._rt.async_watch_picked()
 
 
 class TogetherButton(NamingEntity, ButtonEntity):

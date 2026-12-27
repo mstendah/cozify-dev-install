@@ -847,6 +847,9 @@
       "nilm_undo": {
         "name": "Ångra senaste"
       },
+      "nilm_watch": {
+        "name": "Fortsätt bevaka händelsen"
+      },
       "nilm_skip": {
         "name": "Hoppa över händelse"
       },

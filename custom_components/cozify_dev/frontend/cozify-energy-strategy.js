@@ -78,7 +78,10 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     misplaced: "The meter never reacts to {0} devices. Are they in the right rooms?",
     q_started: "something started that drew", q_for: "for",
     q_times: "{0} similar events lately. Naming one usually names the similar ones too; short ones may need a name of their own.", q_tap: "Tap what it was:",
-    q_other: "Something else? Write its name", q_save: "Save name", q_later: "Ask me later", q_never: "Never ask about this",
+    q_other: "Something else? Write its name", q_save: "Save name", q_never: "Never ask about this",
+    q_watch: "I don't know, keep watching", q_watch_d: "Stays in the learning. You are asked again when there is more to go on.", q_never_d: "Left out of the learning", watching: "watching", watch_only: "Watching {0} events you did not know",
+    news_more: "You did not know this one. {0} more like it have been seen since then.", news_guess: "You did not know this one. There is a new guess: {0}.", watch_card: "You did not know this one. You are asked again when there is more to go on.",
+    r_watch: "Watching {0} events", r_watch1: "Watching 1 event",
     q_done: "All caught up. New events show up here when something unknown starts.", q_phase1: "one phase", q_phaseN: "{0} phases",
     set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.", set_learn_s: "Learning", set_show_s: "Dashboard",
     set_show: "Show in dashboard", set_show_d: "Gives this meter its own tab in the Cozify Energy dashboard.", set_hidden: "Meters not in use", set_unnamed: "Unnamed meter",
@@ -152,7 +155,10 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     misplaced: "Mätaren reagerar aldrig på {0} enheter. Ligger de i rätt rum?",
     q_started: "startade något som drog", q_for: "i",
     q_times: "{0} liknande händelser på sistone. Att namnge en namnger oftast de liknande också; korta kan behöva ett eget namn.", q_tap: "Tryck på vad det var:",
-    q_other: "Något annat? Skriv namnet", q_save: "Spara namn", q_later: "Fråga senare", q_never: "Fråga aldrig om detta",
+    q_other: "Något annat? Skriv namnet", q_save: "Spara namn", q_never: "Fråga aldrig om detta",
+    q_watch: "Vet inte, fortsätt bevaka", q_watch_d: "Stannar kvar i inlärningen. Du får frågan igen när det finns mer att gå på.", q_never_d: "Lämnas utanför inlärningen", watching: "bevakas", watch_only: "Bevakar {0} händelser du inte kände igen",
+    news_more: "Du kände inte igen den här. {0} liknande har setts sedan dess.", news_guess: "Du kände inte igen den här. Det finns en ny gissning: {0}.", watch_card: "Du kände inte igen den här. Du får frågan igen när det finns mer att gå på.",
+    r_watch: "Bevakar {0} händelser", r_watch1: "Bevakar 1 händelse",
     q_done: "Allt är besvarat. Nya händelser visas här när något okänt startar.", q_phase1: "en fas", q_phaseN: "{0} faser",
     set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.", set_learn_s: "Inlärning", set_show_s: "Dashboard",
     set_show: "Visa på dashboarden", set_show_d: "Ger mätaren en egen flik i dashboarden Cozify Energy.", set_hidden: "Mätare som inte används", set_unnamed: "Namnlös mätare",
@@ -226,8 +232,11 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     misplaced: "Mittari ei koskaan reagoi {0} laitteeseen. Ovatko ne oikeissa huoneissa?",
     q_started: "käynnistyi jotain, joka otti", q_for: "",
     q_times: "{0} vastaavaa tapahtumaa viime aikoina. Yhden nimeäminen nimeää yleensä myös vastaavat; lyhyet voivat tarvita oman nimen.",
-    q_tap: "Napauta, mikä se oli:", q_other: "Jokin muu? Kirjoita nimi", q_save: "Tallenna nimi", q_later: "Kysy myöhemmin",
+    q_tap: "Napauta, mikä se oli:", q_other: "Jokin muu? Kirjoita nimi", q_save: "Tallenna nimi", 
     q_never: "Älä kysy tästä enää",
+    q_watch: "En tiedä, jatka seuraamista", q_watch_d: "Pysyy mukana oppimisessa. Kysytään uudelleen, kun tietoa on enemmän.", q_never_d: "Jätetään pois oppimisesta", watching: "seurannassa", watch_only: "Seurataan {0} tapahtumaa, joita et tunnistanut",
+    news_more: "Et tunnistanut tätä. Sen jälkeen on nähty {0} samanlaista lisää.", news_guess: "Et tunnistanut tätä. Uusi arvaus: {0}.", watch_card: "Et tunnistanut tätä. Kysytään uudelleen, kun tietoa on enemmän.",
+    r_watch: "Seurataan {0} tapahtumaa", r_watch1: "Seurataan 1 tapahtumaa",
     q_done: "Kaikkeen on vastattu. Uudet tapahtumat näkyvät tässä, kun jotain tuntematonta käynnistyy.", q_phase1: "yksi vaihe",
     q_phaseN: "{0} vaihetta",
     set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.", set_learn_s: "Oppiminen", set_show_s: "Kojelauta",
@@ -700,7 +709,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   if (e.nilm_pick && e.nilm_unknown) {
     const s = e.nilm_status, pick = e.nilm_pick;
     naming.push(heading(T(l, "q_title"), "mdi:help-circle-outline"));
-    const actions = [];      // More than one thing / Ask me later / Never ask: in the event card, directly under the name buttons
+    const actions = [];      // More than one thing / Keep watching / Never ask: in the event card, directly under the name buttons
     naming.push({ type: `custom:${TYPE}-event-card`, grid_options: { columns: "full", rows: "auto" }, actions,
       entities: { pick, choices: [1, 2, 3].map((i) => e["nilm_choice_" + i]).filter(Boolean), selected: e.nilm_edit, name: e.nilm_name, label: e.nilm_label }, comma,
       // the AI box is part of this card (one question, one card)
@@ -711,7 +720,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
         gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gAll: T(l, "g_all"),
         uMin: T(l, "g_min"), uH1: T(l, "g_h1"), uH: T(l, "g_h"), uD1: T(l, "g_d1"), uD: T(l, "g_d"),
-        showAll: T(l, "q_all"), hideAll: T(l, "q_hide"), noneYet: T(l, "q_none"), other: T(l, "q_other"), else: T(l, "q_else"), save: T(l, "q_save") } });
+        showAll: T(l, "q_all"), hideAll: T(l, "q_hide"), noneYet: T(l, "q_none"), other: T(l, "q_other"), else: T(l, "q_else"), save: T(l, "q_save"),
+        newsMore: T(l, "news_more"), newsGuess: T(l, "news_guess"), watchCard: T(l, "watch_card") } });
     const press = (id) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id } });
     const ask = { condition: "state", entity: pick, state_not: "–" };
     // The one box: a correction, a name, what happened or a question. The AI Task works out which; a change is
@@ -738,15 +748,16 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
       together.styles.card.push({ display: `[[[ return ${mixing} && (states['${pick}'].attributes.together || []).length >= 2 ? 'block' : 'none'; ]]]` });
       actions.push({ type: "conditional", conditions: [ask], card: together });
     }
-    actions.push({ type: "conditional", conditions: [ask], card: { type: "grid", columns: 2, square: false, cards: [
-      ...(e.nilm_skip ? [luxButton({ name: T(l, "q_later"), icon: "mdi:clock-outline", rgb: "255,179,0", tap_action: press(e.nilm_skip) })] : []),
-      luxButton({ name: T(l, "q_never"), icon: "mdi:eye-off", rgb: "144,164,174", tap_action: press(e.nilm_ignore) })] } });
+    if (e.nilm_watch) actions.push({ type: "conditional", conditions: [ask],
+      card: luxButton({ name: T(l, "q_watch"), desc: T(l, "q_watch_d"), icon: "mdi:eye-outline", rgb: "100,181,246", tap_action: press(e.nilm_watch) }) });
+    actions.push({ type: "conditional", conditions: [ask],
+      card: luxButton({ name: T(l, "q_never"), desc: T(l, "q_never_d"), icon: "mdi:eye-off", rgb: "144,164,174", tap_action: press(e.nilm_ignore) }) });
   }
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
       cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gFold: T(l, "g_fold"),
-        rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed") } }] : [];
+        rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
     if (m.tell) cards.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
@@ -826,7 +837,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   if (e.nilm_unknown && e.nilm_pick) {
     cards.push({ type: "conditional", grid_options: { columns: "full", rows: "auto" }, conditions: [{ condition: "state", entity: e.nilm_pick, state_not: "–" }],
       card: luxButton({ entity: e.nilm_unknown, icon: "mdi:help-circle-outline", rgb: "255,193,7", edge: "255,193,7",
-        nameJs: `'${T(l, "banner_n")}'.replace('{0}', ((entity && entity.attributes.events) || []).length || '')`, desc: T(l, "banner_d"),
+        nameJs: `'${T(l, "banner_n")}'.replace('{0}', ((entity && entity.attributes.events) || []).filter((x) => !x.watching).length || '')`, desc: T(l, "banner_d"),
         tap_action: { action: "navigate", navigation_path: "__TEACH__" } }) });
   }
   if (power.length) {
@@ -1286,7 +1297,7 @@ const FRAME_CSS = `
 `;
 // The amber frame: when and how big it was, what the AI noted, and the tap answers
 class CozifyEventCard extends HTMLElement {
-  // the cards under the name buttons (More than one thing, Ask me later, Never ask): made once, kept, given every update
+  // the cards under the name buttons (More than one thing, Keep watching, Never ask): made once, kept, given every update
   async _actions() {
     if (this._actionSt) { this._actionSt.hass = this._hass; return; }
     if (this._makingActions || !this._c.actions || !this._c.actions.length || !window.loadCardHelpers) return;
@@ -1393,6 +1404,7 @@ class CozifyEventCard extends HTMLElement {
           `<div class="muted" style="padding-top:6px"><b>${esc(L.gAll.replace("{0}", g.n))}</b></div>`;
       }
       html = `<div class="frame amber"><div class="kick">${esc(L.kicker)}</div><div class="head">${headInner}</div>` + groupLines +
+        (x.news || x.watching ? `<div class="muted" style="padding-top:6px"><b>${esc(x.watching ? L.watchCard : x.news.guess ? L.newsGuess.replace("{0}", names[x.news.guess] || x.news.guess) : L.newsMore.replace("{0}", x.news.more))}</b></div>` : "") +
         (!g && x.similar > 1 ? `<div class="muted" style="padding-top:6px">${esc(L.times.replace("{0}", x.similar))}</div>` : "") +
         (x.power_w >= (x.mixed_hint_w || 10000) ? `<div class="muted" style="padding-top:6px">${esc(L.big)}</div>` : "") +
         (choices.length ? `<div style="padding-top:10px;font-weight:600">${esc(L.tap)}</div>` : `<div class="muted" style="padding-top:10px">${esc(L.noneYet)}</div>`) +
@@ -2287,6 +2299,8 @@ class CozifyTilesCard extends HTMLElement {
   }
 }
 
+const RESULT = { name: "rName", ignore: "rIgnore", watch: "rWatch" };      // what the last answer did, in the labels
+
 // --- the Teach list: every unknown event as one row; tapping a row opens it (the cards under the list) ---------
 class CozifyTeachCard extends HTMLElement {
   setConfig(config) { this._c = config; if (!this._root) { this._root = this.attachShadow({ mode: "open" }); this._root.innerHTML = `<style>${FRAME_CSS}
@@ -2328,7 +2342,7 @@ class CozifyTeachCard extends HTMLElement {
       const d = new Date(ev.start * 1000);
       const opt = options.find((o) => String(o).startsWith("#" + ev.id + " "));
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
-      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW${ev.lines ? " · " + ev.lines : ""} · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") };
+      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW${ev.lines ? " · " + ev.lines : ""} · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
     };
     this._open = this._open || {};
     const rows = [];
@@ -2345,7 +2359,7 @@ class CozifyTeachCard extends HTMLElement {
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
       rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: L.gTitle.replace("{0}", members.length),
-        what: `${(g.power_typ / 1000).toFixed(1).replace(".", dec)} kW${g.lines ? " · " + g.lines : ""} · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` });
+        what: `${(g.power_typ / 1000).toFixed(1).replace(".", dec)} kW${g.lines ? " · " + g.lines : ""} · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     // the list is short: the first few events (a group with its single events is one), the open one always, the rest behind "Show all"
@@ -2361,7 +2375,7 @@ class CozifyTeachCard extends HTMLElement {
     // lands on a question. Only once per page: closing it again is the user's choice.
     if (events.length && !this._landed) {
       this._landed = true;
-      const first = (picked && picked !== "–") ? null : rows.find((r) => r.opt);
+      const first = (picked && picked !== "–") ? null : rows.find((r) => r.opt && !r.watching);
       if (first) this._hass.callService("select", "select_option", { entity_id: c.entities.pick, option: first.opt });
     }
     // Undo the last naming or ignoring (of a single event or of a whole group): only when the backend has the button and something to take back
@@ -2369,12 +2383,15 @@ class CozifyTeachCard extends HTMLElement {
     this._root.querySelector(".undo").hidden = !undo;
     if (undo) {
       const r = pick.attributes.result, one = r && r.n === 1;
-      const said = r && (r.kind === "name" || r.kind === "ignore") && r.n > 0 && r.of >= r.n
-        ? (one ? (r.kind === "name" ? L.rName1 : L.rIgnore1) : (r.kind === "name" ? L.rName : L.rIgnore)).replace("{0}", r.n) + (r.of > r.n ? L.rChanged.replace("{0}", r.of - r.n) : "") + " · " : "";
+      const said = r && L[RESULT[r.kind]] && r.n > 0 && r.of >= r.n
+        ? L[RESULT[r.kind] + (one ? "1" : "")].replace("{0}", r.n) + (r.of > r.n ? L.rChanged.replace("{0}", r.of - r.n) : "") + " · " : "";
       undo.querySelector("span").textContent = said + L.undo;
       if (!undo._bound) { undo._bound = true; undo.querySelector("button").addEventListener("click", () => this._hass.callService("button", "press", { entity_id: this._c.undo })); }
     }
-    this._root.querySelector(".kick").textContent = L.header.replace("{0}", (pick && pick.attributes.events_total) || events.length);
+    this._root.querySelector(".kick").textContent = (() => {
+      const ask = events.filter((x) => !x.watching).length;       // the ones kept without a name are listed, not asked about
+      return ask || !events.length ? L.header.replace("{0}", ask) : L.watchOnly.replace("{0}", events.length);
+    })();
     this._root.querySelector(".frame").hidden = !events.length;
     this._stack();
     // The rows are kept and updated in place (a state update changes a row's text, never its place), and the opened card is moved only

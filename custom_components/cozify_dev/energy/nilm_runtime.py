@@ -98,6 +98,8 @@ HAN_DEVICE = re.compile(r"cozify[\s_-]*han", re.IGNORECASE)
 # Power a charger offers or a device exports is not what it draws.
 PHASE_SENSOR = re.compile(r"(phase_?[abc123]|_l[123])(_|$)", re.I)
 NOT_DRAWN = re.compile(r"_(offered|export|active_export)(_|$)")
+WATCH_MORE = 3          # "I don't know, keep watching": asked again after this many more of the same kind ...
+WATCH_SCORE = 0.6       # ... or when the learning has a guess at least this good that it did not have then
 # A power sensor that is not what is drawn now (a car's "last charge average power", a peak, a limit):
 # following it would hold a load that is over, and show one device twice.
 NOT_LIVE = re.compile(r"(?<![a-z])(last|previous|average|avg|mean|peak|max|maximum|min|minimum|limit|rated|"
@@ -927,6 +929,9 @@ class NilmRuntime:
         hints = self.hint_rows()
         # The newest unknown events worth naming: small ones (fridges, standby) are many
         # and drown the rest, so they are only counted.
+        watched = self.store.watched()          # "I don't know, keep watching": always looked at, however old
+        rows = self.store.unknown(200)
+        rows += [r for i, r in watched.items() if i not in {x["id"] for x in rows}]
         recent = [
             {"id": r["id"], "start": r["start"], "end": r["end"], "changing": bool(r["mean_w"] and r["varied"]),
              "power_w": round(r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])),
@@ -934,12 +939,15 @@ class NilmRuntime:
                            if abs(r[k]) > 0.25 * max(abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"]), 1)),
              "lines": self.lines_of([r["dp1"], r["dp2"], r["dp3"]]),
              "suggestion": r["label"] if r["label_src"] == "context" else None}
-            for r in self.store.unknown(200)]
+            for r in rows]
         # Events of the same kind are one group (nilm/groups.py): the biggest group first, since one answer about a 7 kW
         # load is worth more than ten about 300 W. Every event of a shown group is listed, so that a group can be
         # answered as one; only the newest of a group (its representative) gets its own names worked out, the others
         # are the same kind of event and share them.
-        shown = groups_mod.group_events([e for e in recent if e["power_w"] >= LIST_MIN_W])[:groups_mod.MAX_GROUPS]
+        # The groups the user keeps watching come after those to ask about, and never push one of them out of the list.
+        found = groups_mod.group_events([e for e in recent if e["power_w"] >= LIST_MIN_W])
+        kept = [g for g in found if any(e["id"] in watched for e in g)]
+        shown = [g for g in found if g not in kept][:groups_mod.MAX_GROUPS] + kept[:groups_mod.MAX_GROUPS]
         unknown_events = []
         for members in shown:
             members = members[:groups_mod.MAX_MEMBERS]
@@ -983,6 +991,7 @@ class NilmRuntime:
                 top = by_id[e["group"]]
                 e["guesses"], e["choices"] = top.get("guesses", []), top.get("choices", [])
                 e["candidates"] = top.get("candidates", [])
+        self._mark_watched(unknown_events, watched)
         self.stats = {
             "unknown_events": unknown_events,
             "unknown_small": sum(1 for e in recent if e["power_w"] < LIST_MIN_W),
@@ -1750,6 +1759,29 @@ class NilmRuntime:
                 return ev
         return None
 
+    @staticmethod
+    def _mark_watched(events: list[dict], watched: dict) -> None:
+        """Which listed events the user keeps watching without knowing what they are, and what is new since then.
+        `watching`: nothing new, so not asked about. `news`: several more of the same kind ({"more": n}) or a good guess
+        that was not there before ({"guess": name}), so it is asked about again."""
+        groups: dict = {}
+        for e in events:
+            groups.setdefault(e["group"], []).append(e)
+        for members in groups.values():
+            notes = [watched[e["id"]] for e in members if e["id"] in watched]
+            if not notes:
+                continue
+            last = max(notes, key=lambda r: r["w_at"])
+            more = sum(1 for e in members if e["start"] > last["w_at"])
+            top = next((g for g in members[0].get("guesses") or [] if g["score"] >= WATCH_SCORE), None)
+            news = {}
+            if more >= WATCH_MORE:
+                news["more"] = more
+            if top and top["name"] != last["w_guess"]:
+                news["guess"] = top["name"]
+            for e in members:
+                e["watching"], e["news"] = not news, news or None
+
     def group_members(self, cycle_id) -> list[dict]:
         """The listed events of the group this event belongs to, newest first (just itself when it has no company)."""
         ev = self.unknown_event(cycle_id)
@@ -1807,7 +1839,7 @@ class NilmRuntime:
         """Ask about one event at a time: the one with a suggestion first, else the newest."""
         if self.unknown_event(self.naming.get("cycle_id")) is not None:
             return
-        left = [ev for ev in self.stats.get("unknown_events") or [] if ev["id"] not in self._skipped]
+        left = [ev for ev in self.stats.get("unknown_events") or [] if ev["id"] not in self._skipped and not ev.get("watching")]
         if not left:
             if self.naming.get("cycle_id") is not None:
                 self.async_pick(None)
@@ -1827,6 +1859,25 @@ class NilmRuntime:
             self._set_result("skip", len(ids or [cid]), len(self.naming.get("group_ids") or [cid]))
         self.async_pick(None)
         self.async_auto_pick()
+
+    async def async_watch_picked(self) -> None:
+        """"I don't know, keep watching": the event (or the group) stays unnamed and in the learning, over a restart too,
+        and is asked about again when there is something new to go on (see _mark_watched)."""
+        cid = self.naming.get("cycle_id")
+        ev = self.unknown_event(cid)
+        if ev is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        ids = await self._group_targets() or [cid]
+        asked = len(self.naming.get("group_ids") or [cid])
+        guess = next((g["name"] for g in ev.get("guesses") or [] if g["score"] >= WATCH_SCORE), "")
+        await self.hass.async_add_executor_job(self.store.watch, ids, _now(), len(ids), guess)
+        self._undo_event = {"kind": "watch", "cid": cid, "ids": ids, "at": _now()}
+        self._set_result("watch", len(ids), asked)
+        self.naming = self._blank_naming()
+        await self.hass.async_add_executor_job(self.refresh_stats)
+        self.async_auto_pick()
+        for ent in self.listeners:
+            ent.async_write_ha_state()
 
     @property
     def ai_ask_on(self) -> bool:
@@ -1928,7 +1979,10 @@ class NilmRuntime:
             "show_all_names_button": len(ev.get("candidates") or []) > len(shown),
             "own_name_field": True,
             "more_than_one_thing_button": len(shown) >= 2,
-            "also": ["ask me later", "never ask about this"]}
+            "also": ["I don't know, keep watching (kept and compared with new events, asked again when there is more to go on)",
+                     "never ask about this (left out of the learning)"]}
+        if ev.get("watching") or ev.get("news"):
+            facts["owner_did_not_know"] = {"kept_watching": True, "new_since_then": ev.get("news")}
         return facts
 
     def _group_facts(self, g: dict) -> dict:
@@ -2873,6 +2927,14 @@ class NilmRuntime:
         """A one-reading, one-phase event of modest power with clear reactive power: a motor starting."""
         return cycle.n_phases == 1 and cycle.total_w <= SURGE_MAX_W and cycle.q_ratio >= SURGE_Q_RATIO
 
+    def _like_watched(self, payload: dict, cycle) -> bool:
+        """Whether this event is of a kind the user keeps watching without knowing what it is."""
+        if cycle is None:
+            return False
+        one = {"start": cycle.start, "end": cycle.end, "power_w": payload["power_w"], "phases": payload["phases"],
+               "lines": payload.get("lines", ""), "changing": cycle.changing}
+        return any(groups_mod.similar(one, e) for e in self.stats.get("unknown_events") or [] if e.get("watching"))
+
     def _announce_unknown(self, payload: dict, cycle=None) -> bool:
         """Whether an unknown event is worth a message: not a small load, not a fragment of something known or a
         lone motor start, not the same kind of load again within a few hours, and never a flood. The event stays
@@ -2882,6 +2944,8 @@ class NilmRuntime:
         if cycle is not None and cycle.end is not None and (cycle.duration or 0) <= SHORT_EVENT_S and (
                 self._fragment_of_running(cycle) or self._lone_surge(cycle)):
             return False
+        if self._like_watched(payload, cycle):
+            return False        # the user does not know what it is: asked again in Teach when there is more to go on
         now = _now()
         self._told = [t for t in self._told if now - t[0] < NOTIFY_SAME_H * 3600]
         w = payload["power_w"]
@@ -2910,7 +2974,7 @@ class NilmRuntime:
 
     @property
     def undo_kind(self) -> str | None:
-        """"name" or "ignore" while the last naming or ignoring can be taken back (for ten minutes), else None."""
+        """"name", "ignore" or "watch" while the last naming or ignoring can be taken back (for ten minutes), else None."""
         last = self._undo_event
         return last["kind"] if last and _now() - last.get("at", 0.0) < UNDO_S else None
 
@@ -2922,8 +2986,12 @@ class NilmRuntime:
         if not last:
             return None
         ids = last.get("ids") or [last["cid"]]
-        status = "labelled" if last["kind"] == "name" else "ignored"
-        back = [i for i in ids if await self.hass.async_add_executor_job(self.store.reopen, i, status)]
+        if last["kind"] == "watch":
+            await self.hass.async_add_executor_job(self.store.unwatch, ids)
+            back = await self.hass.async_add_executor_job(self.store.still_new, ids)
+        else:
+            status = "labelled" if last["kind"] == "name" else "ignored"
+            back = [i for i in ids if await self.hass.async_add_executor_job(self.store.reopen, i, status)]
         if not back:
             return None                     # the events were changed in the meantime (named again, or removed)
         if last["kind"] == "name":

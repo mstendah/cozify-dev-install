@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS cost_backup_charges (
   stamp TEXT, charger TEXT, start REAL, cost REAL, PRIMARY KEY (stamp, charger, start)
 );
 CREATE TABLE IF NOT EXISTS rejected (name TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS watching (id INTEGER PRIMARY KEY, at REAL, n INTEGER, guess TEXT);
 CREATE TABLE IF NOT EXISTS synced_rejected (name TEXT PRIMARY KEY);
 CREATE TABLE IF NOT EXISTS teaching_pending (id INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT, a TEXT, b TEXT);
 CREATE TABLE IF NOT EXISTS teaching_ops (seq INTEGER PRIMARY KEY AUTOINCREMENT, op TEXT, a TEXT, b TEXT);
@@ -186,6 +187,25 @@ class Store:
         return self.db.execute(
             "SELECT * FROM cycles WHERE status='new' AND end IS NOT NULL ORDER BY start DESC LIMIT ?",
             (limit,)).fetchall()
+
+    @_locked
+    def watch(self, ids: list[int], at: float, n: int, guess: str) -> None:
+        """The user does not know what these events were: they stay unnamed and are kept, with how many alike there
+        were and what the learning guessed at that time, so that they are asked about again only with more to go on."""
+        self.db.executemany("INSERT OR REPLACE INTO watching(id,at,n,guess) VALUES (?,?,?,?)", [(i, at, n, guess) for i in ids])
+        self.db.commit()
+
+    @_locked
+    def unwatch(self, ids: list[int]) -> None:
+        self.db.executemany("DELETE FROM watching WHERE id=?", [(i,) for i in ids])
+        self.db.commit()
+
+    @_locked
+    def watched(self) -> dict[int, sqlite3.Row]:
+        """The events that are kept without a name (those named, left out or removed since are not among them)."""
+        return {r["id"]: r for r in self.db.execute(
+            "SELECT c.*, w.at AS w_at, w.n AS w_n, w.guess AS w_guess FROM watching w JOIN cycles c ON c.id=w.id"
+            " WHERE c.status='new' AND c.end IS NOT NULL ORDER BY c.start DESC")}
 
     @_locked
     def unknown_between(self, t0: float, t1: float) -> list[sqlite3.Row]:

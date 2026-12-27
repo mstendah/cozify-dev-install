@@ -52,7 +52,8 @@ class EventSelect(NamingEntity, SelectEntity):
         ev = self._rt.unknown_event(self._rt.naming.get("cycle_id"))
         ev = ev or {}
         group = self._rt.group_view()
-        listed = len(self._events())
+        listed = sum(1 for e in self._events() if not e.get("watching"))      # to ask about
+        watching = len(self._events()) - listed
         return {"cycle_id": ev.get("id"), "subject": self._rt.subject_key(), "group": group,
                 "result": self._rt.last_result,
                 "events_total": listed,         # every event of the groups shown: the number in the title of the list
@@ -60,7 +61,8 @@ class EventSelect(NamingEntity, SelectEntity):
                 "cycle_id_": None, "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [], "candidates": ev.get("candidates") or [],
                 "similar": ev.get("similar"), "start": ev.get("start"), "end": ev.get("end"),
                 "power_w": ev.get("power_w"), "phases": ev.get("phases"), "lines": ev.get("lines") or "",
-                "waiting": max(0, listed - (group["n"] if group else 1)) if ev else 0,
+                "waiting": max(0, listed - (0 if ev.get("watching") else group["n"] if group else 1)) if ev else 0,
+                "watching_total": watching, "news": ev.get("news"), "watching": bool(ev.get("watching")),
                 "undo": self._rt.undo_kind,         # what the last naming or ignoring was, while it can be taken back
                 "ai_on": self._rt.ai_ask_on, "ai_name": self._rt.ai_name, "ai_notice": self._rt.ai_notice, "ai_home": self._rt.ai_home_state, "ai_state": self._rt.ai_state,
                 "ai_note": (self._rt.ai_answers.get(ev.get("id")) or {}).get("note") or "",

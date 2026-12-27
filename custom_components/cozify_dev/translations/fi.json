@@ -847,6 +847,9 @@
       "nilm_undo": {
         "name": "Kumoa viimeisin"
       },
+      "nilm_watch": {
+        "name": "Jatka tapahtuman seuraamista"
+      },
       "nilm_skip": {
         "name": "Ohita tapahtuma toistaiseksi"
       },
