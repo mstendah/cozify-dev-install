@@ -1263,19 +1263,19 @@ class CozifyBarsCard extends HTMLElement {
         .card { position: relative; border-radius: 16px; border: 1px solid rgba(255,255,255,0.10); padding: 10px 12px 8px; background: var(--ha-card-background, var(--card-background-color)); }
         .title { font-size: 12px; font-weight: 700; letter-spacing: .5px; color: var(--secondary-text-color); margin-bottom: 2px; }
         .tip { min-height: 18px; font-size: 12px; font-weight: 600; color: var(--primary-text-color); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .plot { display: flex; align-items: flex-end; gap: 6px; height: 132px; }
+        .plot { position: relative; display: flex; align-items: flex-end; gap: var(--gap, 6px); height: 132px; }
         .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .col.sel .bar { filter: brightness(1.35); }
-        .col.sel .val { color: var(--primary-text-color); }
-        .val { font-size: 10px; text-align: center; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
+                .vv { position: absolute; transform: translateX(-50%); font-size: 10px; line-height: 12px; color: var(--secondary-text-color); white-space: nowrap; pointer-events: none; }
+        .vv.sel { color: var(--primary-text-color); }
         .bar { display: flex; flex-direction: column; justify-content: flex-end; }
         .bar i { display: block; width: 100%; }
         .fees { background: rgba(120,144,156,0.55); border-radius: 4px 4px 0 0; }
         .energy { background: rgb(var(--acc)); }
         .energy.top { border-radius: 4px 4px 0 0; }
         .part { outline: 1px dashed rgba(255,255,255,0.45); outline-offset: -1px; }
-        .labels { display: flex; gap: 6px; margin-top: 4px; }
-        .labels span { flex: 1 1 0; min-width: 0; font-size: 10px; text-align: center; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; }
+        .labels { position: relative; height: 14px; margin-top: 4px; }
+        .labels span { position: absolute; transform: translateX(-50%); font-size: 10px; line-height: 14px; color: var(--secondary-text-color); white-space: nowrap; }
         .legend { display: flex; gap: 12px; margin-top: 8px; font-size: 11px; color: var(--secondary-text-color); }
         .legend b { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
         .empty { padding: 24px 0; text-align: center; color: var(--secondary-text-color); font-size: 13px; }</style><div class="card"></div>`;
@@ -1298,7 +1298,7 @@ class CozifyBarsCard extends HTMLElement {
     let html;
     if (!bars.length || bars.every((b) => !b.quarters)) html = `<div class="empty">${esc(t.empty || "")}</div>`;
     else {
-      const max = Math.max(...bars.map((b) => val(b) || 0), 1e-9), plot = 100;
+      const max = Math.max(...bars.map((b) => val(b) || 0), 1e-9), plot = 84;
       const when = (b) => {
         const day = new Date(b.start + "T12:00:00");
         if (c.period === "month") return day.toLocaleDateString(lang, { month: "long", year: "numeric" });
@@ -1314,14 +1314,46 @@ class CozifyBarsCard extends HTMLElement {
       const dg = metric === "cost" ? 2 : metric === "power" ? 2 : 1;
       const tip = (b) => (val(b) === null || val(b) === undefined ? `${when(b)}: –` : `${when(b)}: ${num(val(b), dg)} ${unit}${metric === "cost" ? "" : ""} · ${num(b.kwh, 1)} kWh`);
       const anyFees = metric === "cost" && bars.some((b) => b.fees > 0);
+      // the card's inner width: labels and values are placed by pixel so none is cut; only as many labels as fit are shown
+      const n = bars.length, inner = Math.max(200, (this.getBoundingClientRect().width || 340) - 26), gap = n > 24 ? 1 : n > 12 ? 3 : 6;
+      const slot = (inner - gap * (n - 1)) / n, cx = (i) => i * (slot + gap) + slot / 2;
+      const textW = (txt) => String(txt).length * 5.6 + 4;
+      const place = (items, x0) => {                // [{i, txt}] left to right: those that do not collide with the one before
+        const kept = []; let edge = -Infinity;
+        for (const it of items) {
+          const w = textW(it.txt), x = Math.min(inner - w / 2, Math.max(w / 2, cx(it.i)));
+          if (x - w / 2 >= edge + (x0 || 4)) { kept.push({ ...it, x }); edge = x + w / 2; }
+        }
+        return kept;
+      };
+      let cand = bars.map((b, i) => ({ i, txt: label(b) }));
+      if (c.period === "week" && slot < 34) {       // too many weeks for a date each: the month names, where a month begins
+        const thursday = (b) => new Date(new Date(b.start + "T12:00:00").getTime() + 3 * 864e5);       // a week belongs to the month most of its days are in
+        cand = bars.map((b, i) => ({ i, txt: thursday(b).toLocaleDateString(lang, { month: "short" }), m: thursday(b).getFullYear() * 100 + thursday(b).getMonth() }))
+          .filter((x, k, all) => k === 0 || x.m !== all[k - 1].m);
+      }
+      const labelsHtml = place(cand).map((x) => `<span style="left:${x.x.toFixed(1)}px">${esc(x.txt)}</span>`).join("");
+      const valTxt = (b) => num(val(b) || 0, (val(b) || 0) >= 100 ? 0 : 1);
+      const hOf = (b) => Math.max((val(b) || 0) > 0 ? 2 : 0, ((val(b) || 0) / max) * plot);
+      const topAt = bars.findIndex((b) => (val(b) || 0) === max);       // the first of equally high bars
+      const wantVal = bars.map((b, i) => (n <= 8 || i === n - 1 || i === topAt) && (val(b) || 0) > 0 ? i : -1).filter((i) => i >= 0);
+      const maxAt = wantVal.find((i) => i === topAt);
+      let shown = wantVal;
+      if (n > 8 && maxAt !== undefined && shown.includes(n - 1) && maxAt !== n - 1                     // the last one is left out where it collides with the highest
+        && Math.abs(cx(n - 1) - cx(maxAt)) < (textW(valTxt(bars[n - 1])) + textW(valTxt(bars[maxAt]))) / 2 + 4) shown = shown.filter((i) => i !== n - 1);
+      shown = shown.filter((i) => {                  // a value that a taller neighbour covers cannot be read: left out
+        const w = textW(valTxt(bars[i])), h = hOf(bars[i]);
+        return !bars.some((o, k) => k !== i && Math.abs(cx(k) - cx(i)) < (w + slot) / 2 && hOf(o) >= h && h < plot);
+      });
+      const valsHtml = shown.map((i) => { const w = textW(valTxt(bars[i])), x = Math.min(inner - w / 2, Math.max(w / 2, cx(i)));
+        return `<div class="vv${this._sel === i ? " sel" : ""}" style="left:${x.toFixed(1)}px; bottom:calc(${hOf(bars[i]).toFixed(1)}% + 2px)">${esc(valTxt(bars[i]))}</div>`; }).join("");
       const cols = bars.map((b, i) => {
         const v = val(b) || 0, h = Math.max(v > 0 ? 2 : 0, (v / max) * plot), fh = metric === "cost" && b.cost > 0 ? (b.fees / b.cost) * h : 0;
-        const show = bars.length <= 8 || i === bars.length - 1 || v === max;
-        return `<div class="col${this._sel === i ? " sel" : ""}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(tip(b))}"><div class="val">${show && v ? esc(num(v, v >= 100 ? 0 : 1)) : ""}</div>
+        return `<div class="col${this._sel === i ? " sel" : ""}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(tip(b))}">
           <div class="bar${b.partial ? " part" : ""}" style="height:${h}%"><i class="fees" style="height:${fh}%"></i><i class="energy${fh ? "" : " top"}" style="height:${h - fh}%; flex: 1 1 auto"></i></div></div>`;
       }).join("");
       const sel = this._sel !== null && bars[this._sel] ? tip(bars[this._sel]) : "";
-      html = `${c.title ? `<div class="title">${esc(c.title)}</div>` : ""}<div class="tip">${esc(sel)}</div><div class="plot">${cols}</div><div class="labels">${bars.map((b) => `<span>${esc(label(b))}</span>`).join("")}</div>
+      html = `${c.title ? `<div class="title">${esc(c.title)}</div>` : ""}<div class="tip">${esc(sel)}</div><div class="plot" style="--gap:${gap}px">${cols}${valsHtml}</div><div class="labels">${labelsHtml}</div>
         <div class="legend">${metric === "cost" ? `<span><b style="background:rgb(${c.accent || "255,167,38"})"></b>${esc(t.energy || "")}</span>` : ""}${anyFees ? `<span><b style="background:rgba(120,144,156,0.8)"></b>${esc(t.fees || "")}</span>` : ""}<span>${esc(unit)}</span></div>`;
     }
     const box = this._root.querySelector(".card");
@@ -1373,7 +1405,7 @@ class CozifySeriesCard extends HTMLElement {
         .fb { display: block; }</style><div class="card"></div><div class="fb"></div>`;
     }
     const card = this._root.querySelector(".card"), fb = this._root.querySelector(".fb");
-    const rows = this._data.rows || [];
+    const rows = (this._data.rows || []).filter((r) => r[0] + 900 <= Date.now() / 1000);       // not the quarter that is still running: it holds a few minutes only
     if (!this._data.covers || rows.length < 4) {                          // the record does not reach back far enough: the statistics
       card.style.display = "none"; fb.style.display = "block";
       this._fallback();
@@ -1383,6 +1415,7 @@ class CozifySeriesCard extends HTMLElement {
     fb.style.display = "none"; card.style.display = "block";
     const c = this._c, t = c.texts || {}, loc = this._hass.locale || {}, lang = loc.language || "en";
     const num = (v, dg) => fmtNum(v, dg, lang, loc.number_format);
+    const clock = loc.time_format === "12" ? { hour12: true } : loc.time_format === "24" ? { hour12: false } : {};       // as the Home Assistant frontend does
     const W = Math.max(240, Math.round(this.getBoundingClientRect().width || 340)), H = 190, L = 34, R = c.price ? 38 : 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
     const t0 = rows[0][0], t1 = rows[rows.length - 1][0] + 900, span = Math.max(1, t1 - t0);
     const maxKw = Math.max(0.5, ...rows.map((r) => r[1])), prices = rows.map((r) => r[2]).filter((v) => v !== null);
@@ -1400,14 +1433,14 @@ class CozifySeriesCard extends HTMLElement {
     const stepH = c.hours > 24 ? 24 : 6;
     for (let ts = Math.ceil(t0 / (stepH * 3600)) * stepH * 3600; ts < t1; ts += stepH * 3600) {
       const d = new Date(ts * 1000);
-      ticks.push(`<text x="${X(ts).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--secondary-text-color)">${c.hours > 24 ? d.toLocaleDateString(lang, { weekday: "short" }) : d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}</text>`);
+      ticks.push(`<text x="${X(ts).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--secondary-text-color)">${c.hours > 24 ? d.toLocaleDateString(lang, { weekday: "short" }) : d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit", ...clock })}</text>`);
     }
     const grid = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${(T + ph - f * ph).toFixed(1)}" y2="${(T + ph - f * ph).toFixed(1)}" stroke="rgba(255,255,255,0.08)"/>`
-      + `<text x="${L - 4}" y="${(T + ph - f * ph + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--secondary-text-color)">${num(maxKw * f, maxKw < 5 ? 1 : 0)}</text>`
-      + (c.price ? `<text x="${W - R + 4}" y="${(T + ph - f * ph + 3).toFixed(1)}" font-size="10" fill="var(--secondary-text-color)">${num(minP + (maxP - minP) * f, 0)}</text>` : "")).join("");
+      + `<text x="${L - 4}" y="${(T + ph - f * ph + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--secondary-text-color)">${num(maxKw * f, maxKw < 10 ? 1 : 0)}</text>`
+      + (c.price ? `<text x="${W - R + 4}" y="${(T + ph - f * ph + 3).toFixed(1)}" font-size="10" fill="var(--secondary-text-color)">${num(minP + (maxP - minP) * f, maxP - minP < 10 ? 1 : 0)}</text>` : "")).join("");
     const sel = this._sel !== undefined && rows[this._sel] ? rows[this._sel] : null;
     const mark = sel ? `<line x1="${X(sel[0]).toFixed(1)}" x2="${X(sel[0]).toFixed(1)}" y1="${T}" y2="${T + ph}" stroke="rgba(255,255,255,0.55)" stroke-dasharray="3 3"/>` : "";
-    const tip = sel ? `${new Date(sel[0] * 1000).toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit" })}: ${num(sel[1], 2)} ${t.kw || "kW"}${sel[2] !== null && c.price ? ` · ${num(sel[2], 1)} ${t.cprice || "c/kWh"}` : ""}` : "";
+    const tip = sel ? `${new Date(sel[0] * 1000).toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit", ...clock })}: ${num(sel[1], 2)} ${t.kw || "kW"}${sel[2] !== null && c.price ? ` · ${num(sel[2], 1)} ${t.cprice || "c/kWh"}` : ""}` : "";
     const html = `<div class="title">${esc(c.title || "")}</div><div class="tip">${esc(tip)}</div>
       <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
         <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(255,167,38)" stop-opacity="0.35"/><stop offset="1" stop-color="rgb(255,167,38)" stop-opacity="0"/></linearGradient></defs>
