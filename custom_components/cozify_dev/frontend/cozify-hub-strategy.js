@@ -8,7 +8,7 @@
  *
  * Options (Edit dashboard -> the strategy editor, or YAML):
  *   advanced: false   true adds the Rules, Technology and Diagnostics tabs
- *   luxury:   true    glowing cards when button-card is installed (Marketplace);
+ *   luxury:   true    flat cards when button-card is installed (Marketplace);
  *                     built-in tile cards otherwise
  *   entry_id:         which hub, when there are several
  *
@@ -127,7 +127,11 @@ const ICONS = { temperature: "mdi:thermometer", humidity: "mdi:water-percent", c
   pressure: "mdi:gauge", lux: "mdi:brightness-5", active_power: "mdi:flash", energy_today: "mdi:lightning-bolt" };
 
 // --- luxury building blocks (custom:button-card, styles inline) ----------------
+// Flat look tokens (docs/UI_STANDARD.md): a plain dark tile, a thin neutral edge, 18 px corners; the colour of a
+// function is only an accent on the icon, the value and (for a state) the edge. No glow, no gradient fill.
 const OFF_BG = "var(--ha-card-background, var(--card-background-color))";
+const FLAT_EDGE = "1px solid rgba(255,255,255,0.12)";
+const RADIUS = "18px";
 
 // zones: [[upper limit, "r,g,b"], ...]; the last one is used above every limit
 const zoneJs = (zones, valueJs) =>
@@ -143,15 +147,12 @@ function luxStat({ entity, name, icon, valueJs, textJs, subJs, zones, update }) 
     custom_fields: { val: `[[[ return ${textJs}; ]]]`, sub: subJs ? `[[[ return ${subJs}; ]]]` : "" },
     styles: {
       card: [
-        { padding: "12px 14px" }, { "border-radius": "20px" }, { height: "100%" }, { "min-height": "112px" },
-        { background: `[[[ ${z} return 'linear-gradient(135deg, rgba(' + c + ',0.30) 0%, rgba(' + c + ',0.05) 100%)'; ]]]` },
-        { border: `[[[ ${z} return '1px solid rgba(' + c + ',0.65)'; ]]]` },
-        { "box-shadow": `[[[ ${z} return '0 0 18px rgba(' + c + ',0.35)'; ]]]` },
+        { padding: "12px 14px" }, { "border-radius": RADIUS }, { height: "100%" }, { "min-height": "112px" },
+        { background: OFF_BG }, { border: FLAT_EDGE },
       ],
       grid: [{ "grid-template-areas": "\"i n\" \"val val\" \"sub sub\"" }, { "grid-template-columns": "26px 1fr" },
         { "grid-template-rows": "auto 1fr auto" }, { "column-gap": "6px" }],
-      icon: [{ width: "22px" }, { color: `[[[ ${z} return 'rgb(' + c + ')'; ]]]` },
-        { filter: `[[[ ${z} return 'drop-shadow(0 0 6px rgba(' + c + ',0.9))'; ]]]` }],
+      icon: [{ width: "22px" }, { color: `[[[ ${z} return 'rgb(' + c + ')'; ]]]` }],
       name: [{ "justify-self": "start" }, { "text-align": "left" }, { "font-size": "13px" }, { "font-weight": "600" },
         { "line-height": "1.25" }, { "white-space": "normal" }, { overflow: "hidden" }, { display: "-webkit-box" },
         { "-webkit-line-clamp": "2" }, { "-webkit-box-orient": "vertical" }],
@@ -164,18 +165,17 @@ function luxStat({ entity, name, icon, valueJs, textJs, subJs, zones, update }) 
   };
 }
 
-// The settings look shared with Cozify HAN: a full-width glass card, a glowing icon in the colour of the
+// The settings look shared with Cozify HAN: a full-width flat card, an icon in the colour of the
 // function, a bold title and a small description. nameJs: a JavaScript expression for a title that follows a state.
 function luxButton({ name, icon, rgb, tap_action, entity, nameJs, desc }) {
   const card = {
     type: "custom:button-card", name: nameJs ? `[[[ return ${nameJs}; ]]]` : name, icon, show_state: false, tap_action,
     hold_action: entity ? { action: "more-info" } : { action: "none" },
     styles: {
-      card: [{ padding: "10px 14px" }, { "border-radius": "18px" }, { height: "100%" },
-        { background: `linear-gradient(135deg, rgba(${rgb},0.28) 0%, rgba(${rgb},0.06) 100%)` },
-        { border: `1px solid rgba(${rgb},0.6)` }, { "box-shadow": `0 0 14px rgba(${rgb},0.30)` }],
+      card: [{ padding: "10px 14px" }, { "border-radius": RADIUS }, { height: "100%" },
+        { background: OFF_BG }, { border: FLAT_EDGE }],
       grid: [{ "grid-template-areas": desc ? "\"i n\" \"i d\"" : "\"i n\"" }, { "grid-template-columns": "28px 1fr" }, { "column-gap": "8px" }],
-      icon: [{ width: "22px" }, { color: `rgb(${rgb})` }, { filter: `drop-shadow(0 0 5px rgba(${rgb},0.9))` }],
+      icon: [{ width: "22px" }, { color: `rgb(${rgb})` }],
       name: [{ "justify-self": "start" }, { "font-size": "14px" }, { "font-weight": "600" },
         { "white-space": "normal" }, { "text-align": "left" }, { "line-height": "1.2" }],
     },
@@ -194,7 +194,7 @@ function luxButton({ name, icon, rgb, tap_action, entity, nameJs, desc }) {
 const REPORT_PATH = `/config/integrations/integration/${DOMAIN}`;
 const reportAction = { action: "navigate", navigation_path: REPORT_PATH };
 
-// A device tile that glows while active. rgbJs / onJs / stJs / infoJs are JavaScript
+// A device tile whose edge and icon take the colour while active. rgbJs / onJs / stJs / infoJs are JavaScript
 // expressions evaluated by button-card with `entity` in scope.
 function luxTile({ entity, name, rgbJs, onJs, stJs, infoJs, infoText, tap, compact, row }) {
   const on = `(entity && (${onJs}))`;
@@ -213,9 +213,8 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, infoJs, infoText, tap, compa
     styles: {
       card: [{ padding: z.pad }, { "border-radius": "18px" }, { height: "100%" }, { "min-height": z.minH },
         { transition: "all 0.35s ease" },
-        { background: `[[[ if (!${on}) return '${OFF_BG}'; const c = ${rgbJs}; return 'linear-gradient(135deg, rgba(' + c + ',0.32) 0%, rgba(' + c + ',0.08) 100%)'; ]]]` },
-        { border: `[[[ if (!${on}) return '1px solid rgba(255,255,255,0.06)'; return '1px solid rgba(' + (${rgbJs}) + ',0.75)'; ]]]` },
-        { "box-shadow": `[[[ if (!${on}) return 'none'; return '0 0 18px rgba(' + (${rgbJs}) + ',0.40)'; ]]]` }],
+        { background: OFF_BG },
+        { border: `[[[ if (!${on}) return '${FLAT_EDGE}'; return '1px solid rgba(' + (${rgbJs}) + ',0.7)'; ]]]` }],
       grid: compact
         ? [{ "grid-template-areas": "\"i\" \"n\" \"st\"" }, { "grid-template-columns": "1fr" },
           { "grid-template-rows": "auto 1fr auto" }, { "row-gap": "4px" }]
@@ -225,8 +224,7 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, infoJs, infoText, tap, compa
           { "grid-template-rows": "auto 1fr auto" }, { "column-gap": "8px" }],
       img_cell: compact ? [{ "justify-self": "start" }, { width: z.col }, { height: z.col }] : [],
       icon: [{ width: z.icon },
-        { color: `[[[ return ${on} ? 'rgb(' + (${rgbJs}) + ')' : 'var(--secondary-text-color)'; ]]]` },
-        { filter: `[[[ return ${on} ? 'drop-shadow(0 0 6px rgba(' + (${rgbJs}) + ',0.9))' : 'none'; ]]]` }],
+        { color: `[[[ return ${on} ? 'rgb(' + (${rgbJs}) + ')' : 'var(--secondary-text-color)'; ]]]` }],
       name: [{ "justify-self": "start" }, { "align-self": "start" }, { "text-align": "left" }, { "font-size": z.name },
         { "font-weight": "600" }, { "line-height": "1.25" }, { "white-space": "normal" }, { overflow: "hidden" },
         { display: "-webkit-box" }, { "-webkit-line-clamp": "2" }, { "-webkit-box-orient": "vertical" }, { "max-width": "100%" }],
@@ -386,9 +384,9 @@ function controlsOf(d, readOnly) {
 // Names that a fridge or freezer has in the languages of the users (data, like the dictionaries above).
 const COLD_STORAGE = /kylsk|\bkyl\b|frys|jääkaap|pakasti|fridge|freezer/i;
 const BIG_CONSUMER_W = 100; // a device drawing more than this is shown as "active now"
-const CHIP = (rgb) => `display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;` +
-  `font-size:13px;font-weight:600;white-space:nowrap;background:linear-gradient(135deg,rgba(${rgb},0.30),rgba(${rgb},0.08));` +
-  `border:1px solid rgba(${rgb},0.7);box-shadow:0 0 12px rgba(${rgb},0.35);color:var(--primary-text-color)`;
+const CHIP = (rgb) => `display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:12px;` +
+  `font-size:12px;font-weight:600;white-space:nowrap;background:rgba(255,255,255,0.04);` +
+  `border:1px solid rgba(255,255,255,0.10);color:var(--primary-text-color)`;
 const hasControl = (d) => ["switch", "light", "power", "climate"].some((k) => d.entities[k]);
 
 // The very top of Home: a flame and the name of every large consumer that is on (no watts) and, when
@@ -583,17 +581,16 @@ function rulesView(h, l, lux, hass) {
 
 // --- glass panels for the technical tabs ---------------------------------------------
 // A button-card that renders an HTML list computed from the live states. rgbJs decides the
-// colour of the glowing edge (red while something needs attention, green when all is well).
+// colour of the edge (red while something needs attention, green when all is well).
 function luxPanel({ entity, update, htmlJs, rgbJs }) {
   return {
     type: "custom:button-card", entity, triggers_update: update, show_name: false, show_icon: false, show_state: false,
     tap_action: { action: "none" }, hold_action: { action: "none" },
     custom_fields: { body: `[[[ ${htmlJs} ]]]` },
     styles: {
-      card: [{ padding: "14px 16px" }, { "border-radius": "20px" },
-        { background: `[[[ const c = ${rgbJs}; return 'linear-gradient(135deg, rgba(' + c + ',0.16) 0%, rgba(' + c + ',0.03) 100%)'; ]]]` },
-        { border: `[[[ return '1px solid rgba(' + (${rgbJs}) + ',0.55)'; ]]]` },
-        { "box-shadow": `[[[ return '0 0 18px rgba(' + (${rgbJs}) + ',0.25)'; ]]]` }],
+      card: [{ padding: "14px 16px" }, { "border-radius": RADIUS },
+        { background: OFF_BG },
+        { border: `[[[ return '1px solid rgba(' + (${rgbJs}) + ',0.5)'; ]]]` }],
       grid: [{ "grid-template-areas": "\"body\"" }],
       custom_fields: { body: [{ "justify-self": "stretch" }, { "text-align": "left" }, { "font-size": "14px" }, { "line-height": "1.45" },
         { "white-space": "normal" }, { "overflow-wrap": "break-word" }, { "min-width": "0" }] },
@@ -602,7 +599,7 @@ function luxPanel({ entity, update, htmlJs, rgbJs }) {
 }
 // JS helpers available inside the panels' templates
 const PANEL_JS = `const dot = (rgb) => '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;' +
-    'background:rgb(' + rgb + ');box-shadow:0 0 6px rgba(' + rgb + ',0.9);margin-top:6px"></span>';
+    'background:rgb(' + rgb + ');margin-top:6px"></span>';
   const row = (rgb, html) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:3px 0">' + dot(rgb) + '<div>' + html + '</div></div>';
   const muted = (t) => '<span style="color:var(--secondary-text-color)">' + t + '</span>';
   const when = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, '0');
@@ -789,10 +786,12 @@ function normalise(h, hass, l) {
 // Tab labels (the Cozify rule, same in HAN and HUB): the name of the tab as text; when there are six tabs or
 // more they do not fit a phone, so then every tab gets an icon instead (the name stays as its label).
 const TAB_ICONS = { home: "mdi:home", sensors: "mdi:thermometer", rules: "mdi:robot", technology: "mdi:router-wireless",
-  diagnostics: "mdi:stethoscope", settings: "mdi:tune-variant" };
+  diagnostics: "mdi:stethoscope", settings: "mdi:cog-outline" };
 function tabIcons(views) {
-  if (views.length < 6) return;
-  views.forEach((v) => { if (TAB_ICONS[v.path]) v.icon = TAB_ICONS[v.path]; });
+  const isSettings = (v) => /(^|-)settings$/.test(v.path || "");
+  // six tabs or more do not fit a phone: every tab gets an icon; fewer: text tabs, with Settings as the cog
+  if (views.length >= 6) views.forEach((v) => { v.icon = isSettings(v) ? TAB_ICONS.settings : TAB_ICONS[v.path] || "mdi:view-dashboard"; });
+  else views.forEach((v) => { if (isSettings(v)) v.icon = TAB_ICONS.settings; });
 }
 
 class CozifyHubDashboardStrategy extends HTMLElement {

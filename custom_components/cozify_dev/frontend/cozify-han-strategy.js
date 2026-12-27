@@ -8,7 +8,7 @@
  *
  * Options (Edit dashboard -> the strategy editor, or YAML):
  *   advanced: false   true adds the Technology and Diagnostics tabs (also set by the switch on the Settings tab)
- *   luxury:   true    glowing cards when button-card is installed (from the Marketplace);
+ *   luxury:   true    flat cards when button-card is installed (from the Marketplace);
  *                     built-in cards otherwise
  *   entry_id:         which meter, when there are several
  *
@@ -281,15 +281,12 @@ function luxStat({ entity, name, icon, valueJs, textJs, subJs, zones, update }) 
     },
     styles: {
       card: [
-        { padding: "12px 14px" }, { "border-radius": "20px" }, { height: "118px" },
-        { background: `[[[ ${z} return 'linear-gradient(135deg, rgba(' + c + ',0.30) 0%, rgba(' + c + ',0.05) 100%)'; ]]]` },
-        { border: `[[[ ${z} return '1px solid rgba(' + c + ',0.65)'; ]]]` },
-        { "box-shadow": `[[[ ${z} return '0 0 18px rgba(' + c + ',0.35)'; ]]]` },
+        { padding: "12px 14px" }, { "border-radius": RADIUS }, { height: "118px" },
+        { background: OFF_BG }, { border: FLAT_EDGE },
       ],
       grid: [{ "grid-template-areas": "\"i n\" \"val val\" \"sub sub\"" }, { "grid-template-columns": "26px 1fr" },
         { "grid-template-rows": "auto 1fr auto" }, { "column-gap": "6px" }],
-      icon: [{ width: "22px" }, { color: `[[[ ${z} return 'rgb(' + c + ')'; ]]]` },
-        { filter: `[[[ ${z} return 'drop-shadow(0 0 6px rgba(' + c + ',0.9))'; ]]]` }],
+      icon: [{ width: "22px" }, { color: `[[[ ${z} return 'rgb(' + c + ')'; ]]]` }],
       name: [{ "justify-self": "start" }, { "font-size": "13px" }, { "font-weight": "600" },
         { "white-space": "nowrap" }, { overflow: "hidden" }, { "text-overflow": "ellipsis" }],
       custom_fields: {
@@ -310,18 +307,16 @@ function luxButton({ name, icon, rgb, tap_action, entity, nameJs, busyJs, desc }
     icon: busyJs ? `[[[ return ${busy} ? 'mdi:loading' : '${icon}'; ]]]` : icon,
     show_state: false, tap_action, hold_action: entity ? { action: "more-info" } : { action: "none" },
     styles: {
-      card: [{ padding: "10px 14px" }, { "border-radius": "18px" }, { height: "100%" },
-        { background: `linear-gradient(135deg, rgba(${rgb},0.28) 0%, rgba(${rgb},0.06) 100%)` },
-        { border: `1px solid rgba(${rgb},0.6)` },
-        { "box-shadow": `0 0 14px rgba(${rgb},0.30)` },
+      card: [{ padding: "10px 14px" }, { "border-radius": RADIUS }, { height: "100%" },
+        { background: OFF_BG }, { border: FLAT_EDGE },
         { animation: busyJs ? `[[[ return ${busy} ? 'chpuls 1.6s ease-in-out infinite' : 'none'; ]]]` : "none" }],
       grid: [{ "grid-template-areas": desc ? "\"i n\" \"i d\"" : "\"i n\"" }, { "grid-template-columns": "28px 1fr" }, { "column-gap": "8px" }],
-      icon: [{ width: "22px" }, { color: `rgb(${rgb})` }, { filter: `drop-shadow(0 0 5px rgba(${rgb},0.9))` },
+      icon: [{ width: "22px" }, { color: `rgb(${rgb})` },
         { animation: busyJs ? `[[[ return ${busy} ? 'rotating 1.2s linear infinite' : 'none'; ]]]` : "none" }],
       name: [{ "justify-self": "start" }, { "font-size": "14px" }, { "font-weight": "600" },
         { "white-space": "normal" }, { "text-align": "left" }, { "line-height": "1.2" }],
     },
-    extra_styles: `@keyframes chpuls { 0%,100% { box-shadow: 0 0 10px rgba(${rgb},0.35); } 50% { box-shadow: 0 0 26px rgba(${rgb},0.95); } }`,
+    extra_styles: `@keyframes chpuls { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }`,
   };
   if (desc) {
     card.custom_fields = { d: desc };
@@ -333,11 +328,15 @@ function luxButton({ name, icon, rgb, tap_action, entity, nameJs, busyJs, desc }
 }
 
 // --- shared with the Cozify Hub dashboard: chips, compact tiles and glass panels ----------
+// Flat look tokens (docs/UI_STANDARD.md): a plain dark tile, a thin neutral edge, 18 px corners; the colour of a
+// function is only an accent on the icon, the value and (for a state) the edge. No glow, no gradient fill.
 const OFF_BG = "var(--ha-card-background, var(--card-background-color))";
+const FLAT_EDGE = "1px solid rgba(255,255,255,0.12)";
+const RADIUS = "18px";
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sized = (card, columns) => ({ ...card, grid_options: { columns, rows: "auto" } });
 
-// A compact glowing tile: three per row on a phone (12-column section grid, 4 each).
+// A compact flat tile: three per row on a phone (12-column section grid, 4 each).
 function luxTile({ entity, name, rgbJs, onJs, stJs, tap, update }) {
   const on = `(entity && (${onJs}))`;
   return sized({
@@ -347,15 +346,13 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, tap, update }) {
     styles: {
       card: [{ padding: "10px 10px 9px" }, { "border-radius": "18px" }, { height: "100%" }, { "min-height": "84px" },
         { transition: "all 0.35s ease" },
-        { background: `[[[ if (!${on}) return '${OFF_BG}'; const c = ${rgbJs}; return 'linear-gradient(135deg, rgba(' + c + ',0.32) 0%, rgba(' + c + ',0.08) 100%)'; ]]]` },
-        { border: `[[[ if (!${on}) return '1px solid rgba(255,255,255,0.06)'; return '1px solid rgba(' + (${rgbJs}) + ',0.75)'; ]]]` },
-        { "box-shadow": `[[[ if (!${on}) return 'none'; return '0 0 18px rgba(' + (${rgbJs}) + ',0.40)'; ]]]` }],
+        { background: OFF_BG },
+        { border: `[[[ if (!${on}) return '${FLAT_EDGE}'; return '1px solid rgba(' + (${rgbJs}) + ',0.7)'; ]]]` }],
       grid: [{ "grid-template-areas": "\"i\" \"n\" \"st\"" }, { "grid-template-columns": "1fr" },
         { "grid-template-rows": "auto 1fr auto" }, { "row-gap": "4px" }],
       img_cell: [{ "justify-self": "start" }, { width: "24px" }, { height: "24px" }],
       icon: [{ width: "22px" },
-        { color: `[[[ return ${on} ? 'rgb(' + (${rgbJs}) + ')' : 'var(--secondary-text-color)'; ]]]` },
-        { filter: `[[[ return ${on} ? 'drop-shadow(0 0 6px rgba(' + (${rgbJs}) + ',0.9))' : 'none'; ]]]` }],
+        { color: `[[[ return ${on} ? 'rgb(' + (${rgbJs}) + ')' : 'var(--secondary-text-color)'; ]]]` }],
       name: [{ "justify-self": "start" }, { "align-self": "start" }, { "text-align": "left" }, { "font-size": "12px" },
         { "font-weight": "600" }, { "line-height": "1.25" }, { "white-space": "normal" }, { overflow: "hidden" },
         { display: "-webkit-box" }, { "-webkit-line-clamp": "2" }, { "-webkit-box-orient": "vertical" }, { "max-width": "100%" }],
@@ -369,9 +366,9 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, tap, update }) {
   }, 4);
 }
 
-const CHIP = (rgb) => `display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;` +
-  `font-size:13px;font-weight:600;white-space:nowrap;background:linear-gradient(135deg,rgba(${rgb},0.30),rgba(${rgb},0.08));` +
-  `border:1px solid rgba(${rgb},0.7);box-shadow:0 0 12px rgba(${rgb},0.35);color:var(--primary-text-color)`;
+const CHIP = (rgb) => `display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:12px;` +
+  `font-size:12px;font-weight:600;white-space:nowrap;background:rgba(255,255,255,0.04);` +
+  `border:1px solid rgba(255,255,255,0.10);color:var(--primary-text-color)`;
 const chipHtml = (rgb, icon, textJs) => `'<span style="${CHIP(rgb)}"><ha-icon icon="${icon}" style="--mdc-icon-size:16px;color:rgb(${rgb})"></ha-icon>' + ${textJs} + '</span>'`;
 
 // A row of chips that disappears when there is nothing to show.
@@ -391,17 +388,16 @@ function chipCard({ update, htmlJs, tap, visibility }) {
   };
 }
 
-// A glass panel whose border and glow follow a colour; the body is HTML built in a template.
+// A flat panel whose edge follows a colour; the body is HTML built in a template.
 function luxPanel({ entity, update, htmlJs, rgbJs }) {
   return {
     type: "custom:button-card", entity, triggers_update: update, show_name: false, show_icon: false, show_state: false,
     tap_action: { action: "none" }, hold_action: { action: "none" },
     custom_fields: { body: `[[[ ${PANEL_JS} ${htmlJs} ]]]` },
     styles: {
-      card: [{ padding: "14px 16px" }, { "border-radius": "20px" },
-        { background: `[[[ ${PANEL_JS} const c = ${rgbJs}; return 'linear-gradient(135deg, rgba(' + c + ',0.16) 0%, rgba(' + c + ',0.03) 100%)'; ]]]` },
-        { border: `[[[ ${PANEL_JS} return '1px solid rgba(' + (${rgbJs}) + ',0.55)'; ]]]` },
-        { "box-shadow": `[[[ ${PANEL_JS} return '0 0 18px rgba(' + (${rgbJs}) + ',0.25)'; ]]]` }],
+      card: [{ padding: "14px 16px" }, { "border-radius": RADIUS },
+        { background: OFF_BG },
+        { border: `[[[ ${PANEL_JS} return '1px solid rgba(' + (${rgbJs}) + ',0.5)'; ]]]` }],
       grid: [{ "grid-template-areas": "\"body\"" }],
       custom_fields: { body: [{ "justify-self": "stretch" }, { "text-align": "left" }, { "font-size": "14px" }, { "line-height": "1.45" },
         { "white-space": "normal" }, { "overflow-wrap": "break-word" }, { "min-width": "0" }] },
@@ -416,7 +412,7 @@ const ESC_JS = `((s) => String(s ?? '').replace(/[&<>"']/g, (c) => '&#' + c.char
 const PANEL_JS = `const escH = ${ESC_JS};
   const loc = (n) => ((window.__cozifyDevHanDevNames || {})[n] || n);
   const dot = (rgb) => '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;' +
-    'background:rgb(' + rgb + ');box-shadow:0 0 6px rgba(' + rgb + ',0.9);margin-top:6px"></span>';
+    'background:rgb(' + rgb + ');margin-top:6px"></span>';
   const line = (rgb, label, value) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:4px 0;' +
     'border-bottom:1px solid rgba(255,255,255,0.06)">' + dot(rgb) +
     '<div style="flex:1;min-width:0;overflow-wrap:anywhere;color:var(--secondary-text-color)">' + label + '</div>' +
@@ -486,7 +482,7 @@ function statusChips(m, e, l, hass, advanced) {
 
 const CURRENCY = { EUR: "€", SEK: "kr", NOK: "kr", DKK: "kr", USD: "$", GBP: "£" };
 
-// Power now and price now as glowing tiles: on the overview and on the cost tab.
+// Power now and price now as flat tiles: on the overview and on the cost tab.
 function nowStats(m, e, l) {
   const pr = e.price_total || e.price_current;
   const P = m.pricing || { low: 10, high: 20 };
@@ -909,10 +905,12 @@ async function defined(tag, ms) {
 // Tab labels (the Cozify rule, same as the Cozify HUB dashboard): the name of the tab as text; with six tabs or
 // more they do not fit a phone, so then every tab gets an icon instead (the name stays as its label).
 const TAB_ICONS = { overview: "mdi:home", cost: "mdi:cash-multiple", technology: "mdi:router-wireless",
-  diagnostics: "mdi:stethoscope", settings: "mdi:tune-variant" };
+  diagnostics: "mdi:stethoscope", settings: "mdi:cog-outline" };
 function tabIcons(views) {
-  if (views.length < 6) return;
-  views.forEach((v) => { v.icon = TAB_ICONS[v.path] || "mdi:view-dashboard"; });
+  const isSettings = (v) => /(^|-)settings$/.test(v.path || "");
+  // six tabs or more do not fit a phone: every tab gets an icon; fewer: text tabs, with Settings as the cog
+  if (views.length >= 6) views.forEach((v) => { v.icon = isSettings(v) ? TAB_ICONS.settings : TAB_ICONS[v.path] || "mdi:view-dashboard"; });
+  else views.forEach((v) => { if (isSettings(v)) v.icon = TAB_ICONS.settings; });
 }
 
 class CozifyHanDashboardStrategy extends HTMLElement {
