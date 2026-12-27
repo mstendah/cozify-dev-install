@@ -1979,6 +1979,19 @@ const TELL_WS = `${DOMAIN}/energy_tell`;
 // yet first (st.own), then the rest; what a device measures by itself (st.metered: a plug, a battery) is left out of the
 // short list and comes last when something is typed. A typed text matches all the names, whatever the short list shows.
 const TELL_SHOW = 8;
+// Which box of a card is being typed in, and where the caret is. The cards live inside shadow roots, where
+// document.activeElement is only the outermost element, so the card's own root is asked.
+function focusedField(card) {
+  const root = card.getRootNode(), el = root && root.activeElement;
+  const key = el && card.contains(el) && el.getAttribute("data-f");
+  return key ? { key, start: el.selectionStart, end: el.selectionEnd } : null;
+}
+function refocusField(card, was) {
+  const el = was && card.querySelector(`[data-f="${was.key}"]`);
+  if (!el) return;
+  el.focus();
+  try { el.setSelectionRange(was.start, was.end); } catch (e) { /* a date field has no caret */ }
+}
 function tellNames(st, typed, expanded) {
   const lc = (n) => String(n).toLowerCase();
   const own = new Set((st.own || []).map(lc)), metered = new Set((st.metered || []).map(lc));
@@ -2033,9 +2046,11 @@ class CozifyTellCard extends HTMLElement {
     const field = (key, label, ph, area) => `<label style="display:block;margin-top:12px"><span style="display:block;font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(label)}</span>` +
       `<${area ? "textarea rows=\"2\"" : "input"} data-f="${key}" ${area ? "" : `value="${hhEsc(s[key])}"`} maxlength="${area ? 300 : 60}" placeholder="${hhEsc(ph || "")}" style="display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;` +
       `border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;resize:vertical">${area ? hhEsc(s[key]) : ""}</${area ? "textarea" : "input"}></label>`;
-    const picked = tellNames(st, s.name, s.allNames), known = picked.shown;
-    this._knownKey = known.join("|");
-    const moreChip = picked.more ? chip("data-allnames", s.allNames ? T(l, "tell_fewer") : T(l, "tell_all", picked.total), false) : "";
+    const namesHtml = () => {
+      const picked = tellNames(st, s.name, s.allNames), known = picked.shown;
+      const moreChip = picked.more ? chip("data-allnames", s.allNames ? T(l, "tell_fewer") : T(l, "tell_all", picked.total), false) : "";
+      return known.length ? `<div style="font-size:12px;opacity:.7;margin:10px 0 6px">${hhEsc(T(l, "tell_known"))}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${known.map((n) => chip(`data-known="${hhEsc(n)}"`, n, false)).join("")}${moreChip}</div>` : "";
+    };
     const whens = [["now", "tell_now"], ["used", "tell_used"], ["earlier", "tell_earlier"], ["add", "tell_add"]];
     let pick = "";
     if (s.when === "now") {
@@ -2055,7 +2070,7 @@ class CozifyTellCard extends HTMLElement {
     }
     const form = !s.open ? "" :
       `<div style="margin-top:6px">` + field("name", T(l, "tell_name"), "") +
-      (known.length ? `<div style="font-size:12px;opacity:.7;margin:10px 0 6px">${hhEsc(T(l, "tell_known"))}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${known.map((n) => chip(`data-known="${hhEsc(n)}"`, n, false)).join("")}${moreChip}</div>` : "") +
+      `<div data-names>${namesHtml()}</div>` +
       field("brand", T(l, "tell_brand")) + field("model", T(l, "tell_model")) + field("text", T(l, "tell_text"), "", true) +
       `<div style="font-size:12px;opacity:.7;margin:14px 0 6px">${hhEsc(T(l, "tell_when"))}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${whens.map(([k, key]) => chip(`data-when="${k}"`, T(l, key), s.when === k)).join("")}</div>` + pick +
       `<div style="display:flex;gap:8px;margin-top:16px">${chip("data-save", T(l, "tell_save"), true)}${chip("data-cancel", T(l, "tell_cancel"), false)}</div></div>`;
@@ -2063,21 +2078,25 @@ class CozifyTellCard extends HTMLElement {
     const list = said.length ? `<div style="margin-top:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px"><div style="font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(T(l, "tell_said"))}</div>` +
       said.map((x) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><div style="flex:1;min-width:0;font-size:14px">${hhEsc(x.name)} <span style="opacity:.6;font-size:12px">· ${hhEsc(T(l, "tell_s_" + x.state))}</span></div>` +
         (x.state === "pending" || x.state === "applied" ? chip(`data-undo="${x.id}"`, T(l, "tell_undo"), false) : "") + `</div>`).join("") + `</div>` : "";
-    const keep = this.querySelector("[data-f]") && this.contains(document.activeElement) ? document.activeElement.getAttribute("data-f") : null;
+    const keep = focusedField(this);
     this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div data-toggle role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px"><ha-icon icon="mdi:plus-circle-outline" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "tell_btn"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "tell_sub"))}</div></div></div>` +
       form + (s.msg ? `<div style="font-size:13px;margin-top:10px;line-height:1.4">${hhEsc(s.msg)}</div>` : "") + list + `</ha-card>`;
     const q = (sel) => this.querySelectorAll(sel);
     const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    const bindNames = () => {
+      q("[data-allnames]").forEach((el) => act(el, () => { s.allNames = !s.allNames; this._render(); }));
+      q("[data-known]").forEach((el) => act(el, () => { s.name = el.getAttribute("data-known"); this._render(); }));
+    };
+    bindNames();
     q("[data-f]").forEach((el) => el.addEventListener("input", () => {
       s[el.getAttribute("data-f")] = el.value;
-      // typing a name narrows the names to pick from (all of them are searched); the box keeps its focus
-      if (el.getAttribute("data-f") === "name" && tellNames(st, s.name, s.allNames).shown.join("|") !== this._knownKey) this._render();
+      // Typing a name narrows the names to pick from (all of them are searched). Only the names are redrawn: a new
+      // text box would close the keyboard of a phone.
+      if (el.getAttribute("data-f") === "name") { this.querySelector("[data-names]").innerHTML = namesHtml(); bindNames(); }
     }));
-    q("[data-allnames]").forEach((el) => act(el, () => { s.allNames = !s.allNames; this._render(); }));
     q("[data-toggle]").forEach((el) => act(el, () => { s.open = !s.open; s.msg = ""; if (s.open) this._load(); else this._render(); }));
-    q("[data-known]").forEach((el) => act(el, () => { s.name = el.getAttribute("data-known"); this._render(); }));
     q("[data-when]").forEach((el) => act(el, () => { s.when = el.getAttribute("data-when"); s.load = null; s.events = []; s.cands = null; s.unseen = false; s.msg = ""; this._render(); }));
     q("[data-load]").forEach((el) => act(el, () => { s.load = el.getAttribute("data-load"); this._render(); }));
     q("[data-noload]").forEach((el) => act(el, () => { s.load = ""; this._render(); }));
@@ -2095,7 +2114,7 @@ class CozifyTellCard extends HTMLElement {
         else this._submit({ time: t });      // the first Save looks for the events around that time
       }
     }));
-    if (keep) { const el = this.querySelector(`[data-f="${keep}"]`); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* a date field has no caret */ } } }
+    refocusField(this, keep);
   }
 }
 if (!customElements.get(`${TYPE}-tell-card`)) customElements.define(`${TYPE}-tell-card`, CozifyTellCard);
@@ -2104,7 +2123,11 @@ if (!customElements.get(`${TYPE}-tell-card`)) customElements.define(`${TYPE}-tel
 const REPORT_WS = `${DOMAIN}/energy_report`;
 class CozifyReportCard extends HTMLElement {
   setConfig(config) { this._config = config; this._s = this._s || { open: false, own: null, draft: null, out: null, msg: "", busy: false, key: "" }; this._render(); }
-  set hass(hass) { this._hass = hass; this._render(); }
+  set hass(hass) {
+    this._hass = hass;
+    const o = this._offer();     // Home Assistant sets this at every change of any state: redraw only for a new report
+    if ((o ? o.happened + "|" + o.said : "") !== this._s.key || !this.firstChild) this._render();
+  }
   getCardSize() { return 2; }
   _l() { return lang(this._hass); }
   _offer() {
@@ -2137,7 +2160,7 @@ class CozifyReportCard extends HTMLElement {
       `<textarea data-f="${key2}" rows="${rows}" maxlength="1200" style="display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;resize:vertical">${hhEsc(val)}</textarea></label>`;
     const out = s.out ? `<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px"><a href="${hhEsc(s.out.mailto)}" style="text-decoration:none">${chip("", T(l, "rep_open"), true)}</a>` +
       (s.out.file_url ? `<a href="${hhEsc(s.out.file_url)}" target="_blank" rel="noopener" style="text-decoration:none;font-size:13px;color:var(--primary-text-color);opacity:.8">${hhEsc(T(l, "rep_file"))}</a>` : "") + `</div>` : "";
-    const keep = this.contains(document.activeElement) && document.activeElement.getAttribute ? document.activeElement.getAttribute("data-f") : null;
+    const keep = focusedField(this);
     this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:bug-outline" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "rep_title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "rep_sub"))}</div></div></div>` +
@@ -2152,7 +2175,7 @@ class CozifyReportCard extends HTMLElement {
     q("[data-open]").forEach((el) => act(el, () => { s.open = true; this._render(); }));
     q("[data-close]").forEach((el) => act(el, () => { s.open = false; this._render(); }));
     q("[data-prepare]").forEach((el) => act(el, () => this._prepare()));
-    if (keep) { const el = this.querySelector(`[data-f="${keep}"]`); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* no caret */ } } }
+    refocusField(this, keep);
   }
 }
 if (!customElements.get(`${TYPE}-report-card`)) customElements.define(`${TYPE}-report-card`, CozifyReportCard);
