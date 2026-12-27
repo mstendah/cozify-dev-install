@@ -42,7 +42,7 @@ COUNTER_MIN_KWH = 0.02      # two energy counters above this that both moved ...
 COUNTER_MOVE_KWH = 0.001    # ... by at least this since the last reading ...
 COUNTER_TOL = (0.002, 0.02) # ... and read the same (max(0.002 kWh, 2 %)) are one load too
 SAME_TOL = (2.0, 0.02)      # ... to the same value (max(2 W, 2 %)) show one load: indoor units of one outdoor unit
-APART_ON_W = 50.0           # two plugs taken for one load: one draws at least this much ...
+APART_ON_W = 30.0           # two plugs taken for one load: one draws at least this much ...
 APART_OFF_W = 5.0           # ... while the other shows at most this ...
 APART_MIN = 30              # ... for this many minutes on end: they are two loads after all ...
 APART_HITS = 60             # ... and only this many matching minutes make them one load again
@@ -104,7 +104,7 @@ class Meter:
     sessions: deque = field(default_factory=lambda: deque(maxlen=12))   # ... and the last ones (start, end, W)
     last_ts: float = 0.0         # when the last reading came
     last_report: float = 0.0     # a car: when it last said anything (a late cloud sensor is told from a silent one)
-    silent: bool = False        # unavailable now: its power is not known
+    known: bool = False         # its power is known now (a plug that stays at 0 W sends no reading after a start)
     lost_at: float = 0.0         # a car: when its charging reading turned unknown or unavailable (0: it did not)
     session_wh: float = 0.0      # a charger: the energy of the session going on
     charges: deque = field(default_factory=lambda: deque(maxlen=60))   # a charger: closed sessions (start, end, W, kWh)
@@ -209,7 +209,7 @@ class Meters:
         m = self.meters.get(entity_id)
         if m is None:
             return
-        m.silent = False
+        m.known = True
         delta = watts - m.watts
         if abs(delta) >= MIN_CHANGE_W:
             m.changes.append((ts, delta))
@@ -450,7 +450,7 @@ class Meters:
             if {a.role, b.role} & ONE_LOAD_ROLES or a.estimates or b.estimates:
                 continue
             low, high = sorted((dev[a.entity_id], dev[b.entity_id]))
-            if a.silent or b.silent or not a.seen or not b.seen or low > APART_OFF_W or high < APART_ON_W:
+            if not a.known or not b.known or low > APART_OFF_W or high < APART_ON_W:
                 self._apart_min.pop(pair, None)
                 continue
             self._apart_min[pair] = self._apart_min.get(pair, 0) + 1
@@ -630,7 +630,7 @@ class Meters:
         """
         m = self.meters.get(entity_id)
         if m is not None:
-            m.silent = True
+            m.known = False
         if m is not None and m.role == "vehicle" and m.session_start and not m.lost_at:
             m.lost_at = ts      # a car that stays unknown after charging never says 0: this is when it went quiet
         if m is not None and m.watts >= MIN_CHANGE_W:

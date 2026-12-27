@@ -340,9 +340,15 @@ class CozifyDailyPeakPowerSensor(CozifyBaseEntity, RestoreEntity, SensorEntity):
                 stored = None
         if stored is not None:
             self._max = max(self._max, stored)
-        else:
-            await self._async_seed()
+        else:                       # not awaited: at start the recorder is busy, and the platform setup must not wait for it
+            self.hass.async_create_background_task(self._async_seed_later(), f"{DOMAIN}_peak_seed_{self._attr_unique_id}")
         self._sample()
+
+    async def _async_seed_later(self) -> None:
+        await self._async_seed()
+        if self.hass is not None and self.entity_id:
+            self._sample()
+            self.async_write_ha_state()
 
     async def _async_seed(self) -> None:
         """Nothing stored for today: the highest of today's short-term statistics of the power sensor, if it has any."""

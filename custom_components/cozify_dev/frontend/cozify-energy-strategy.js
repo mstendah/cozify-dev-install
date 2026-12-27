@@ -1627,7 +1627,11 @@ class CozifyAskCard extends HTMLElement {
     chat.items = []; chat.seen = ""; chat.dismissed = this._sig || ""; chat.draft = "";
     this._ta.value = ""; this._grow(); this._btn.disabled = true;
     const b = c.entities.fresh && h && h.states[c.entities.fresh];
-    if (b && b.state !== "unavailable") { try { await h.callService("button", "press", { entity_id: c.entities.fresh }); } catch (err) { /* the chat on screen is cleared anyway */ } }
+    if (b && b.state !== "unavailable") { try {
+      // the integration keeps a conversation for each subject: an appliance's box says which one is to be cleared
+      if (c.scope && this._prefix) await h.callService("text", "set_value", { entity_id: c.entities.text, value: this._prefix.trim() });
+      await h.callService("button", "press", { entity_id: c.entities.fresh });
+    } catch (err) { /* the chat on screen is cleared anyway */ } }
     this._paint();
   }
   // `ready`: a ready-made question (a chip); what is typed in the box is left alone then
@@ -2057,7 +2061,7 @@ function refocusField(card, was) {
 }
 function tellNames(st, typed, expanded) {
   const lc = (n) => String(n).toLowerCase();
-  const plain = (n) => lc(n).normalize("NFD").replace(/[\u0300-\u036f]/g, "");       // "brod" finds "Brödrost"
+  const plain = (n) => lc(n).normalize("NFD").replace(/[\u0300-\u036f]/g, "");       // "cafe" finds "Café"
   const own = new Set((st.own || []).map(lc)), metered = new Set((st.metered || []).map(lc));
   const rank = (n) => (metered.has(lc(n)) ? 2 : own.has(lc(n)) ? 0 : 1);
   const sorted = (st.names || []).filter((n) => n !== typed).map((n, i) => [n, rank(n), i])

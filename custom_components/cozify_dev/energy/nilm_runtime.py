@@ -825,6 +825,7 @@ class NilmRuntime:
                 if counter:
                     self._counters[e.entity_id] = counter
                 if state is not None:
+                    m.known = self._watts(state) is not None
                     m.watts = self._watts(state) or 0.0
                     m.peak = max(m.peak, m.watts)
         return picked
@@ -2579,7 +2580,7 @@ class NilmRuntime:
     async def async_ask_new(self) -> None:
         """A new question: forget the conversation so far and empty the box."""
         app = self.editing.get("name")
-        if app and self._ask_for == f"app:{app}":
+        if app and ASK_ABOUT.match(self.ask_text.strip() + " "):       # the box in an appliance's details says so first
             self.chats.clear(self.chats.about(app, _now()))
             await self._save_chats()
         elif self.naming.get("cycle_id") is not None:
