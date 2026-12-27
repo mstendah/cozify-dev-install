@@ -58,7 +58,9 @@ class CozifyBaseEntity(CoordinatorEntity):
         meter_id = data.get("meter_id") or {}
 
         version = conf.get("v") or self._device_info_data.get("version")
-        serial = self._device_info_data.get("serial")
+        # the serial: from the read at startup, or from the latest status when that read failed (as the Serial Number
+        # sensor does), so the device never goes without it while the HAN has told it
+        serial = self._device_info_data.get("serial") or (data.get("status") or {}).get("serial")
         # The identity is decided once per setup (identity.async_reconcile): the HAN's uuid, or what
         # identified the device before when the HAN has not told its uuid yet. Never a second device.
         han = getattr(self._entry, "runtime_data", None)

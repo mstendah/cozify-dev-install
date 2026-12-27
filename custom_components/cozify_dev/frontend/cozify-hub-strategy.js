@@ -19,11 +19,28 @@
 const TYPE = "cozify-dev-hub";
 const DOMAIN = "cozify_dev";
 const WS = `${DOMAIN}/hub_dashboard`;
+// While Home Assistant is still starting (or this integration has not loaded yet) the answer is empty or an error. That is
+// not "no integration": the page says it is starting and opens by itself a moment later. After about a minute of waiting
+// the plain "nothing found" text is shown, so a missing integration is still told.
+function startingUp(hass) {
+  const state = hass && hass.config && hass.config.state;
+  if (state && state !== "RUNNING") return true;
+  let tries = 0;
+  try { tries = Number(window.sessionStorage.getItem("cozify-hub-starting") || 0); } catch (err) { tries = 0; }
+  if (tries >= 12) return false;
+  try { window.sessionStorage.setItem("cozify-hub-starting", String(tries + 1)); } catch (err) { /* private mode: wait once */ }
+  return true;
+}
+// Ask Home Assistant for the dashboard again: a page reload is the one way that always rebuilds a strategy dashboard.
+function retrySoon() {
+  if (typeof window.location === "object" && typeof window.location.reload === "function") setTimeout(() => window.location.reload(), 5000);
+}
+
 const NAME = "Cozify HUB";
 
 const STR = {
   en: {
-    not_answering: "{0} not answering", unnamed: "Unnamed device", today: "today", active_now: "Active now", cloud_login: "Cloud login", from_meter: "from the electricity meter", now: "now", seen: "last seen", local: "local", cloud: "cloud relay", full: "full control", ro_mode: "read-only", lights_on_sub: "{0} of {1} on",
+    not_answering: "{0} not answering", no_answer: "not answering", unnamed: "Unnamed device", today: "today", active_now: "Active now", cloud_login: "Cloud login", from_meter: "from the electricity meter", now: "now", seen: "last seen", local: "local", cloud: "cloud relay", full: "full control", ro_mode: "read-only", lights_on_sub: "{0} of {1} on",
     home: "Home", sensors: "Sensors", rules: "Rules", tech: "Technology", diagnostics: "Diagnostics",
     other: "Other", scenes: "Scenes", lights_on: "Lights", power_now: "Power", offline: "Offline",
     all_ok: "all reachable", of_devices: "of {0} devices", of_lights: "of {0} lights", sockets: "metering devices",
@@ -42,14 +59,14 @@ const STR = {
     devices: "Devices", device: "Device", area: "Room", status: "Status", battery: "Battery", last_seen: "Last seen",
     reachable: "reachable", unreachable: "unreachable", battery_low: "low", battery_ok: "OK",
     problems: "Needs attention", no_problems: "Everything is reachable and no battery is low.", report_problem: "Report a problem",
-    no_hub: "No Cozify HUB found. Add the integration first.",
+    no_hub: "No Cozify HUB found. Add the integration first.", starting: "Home Assistant is starting. This page opens by itself in a moment.",
     opt_advanced: "Advanced: Rules, Technology and Diagnostics tabs", opt_luxury: "Luxury cards (needs button-card from the Marketplace)",
     opt_entry_id: "Hub",
     disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.",
     strategy_desc: "Rooms with lights, switches, climate, curtains and sensors. Switch on Advanced for rules, technology and diagnostics.",
   },
   sv: {
-    not_answering: "{0} svarar inte", unnamed: "Namnlös enhet", today: "idag", active_now: "Aktiva nu", cloud_login: "Molninloggning", from_meter: "från elmätaren", now: "nu", seen: "senast", local: "lokal", cloud: "via molnet", full: "full kontroll", ro_mode: "skrivskyddad", lights_on_sub: "{0} av {1} tända",
+    not_answering: "{0} svarar inte", no_answer: "svarar inte", unnamed: "Namnlös enhet", today: "idag", active_now: "Aktiva nu", cloud_login: "Molninloggning", from_meter: "från elmätaren", now: "nu", seen: "senast", local: "lokal", cloud: "via molnet", full: "full kontroll", ro_mode: "skrivskyddad", lights_on_sub: "{0} av {1} tända",
     home: "Hem", sensors: "Sensorer", rules: "Regler", tech: "Teknik", diagnostics: "Diagnostik",
     other: "Övrigt", scenes: "Scener", lights_on: "Lampor", power_now: "Effekt", offline: "Offline",
     all_ok: "alla nåbara", of_devices: "av {0} enheter", of_lights: "av {0} lampor", sockets: "mätande enheter",
@@ -68,14 +85,14 @@ const STR = {
     devices: "Enheter", device: "Enhet", area: "Rum", status: "Status", battery: "Batteri", last_seen: "Senast sedd",
     reachable: "nåbar", unreachable: "ej nåbar", battery_low: "lågt", battery_ok: "OK",
     problems: "Behöver åtgärd", no_problems: "Allt är nåbart och inget batteri är lågt.", report_problem: "Rapportera ett problem",
-    no_hub: "Ingen Cozify HUB hittades. Lägg till integrationen först.",
+    no_hub: "Ingen Cozify HUB hittades. Lägg till integrationen först.", starting: "Home Assistant startar. Sidan öppnas av sig själv om en stund.",
     opt_advanced: "Avancerat: flikarna Regler, Teknik och Diagnostik", opt_luxury: "Lyxkort (kräver button-card från Marketplace)",
     opt_entry_id: "Hubb",
     disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.",
     strategy_desc: "Rum med lampor, brytare, klimat, gardiner och sensorer. Slå på Avancerat för regler, teknik och diagnostik.",
   },
   fi: {
-    not_answering: "{0} ei vastaa", unnamed: "Nimetön laite", today: "tänään", active_now: "Päällä nyt", cloud_login: "Pilvikirjautuminen", from_meter: "sähkömittarista", now: "nyt", seen: "viimeksi", local: "paikallinen", cloud: "pilven kautta", full: "täysi ohjaus", ro_mode: "vain luku", lights_on_sub: "{0} / {1} päällä",
+    not_answering: "{0} ei vastaa", no_answer: "ei vastaa", unnamed: "Nimetön laite", today: "tänään", active_now: "Päällä nyt", cloud_login: "Pilvikirjautuminen", from_meter: "sähkömittarista", now: "nyt", seen: "viimeksi", local: "paikallinen", cloud: "pilven kautta", full: "täysi ohjaus", ro_mode: "vain luku", lights_on_sub: "{0} / {1} päällä",
     home: "Koti", sensors: "Anturit", rules: "Säännöt", tech: "Tekniikka", diagnostics: "Diagnostiikka",
     other: "Muut", scenes: "Tilanteet", lights_on: "Valot", power_now: "Teho", offline: "Ei yhteyttä",
     all_ok: "kaikki tavoitettavissa", of_devices: "/ {0} laitetta", of_lights: "/ {0} valoa", sockets: "mittaavaa laitetta",
@@ -94,7 +111,7 @@ const STR = {
     devices: "Laitteet", device: "Laite", area: "Huone", status: "Tila", battery: "Paristo", last_seen: "Viimeksi nähty",
     reachable: "tavoitettavissa", unreachable: "ei tavoitettavissa", battery_low: "heikko", battery_ok: "OK",
     problems: "Vaatii huomiota", no_problems: "Kaikki laitteet ovat tavoitettavissa eikä yksikään paristo ole heikko.", report_problem: "Ilmoita ongelmasta",
-    no_hub: "Cozify HUB -keskitintä ei löytynyt. Lisää integraatio ensin.",
+    no_hub: "Cozify HUB -keskitintä ei löytynyt. Lisää integraatio ensin.", starting: "Home Assistant käynnistyy. Sivu avautuu itsestään hetken kuluttua.",
     opt_advanced: "Edistynyt: Säännöt-, Tekniikka- ja Diagnostiikka-välilehdet", opt_luxury: "Ylelliset kortit (vaatii button-cardin Marketplacesta)",
     opt_entry_id: "Keskitin",
     disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.",
@@ -268,7 +285,7 @@ function controlTile(key, entity, name, l, readOnly) {
   switch (key) {
     case "light":
       return luxTile({ compact: true, entity, name, tap: toggle, rgbJs: "'255,179,0'", onJs: "entity.state === 'on'",
-        stJs: `${unavailable}(entity.state !== 'on' ? ${w}.off : (entity.attributes.brightness != null ? Math.round(entity.attributes.brightness / 2.55) + ' %' : ${w}.on))` });
+        stJs: `${unavailable}(entity.state !== 'on' ? ${w}.off : (entity.attributes.brightness != null ? Math.max(1, Math.round(entity.attributes.brightness / 2.55)) + ' %' : ${w}.on))` });
     case "switch":
     case "power":
       return luxTile({ compact: true, entity, name, tap: key === "power" ? { action: "more-info" } : toggle, rgbJs: "'77,182,172'",
@@ -327,7 +344,7 @@ function sensorTile(key, entity, name, l) {
   const zones = SENSOR_ZONES[key] || [[1e12, "77,182,172"]];
   const digits = ["temperature", "pressure"].includes(key) ? 1 : 0;
   return luxStat({ entity, name, icon: ICONS[key],
-    valueJs: "parseFloat(entity.state) || 0",
+    valueJs: "parseFloat(entity.state)",
     textJs: `(isNaN(parseFloat(entity.state)) ? '–' : ${fmtJs(l)}(parseFloat(entity.state), ${digits})) + ' ' + (entity.attributes.unit_of_measurement || '')`,
     zones });
 }
@@ -469,15 +486,20 @@ function homeView(h, l, lux, hass, advanced) {
     const power = meters.length ? meters : h.devices.map((d) => d.entities.active_power).filter(Boolean);
     if (lights.length) {
       const n = `${JSON.stringify(lights)}.filter(id => (states[id] || {}).state === 'on').length`;
+      // lights that do not answer are not "off": with none answering it says "–"
+      const up = `${JSON.stringify(lights)}.filter(id => !['unavailable', 'unknown', undefined].includes((states[id] || {}).state)).length`;
       hero.push(luxStat({ entity: lights[0], name: T(l, "lights_on"), icon: "mdi:lightbulb-group", update: lights,
-        valueJs: n, textJs: `${n}`, subJs: `'${T(l, "of_lights", lights.length)}'`,
+        valueJs: `(${up} ? ${n} : NaN)`, textJs: `(${up} ? ${n} : '–')`,
+        subJs: `(${up} ? '${T(l, "of_lights", lights.length)}' : '${T(l, "no_answer")}')`,
         zones: [[1, "144,164,174"], [1e12, "255,179,0"]] }));
     }
     if (power.length) {
-      const w = `${JSON.stringify(power)}.reduce((s, id) => s + (parseFloat((states[id] || {}).state) || 0), 0)`;
+      // only the sources that answer are added; an unavailable meter is not 0 W: with none answering it says "–"
+      const got = `${JSON.stringify(power)}.map((id) => parseFloat((states[id] || {}).state)).filter((x) => !Number.isNaN(x))`;
+      const w = `((a) => (a.length ? a.reduce((s, x) => s + x, 0) : NaN))(${got})`;
       hero.push(luxStat({ entity: power[0], name: T(l, "power_now"), icon: "mdi:flash", update: power,
-        valueJs: w, textJs: `(${w} >= 1000 ? ${fmtJs(l)}(${w} / 1000, 2) + ' kW' : Math.round(${w}) + ' W')`,
-        subJs: meters.length ? `'${T(l, "from_meter")}'` : `'${power.length} ${T(l, "sockets")}'`,
+        valueJs: w, textJs: `((w) => (Number.isNaN(w) ? '–' : w >= 1000 ? ${fmtJs(l)}(w / 1000, 1) + ' kW' : Math.round(w) + ' W'))(${w})`,
+        subJs: `((n) => (n === 0 ? '${T(l, "no_answer")}' : ${meters.length ? `'${T(l, "from_meter")}'` : `(n < ${power.length} ? n + ' / ' : '') + '${power.length} ${T(l, "sockets")}'`}))(${got}.length)`,
         zones: [[1500, "102,187,106"], [5000, "255,179,0"], [1e12, "239,83,80"]] }));
     }
     hero.forEach((c) => top.push(sized(c, 6)));
@@ -524,7 +546,7 @@ function deviceSensorTile(d, keys, l) {
   // value with unit; watts from 1000 up as kW; '' when the value is missing (left out of the line below)
   const fmt = (id, digits, dash) => `(() => { const s = states['${id}']; let v = s ? parseFloat(s.state) : NaN; ` +
     `let u = s ? (s.attributes.unit_of_measurement || '') : ''; let d = ${digits}; ` +
-    `if (Number.isNaN(v)) return '${dash ? "–" : ""}'; if (u === 'W' && Math.abs(v) >= 1000) { v = v / 1000; u = 'kW'; d = 2; } ` +
+    `if (Number.isNaN(v)) return '${dash ? "–" : ""}'; if (u === 'W' && Math.abs(v) >= 1000) { v = v / 1000; u = 'kW'; d = 1; } ` +
     `if (u === 'Pa') { v = v / 100; u = 'hPa'; } if (u === 'hPa') d = 0; ` +
     `return ${fmtJs(l)}(v, d) + (u ? ' ' + u : ''); })()`;
   const digits = (k) => (["temperature", "pressure"].includes(k) ? 1 : 0);
@@ -823,8 +845,11 @@ class CozifyHubDashboardStrategy extends HTMLElement {
       hubs = [];
     }
     if (!hubs.length) {
-      return { title: NAME, views: [{ title: T(l, "home"), cards: [{ type: "markdown", content: T(l, "no_hub") }] }] };
+      const wait = startingUp(hass);
+      if (wait) retrySoon();
+      return { title: NAME, views: [{ title: T(l, "home"), cards: [{ type: "markdown", content: T(l, wait ? "starting" : "no_hub") }] }] };
     }
+    try { window.sessionStorage.removeItem("cozify-hub-starting"); } catch (err) { /* nothing to clear */ }
     const h = normalise(hubs.find((x) => x.entry_id === config.entry_id) || hubs[0], hass, l);
     const lux = config.luxury !== false && await defined("button-card", 1500);
     const views = [homeView(h, l, lux, hass, config.advanced), sensorsView(h, l, lux)];

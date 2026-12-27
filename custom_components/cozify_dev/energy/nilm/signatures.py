@@ -255,6 +255,8 @@ class Library:
         self.skip: set[str] = set()     # starter signatures of appliances the home does not have
         self.described_skip: set[str] = set()   # the part of `skip` that comes from the user's descriptions
         self.absent_kinds: set[str] = set()   # kinds of appliance the home does not have: no shared signature of them
+        self.owned: set[str] = set()    # starter signatures of a kind of appliance the home has one of its own of (named or measured)
+        self.owned_kinds: set[str] = set()      # ... and those kinds, for shared signatures
         self.wrong: set[tuple[str, str]] = set()    # (starter id, kind of cycle) the user said was a wrong guess
         self.blind = False      # the meter shows one total power: phases are not compared
 
@@ -328,8 +330,8 @@ class Library:
     def match(self, cyc: Cycle, top: int = 3, hour: int | None = None) -> list[tuple[Signature, float]]:
         kind = bucket_of(cyc.n_phases, cyc.total_w)
         r = [(s, score(s, cyc, self.blind)) for s in self.sigs
-             if not (s.source in BUILT_IN_GUESSES and (s.id in self.skip or (s.id, kind) in self.wrong))
-             and not (s.source == "community" and s.kind and s.kind in self.absent_kinds)]
+             if not (s.source in BUILT_IN_GUESSES and (s.id in self.skip or s.id in self.owned or (s.id, kind) in self.wrong))
+             and not (s.source == "community" and s.kind and s.kind in self.absent_kinds | self.owned_kinds)]
         near = min((self._power_off(s, cyc) for s, v in r if s.source == "personal" and not s.changing and v >= 0.3), default=1.0)
         if near <= CLOSE_POWER:         # the user's own appliance at just this power: not another of theirs clearly off it
             r = [(s, v * FAR_POWER if s.source == "personal" and not s.changing

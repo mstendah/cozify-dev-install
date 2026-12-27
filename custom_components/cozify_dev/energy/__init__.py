@@ -79,3 +79,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: EnergyConfigEntry) -> b
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """A meter gone: the main meter may now be another one."""
     async_check_roles(hass)
+    from ..dashboard_hint import async_forget
+    async_forget(hass, "energy", entry.entry_id)

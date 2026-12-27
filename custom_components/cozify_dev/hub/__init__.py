@@ -404,6 +404,8 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     async_clear_refusal(hass, entry)
     _clear_han_suggestions(hass, entry)
     async_check_roles(hass)
+    from ..dashboard_hint import async_forget
+    async_forget(hass, "hub", entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: CozifyHubConfigEntry) -> bool:

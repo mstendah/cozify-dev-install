@@ -8,19 +8,19 @@ export const heroBox = (card) => { card.styles.card.push({ height: GAUGE_H + "px
 export const HERO_INNER = `display:flex;flex-direction:column;align-items:center;justify-content:center;height:${GAUGE_H - 20}px;text-align:center;`;
 // subJs (HAN only): a small line under the label; the arc is then a little smaller so that all lines fit the fixed height
 export const makeLuxGauge = ({ luxPanel, sized }) => function luxGauge({ entity, update, valueJs, max, zones, textJs, label, subJs }) {
-  const zoneJs = `((v) => { const f = Math.max(0, Math.min(1, v / ${max})); return (${JSON.stringify(zones)}.find((z) => f <= z[0]) || ${JSON.stringify(zones)}.slice(-1)[0])[1]; })`;
+  const zoneJs = `((v) => { if (Number.isNaN(v)) return '144,164,174'; const f = Math.max(0, Math.min(1, v / ${max})); return (${JSON.stringify(zones)}.find((z) => f <= z[0]) || ${JSON.stringify(zones)}.slice(-1)[0])[1]; })`;
   return sized(heroBox(luxPanel({ entity, update, rgbJs: `${zoneJs}(${valueJs})`, htmlJs: `
     const v = ${valueJs}; const zone = ${zoneJs};
-    const f = Math.max(0, Math.min(1, v / ${max})); const Z = ${JSON.stringify(zones)};
+    const known = !Number.isNaN(v); const f = known ? Math.max(0, Math.min(1, v / ${max})) : 0; const Z = ${JSON.stringify(zones)};
     const pt = (g) => { const a = Math.PI * (1 - g); return [60 + 50 * Math.cos(a), 58 - 50 * Math.sin(a)]; };
     const arc = (g0, g1) => { const A = pt(g0), B = pt(g1); return 'M' + A[0].toFixed(1) + ' ' + A[1].toFixed(1) + 'A50 50 0 0 1 ' + B[0].toFixed(1) + ' ' + B[1].toFixed(1); };
     let prev = 0, dim = '';
     Z.forEach((z) => { dim += '<path d="' + arc(prev, z[0]) + '" fill="none" stroke="rgb(' + z[1] + ')" stroke-opacity="0.45" stroke-width="9"/>'; prev = z[0]; });
     const c = zone(v), K = pt(f);
-    const lit = f > 0.005 ? '<path d="' + arc(0, f) + '" fill="none" stroke="rgb(' + c + ')" stroke-width="9" stroke-linecap="round"/>' : '';
+    const lit = known && f > 0.005 ? '<path d="' + arc(0, f) + '" fill="none" stroke="rgb(' + c + ')" stroke-width="9" stroke-linecap="round"/>' : '';
     const sub = ${subJs ? `(${subJs})` : "''"};
     return '<div style="${HERO_INNER}"><svg viewBox="0 0 120 66" style="width:100%;max-width:' + (sub ? 84 : 104) + 'px;height:auto;flex:none">' + dim + lit +
-      '<circle cx="' + K[0].toFixed(1) + '" cy="' + K[1].toFixed(1) + '" r="5.5" fill="rgb(' + c + ')" stroke="#fff" stroke-width="1.5"/></svg>' +
+      (known ? '<circle cx="' + K[0].toFixed(1) + '" cy="' + K[1].toFixed(1) + '" r="5.5" fill="rgb(' + c + ')" stroke="#fff" stroke-width="1.5"/>' : '') + '</svg>' +
       '<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">' + ${textJs} + '</div>' + muted('${label}') +
       (sub ? '<div style="margin-top:1px">' + muted(sub) + '</div>' : '') + '</div>';` })), 4);
 };

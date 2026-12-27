@@ -1145,7 +1145,7 @@
   "issues": {
     "dashboard_han": {
       "title": "Add the ready-made Cozify HAN dashboard",
-      "description": "The Cozify HAN comes with ready-made dashboards: power, price and cost (Cozify HAN) and the appliances it recognises (Cozify Energy). Add them under Settings → Dashboards → Add dashboard → Community dashboards. This message goes away once the dashboard exists, or you can ignore it."
+      "description": "The Cozify HAN comes with a ready-made dashboard: power, price, cost and phases. Add it under Settings → Dashboards → Add dashboard → Community dashboards → Cozify HAN. This message goes away once the dashboard exists, or you can ignore it."
     },
     "dashboard_hub": {
       "title": "Add the ready-made Cozify HUB dashboard",
@@ -1536,6 +1536,68 @@
         "entry_id": {
           "name": "Meter",
           "description": "Optional. Which meter's learning (its id). Empty: the main meter's."
+        }
+      }
+    },
+    "import_cost_history": {
+      "name": "Import cost history",
+      "description": "Fills in the past of the quarter-hour costs from the hourly statistics of an energy sensor and a list of prices (15 minutes or hourly). The totals and the cost bars then follow it. Hourly consumption is stored as four equal quarters. Margin, transfer and tax are the present settings unless given here. Needs an administrator. A dry run (the default) writes nothing and answers kWh and cost per month; a real run keeps a backup that Restore puts back. Quarters counted live are kept unless Overwrite is on.",
+      "fields": {
+        "entry_id": {
+          "name": "Meter",
+          "description": "Optional. Which Cozify HAN (its entry id). Empty: the only one."
+        },
+        "start": {
+          "name": "Start",
+          "description": "A date (the whole local day) or a date and time."
+        },
+        "end": {
+          "name": "End",
+          "description": "A date (that whole day is included) or a date and time. Not later than now."
+        },
+        "statistic_id": {
+          "name": "Consumption statistic",
+          "description": "The energy sensor (its statistic id) whose hourly statistics give the consumption, for example the meter's import counter."
+        },
+        "prices": {
+          "name": "Prices",
+          "description": "A list of [start in epoch milliseconds, price per kWh in the main currency], 15 minutes or hourly."
+        },
+        "prices_vat": {
+          "name": "Prices include VAT",
+          "description": "Whether the prices include VAT (included) or not (excluded)."
+        },
+        "vat_percent": {
+          "name": "VAT percent",
+          "description": "Needed when the prices are without VAT."
+        },
+        "margin": {
+          "name": "Margin",
+          "description": "Optional. c/kWh on top of the spot price. Empty: the present setting."
+        },
+        "transfer": {
+          "name": "Transfer price",
+          "description": "Optional. A flat transfer price in c/kWh. Empty: the present settings."
+        },
+        "tax": {
+          "name": "Electricity tax",
+          "description": "Optional. c/kWh. Empty: the present setting."
+        },
+        "currency": {
+          "name": "Currency",
+          "description": "Optional. Three letters. Empty: the present currency."
+        },
+        "overwrite": {
+          "name": "Overwrite",
+          "description": "Also replace quarters that were counted live."
+        },
+        "dry_run": {
+          "name": "Dry run",
+          "description": "Only show what would change (the default). Turn off to write."
+        },
+        "restore": {
+          "name": "Restore",
+          "description": "Optional. The backup stamp of an earlier run: put those quarters back as they were. Nothing else is needed then."
         }
       }
     }

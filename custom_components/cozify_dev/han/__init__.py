@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant, callback
 from ..const import HOME_ID
 from ..takeover import async_take_over
 from .alarm_entities import AlarmRuntime
+from .const import DOMAIN
 from .coordinator import HanConfigEntry, async_setup_han
 from .dashboard import async_setup_dashboard
 
@@ -59,13 +60,38 @@ async def async_setup_entry(hass: HomeAssistant, entry: HanConfigEntry) -> bool:
     async_setup_report(hass)    # report a problem: the mail and file are prepared here, sent by the user
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    _sync_serial(hass, entry)
     await async_setup_dashboard(hass)
     # appliance learning, after the HAN's own entities exist (it finds the meter by them)
     from ..energy.learning import async_start_all, han_learning
     await async_start_all(hass, entry, [han_learning(entry)])
+    from .quarters_api import async_register_services
+    async_register_services(hass)       # import_cost_history and the bars of the Cost page
     from ..dashboard_hint import async_check
     await async_check(hass, "han")
     return True
+
+
+@callback
+def _sync_serial(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """The device gets the HAN's serial number as soon as it is known. The serial is read once when the entry is set
+    up; when that read failed it comes with a later status, and the device (made without it) is updated then."""
+    from homeassistant.helpers import device_registry as dr
+
+    han = entry.runtime_data
+    coordinator = han.coordinator
+
+    def _check() -> None:
+        serial = ((coordinator.data or {}).get("status") or {}).get("serial") or han.device_info.get("serial")
+        if not serial or not han.device_identifiers:
+            return
+        registry = dr.async_get(hass)
+        device = registry.async_get_device(identifiers=set(han.device_identifiers))
+        if device is not None and not device.serial_number:
+            registry.async_update_device(device.id, serial_number=str(serial))
+
+    _check()
+    entry.async_on_unload(coordinator.async_add_listener(_check))
 
 
 OLD_TITLE = re.compile(r"Cozify HAN \((?P<host>[^()\s]+)\)")
@@ -113,5 +139,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """A HAN gone: the main meter may now be another one."""
+    from ..dashboard_hint import async_forget
     from ..energy.learning import async_check_roles
+    store = (hass.data.get(DOMAIN) or {}).get("quarter_store")
+    if store is not None:       # its quarter-hour costs go with it
+        await hass.async_add_executor_job(store.delete_meter, entry.entry_id)
     async_check_roles(hass)
+    async_forget(hass, "han", entry.entry_id)

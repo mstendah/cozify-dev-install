@@ -1,6 +1,10 @@
 import logging
 import re
+from functools import partial
+
+from homeassistant.core import callback
 from homeassistant.helpers.entity import EntityCategory
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
 from homeassistant.components.sensor import (
@@ -9,6 +13,8 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import (
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
     UnitOfPower,
     UnitOfEnergy,
     UnitOfElectricCurrent,
@@ -129,6 +135,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
     # --- What the electricity costs: price with margin, transfer and tax; cost; cheap hours ---
     from .price_entities import price_sensors, runtime_for   # late: it builds on the classes below
     price = runtime_for(hass, entry, coordinator)
+    if price.store is None:
+        await price.async_start(hass, entry)
     sensors.extend(price_sensors(coordinator, entry, price, device_info_init))
     price.update()
     entry.async_on_unload(coordinator.async_add_listener(price.update))
@@ -271,84 +279,104 @@ class CozifyMaxCurrentSensor(CozifyBaseEntity, SensorEntity):
         return self._max_val
 
 
-class CozifyPeakPowerSensor(CozifyBaseEntity, SensorEntity):
+class CozifyDailyPeakPowerSensor(CozifyBaseEntity, RestoreEntity, SensorEntity):
+    """The highest power read today, in W. It keeps the value over a restart or reload of the same day, starts again at
+    local midnight, and is updated on every reading, not only when its state is read. After an update that brings it
+    in (nothing stored yet) it takes today's highest value from the recorder's short-term statistics of the power
+    sensor, when there are any."""
+
+    _KEY = "pi"                 # which array of the meter's realtime data holds the total power
+    _SOURCE = "pi_0"            # unique id (after the entry id) of the sensor that shows the same power, for the seed
+    _NAME = ""
+    _UID = ""
+
     def __init__(self, coordinator, entry, device_info_data):
         super().__init__(coordinator, entry, device_info_data)
-        self._attr_name = "Cozify HAN DEPRECATED Power MAX"
-        self._attr_unique_id = f"{entry.entry_id}_peak_p"
+        self._attr_name = f"Cozify HAN {self._NAME}"
+        self._attr_unique_id = f"{entry.entry_id}_{self._UID}"
         self._attr_native_unit_of_measurement = UnitOfPower.WATT
         self._attr_device_class = SensorDeviceClass.POWER
         self._attr_state_class = SensorStateClass.MEASUREMENT
-        self._max_p, self._day = 0.0, dt_util.now().day
+        self._max, self._day = 0.0, dt_util.now().date()
+
+    def _roll(self) -> None:
+        today = dt_util.now().date()
+        if today != self._day:
+            self._max, self._day = 0.0, today
+
+    def _sample(self) -> None:
+        """Fold the latest reading into today's highest."""
+        self._roll()
+        if not self.coordinator.data:
+            return
+        try:
+            values = self.coordinator.data.get("realtime", {}).get(self._KEY, [])
+            val = float(values[0]) if values else 0.0
+        except (TypeError, ValueError, IndexError):
+            return
+        if val > self._max:
+            self._max = val
 
     @property
     def native_value(self):
-        if not self.coordinator.data:
-            return self._max_p
-        now = dt_util.now()
-        if now.day != self._day:
-            self._max_p, self._day = 0.0, now.day
+        self._sample()
+        return self._max
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._sample()
+        super()._handle_coordinator_update()
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._roll()
+        stored = None
+        last = await self.async_get_last_state()
+        if last is not None and last.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+            try:
+                if dt_util.as_local(last.last_updated).date() == self._day:     # a value from an earlier day is no peak of today
+                    stored = float(last.state)
+            except (TypeError, ValueError):
+                stored = None
+        if stored is not None:
+            self._max = max(self._max, stored)
+        else:
+            await self._async_seed()
+        self._sample()
+
+    async def _async_seed(self) -> None:
+        """Nothing stored for today: the highest of today's short-term statistics of the power sensor, if it has any."""
         try:
-            p_list = self.coordinator.data.get("realtime", {}).get("p", [])
-            val = float(p_list[0]) if p_list else 0.0
-            if val > self._max_p:
-                self._max_p = val
-        except Exception:
-            pass
-        return self._max_p
+            from homeassistant.components.recorder import get_instance
+            from homeassistant.components.recorder.statistics import statistics_during_period
+            from homeassistant.helpers import entity_registry as er
 
-class CozifyPeakImportPowerSensor(CozifyBaseEntity, SensorEntity):
-    def __init__(self, coordinator, entry, device_info_data):
-        super().__init__(coordinator, entry, device_info_data)
-        self._attr_name = "Cozify HAN Power Import MAX"
-        self._attr_unique_id = f"{entry.entry_id}_peak_pi"
-        self._attr_native_unit_of_measurement = UnitOfPower.WATT
-        self._attr_device_class = SensorDeviceClass.POWER
-        self._attr_state_class = SensorStateClass.MEASUREMENT
-        self._max_pi, self._day = 0.0, dt_util.now().day
+            source = er.async_get(self.hass).async_get_entity_id("sensor", DOMAIN, f"{self._entry.entry_id}_{self._SOURCE}")
+            if source is None or "recorder" not in self.hass.config.components:
+                return
+            midnight = dt_util.start_of_local_day()
+            got = await get_instance(self.hass).async_add_executor_job(partial(
+                statistics_during_period, self.hass, midnight, None, {source}, "5minute", None, {"max"}))
+            tops = [float(r["max"]) for r in (got or {}).get(source, []) if r.get("max") is not None]
+            if tops:
+                self._max = max(self._max, max(tops))
+        except Exception as err:  # noqa: BLE001 - a seed is a bonus; without it the peak starts from the readings
+            _LOGGER.debug("No statistics to seed the highest power of today from: %s", err)
 
-    @property
-    def native_value(self):
-        if not self.coordinator.data:
-            return self._max_pi
-        now = dt_util.now()
-        if now.day != self._day:
-            self._max_pi, self._day = 0.0, now.day
-        try:
-            p_list = self.coordinator.data.get("realtime", {}).get("pi", [])
-            val = float(p_list[0]) if p_list else 0.0
-            if val > self._max_pi:
-                self._max_pi = val
-        except Exception:
-            pass
-        return self._max_pi
 
-class CozifyPeakExportPowerSensor(CozifyBaseEntity, SensorEntity):
-    def __init__(self, coordinator, entry, device_info_data):
-        super().__init__(coordinator, entry, device_info_data)
-        self._attr_name = "Cozify HAN Power Export MAX"
-        self._attr_unique_id = f"{entry.entry_id}_peak_pe"
-        self._attr_native_unit_of_measurement = UnitOfPower.WATT
-        self._attr_device_class = SensorDeviceClass.POWER
-        self._attr_state_class = SensorStateClass.MEASUREMENT
-        self._max_pe, self._day = 0.0, dt_util.now().day
+class CozifyPeakPowerSensor(CozifyDailyPeakPowerSensor):
+    _KEY, _SOURCE = "p", "p_0"
+    _NAME, _UID = "DEPRECATED Power MAX", "peak_p"
 
-    @property
-    def native_value(self):
-        if not self.coordinator.data:
-            return self._max_pe
-        now = dt_util.now()
-        if now.day != self._day:
-            self._max_pe, self._day = 0.0, now.day
-        try:
-            p_list = self.coordinator.data.get("realtime", {}).get("pe", [])
-            val = float(p_list[0]) if p_list else 0.0
-            if val > self._max_pe:
-                self._max_pe = val
-        except Exception:
-            pass
-        return self._max_pe
 
+class CozifyPeakImportPowerSensor(CozifyDailyPeakPowerSensor):
+    _KEY, _SOURCE = "pi", "pi_0"
+    _NAME, _UID = "Power Import MAX", "peak_pi"
+
+
+class CozifyPeakExportPowerSensor(CozifyDailyPeakPowerSensor):
+    _KEY, _SOURCE = "pe", "pe_0"
+    _NAME, _UID = "Power Export MAX", "peak_pe"
 class CozifyHANConfigSensor(CozifyBaseEntity, SensorEntity):
     def __init__(self, coordinator, entry, key, name, unit, icon, cat, device_info_data):
         super().__init__(coordinator, entry, device_info_data)

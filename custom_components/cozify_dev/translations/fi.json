@@ -1145,7 +1145,7 @@
   "issues": {
     "dashboard_han": {
       "title": "Lisää valmis Cozify HAN -kojelauta",
-      "description": "Cozify HANin mukana tulee valmiita kojelautoja: teho, hinta ja kustannus (Cozify HAN) sekä tunnistetut laitteet (Cozify Energy). Lisää ne kohdassa Asetukset → Kojelaudat → Lisää kojelauta → Yhteisön kojelaudat. Tämä ilmoitus poistuu, kun kojelauta on olemassa, tai voit sivuuttaa sen."
+      "description": "Cozify HANin mukana tulee valmis kojelauta: teho, hinta, kustannus ja vaiheet. Lisää se kohdassa Asetukset → Kojelaudat → Lisää kojelauta → Yhteisön kojelaudat → Cozify HAN. Tämä ilmoitus poistuu, kun kojelauta on olemassa, tai voit sivuuttaa sen."
     },
     "dashboard_hub": {
       "title": "Lisää valmis Cozify HUB -kojelauta",
@@ -1536,6 +1536,68 @@
         "entry_id": {
           "name": "Mittari",
           "description": "Valinnainen. Minkä mittarin oppiminen (sen tunnus). Tyhjä: päämittarin."
+        }
+      }
+    },
+    "import_cost_history": {
+      "name": "Tuo kustannushistoria",
+      "description": "Täyttää vartin kustannusten menneisyyden energia-anturin tuntitilastoista ja hintaluettelosta (15 minuuttia tai tunneittain). Summat ja kustannuspylväät seuraavat sitä. Tuntikulutus tallennetaan neljänä yhtä suurena varttina. Marginaali, siirto ja vero ovat nykyiset asetukset, ellei niitä anneta tässä. Vaatii ylläpitäjän. Kuivaharjoitus (oletus) ei kirjoita mitään ja vastaa kWh:t ja kustannuksen kuukausittain; oikea ajo tekee varmuuskopion, jonka Palauta tuo takaisin. Livenä lasketut neljännekset säilyvät, ellei Korvaa ole päällä.",
+      "fields": {
+        "entry_id": {
+          "name": "Mittari",
+          "description": "Valinnainen. Mikä Cozify HAN (sen tunnus). Tyhjä: ainoa."
+        },
+        "start": {
+          "name": "Alku",
+          "description": "Päivämäärä (koko paikallinen päivä) tai päivämäärä ja aika."
+        },
+        "end": {
+          "name": "Loppu",
+          "description": "Päivämäärä (koko päivä mukana) tai päivämäärä ja aika. Ei myöhemmin kuin nyt."
+        },
+        "statistic_id": {
+          "name": "Kulutustilasto",
+          "description": "Energia-anturi (sen tilastotunnus), jonka tuntitilastosta kulutus saadaan, esimerkiksi mittarin tuontilaskuri."
+        },
+        "prices": {
+          "name": "Hinnat",
+          "description": "Luettelo [alku epoch-millisekunteina, hinta per kWh päävaluutassa], 15 minuuttia tai tunneittain."
+        },
+        "prices_vat": {
+          "name": "Hinnat sisältävät ALV:n",
+          "description": "Sisältävätkö hinnat arvonlisäveron (included) vai eivät (excluded)."
+        },
+        "vat_percent": {
+          "name": "ALV-prosentti",
+          "description": "Tarvitaan, kun hinnat ovat ilman ALV:tä."
+        },
+        "margin": {
+          "name": "Marginaali",
+          "description": "Valinnainen. c/kWh pörssihinnan päälle. Tyhjä: nykyinen asetus."
+        },
+        "transfer": {
+          "name": "Siirtohinta",
+          "description": "Valinnainen. Kiinteä siirtohinta c/kWh. Tyhjä: nykyiset asetukset."
+        },
+        "tax": {
+          "name": "Sähkövero",
+          "description": "Valinnainen. c/kWh. Tyhjä: nykyinen asetus."
+        },
+        "currency": {
+          "name": "Valuutta",
+          "description": "Valinnainen. Kolme kirjainta. Tyhjä: nykyinen valuutta."
+        },
+        "overwrite": {
+          "name": "Korvaa",
+          "description": "Korvaa myös livenä lasketut neljännekset."
+        },
+        "dry_run": {
+          "name": "Kuivaharjoitus",
+          "description": "Näytä vain mitä muuttuisi (oletus). Kytke pois kirjoittaaksesi."
+        },
+        "restore": {
+          "name": "Palauta",
+          "description": "Valinnainen. Aiemman ajon varmuuskopion leima: tuo ne neljännekset takaisin sellaisina kuin ne olivat. Muuta ei tarvita."
         }
       }
     }

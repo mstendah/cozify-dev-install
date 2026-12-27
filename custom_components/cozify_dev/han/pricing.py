@@ -230,6 +230,7 @@ class CostMeter:
         self.energy = 0.0
         self.last_kwh: float | None = None
         self.since: str | None = None
+        self.currency: str | None = None        # what the cost is in; a change starts the sums over
 
     def _key(self, now: datetime) -> str:
         return now.strftime({"day": "%Y-%m-%d", "month": "%Y-%m"}.get(self.period, "%Y"))
@@ -238,8 +239,15 @@ class CostMeter:
         day = now.replace(hour=0, minute=0, second=0, microsecond=0)
         return day if self.period == "day" else day.replace(day=1) if self.period == "month" else day.replace(month=1, day=1)
 
-    def update(self, now: datetime, meter_kwh: float | None, price: float | None) -> None:
-        """price in minor units per kWh (c/kWh); the cost is kept in the main unit (EUR)."""
+    def update(self, now: datetime, meter_kwh: float | None, price: float | None, currency: str | None = None) -> None:
+        """price in minor units per kWh (c/kWh); the cost is kept in the main unit (EUR) of `currency`.
+
+        When the currency changes, the sums so far (made in the old one) are not carried over: the period starts
+        again from today, so that two currencies are never added."""
+        if currency is not None:
+            if self.currency is not None and currency != self.currency and self.key is not None:
+                self.cost, self.energy, self.since = 0.0, 0.0, now.date().isoformat()
+            self.currency = currency
         key = self._key(now)
         if key != self.key:
             # a period that starts while we are counting is whole; one we came into is not
@@ -258,9 +266,10 @@ class CostMeter:
         if self.last_kwh is None or meter_kwh >= self.last_kwh or self.last_kwh - meter_kwh > self.MAX_STEP_KWH:
             self.last_kwh = meter_kwh
 
-    def restore(self, key: str | None, cost, energy, last_kwh, since: str | None = None) -> None:
+    def restore(self, key: str | None, cost, energy, last_kwh, since: str | None = None, currency: str | None = None) -> None:
         try:
             self.since = since or self.since
+            self.currency = currency if isinstance(currency, str) else self.currency
             self.key, self.cost, self.energy = key, float(cost or 0), float(energy or 0)
             self.last_kwh = float(last_kwh) if last_kwh is not None else None
         except (TypeError, ValueError):
@@ -281,8 +290,14 @@ class RollingMeter:
         self.hours: dict[int, list] = {}            # start of the hour (s) -> [kWh, cost or None if unknown]
         self.last_kwh: float | None = None
         self.began: float | None = None             # when the adding up began
+        self.currency: str | None = None            # what the costs are in
 
-    def update(self, now: datetime, meter_kwh: float | None, price: float | None) -> None:
+    def update(self, now: datetime, meter_kwh: float | None, price: float | None, currency: str | None = None) -> None:
+        if currency is not None:
+            if self.currency is not None and currency != self.currency:
+                for got in self.hours.values():     # the costs of the hours so far are in the old currency: unknown now
+                    got[1] = None
+            self.currency = currency
         ts = now.timestamp()
         if self.began is None:
             self.began = ts
@@ -346,8 +361,9 @@ class RollingMeter:
     def dump(self) -> list[list]:
         return [[h, round(k, 4), None if c is None else round(c, 5)] for h, (k, c) in sorted(self.hours.items())]
 
-    def restore(self, rows, last_kwh, began) -> None:
+    def restore(self, rows, last_kwh, began, currency: str | None = None) -> None:
         try:
+            self.currency = currency if isinstance(currency, str) else None
             self.hours = {int(h): [float(k), None if c is None else float(c)] for h, k, c in (rows or [])}
             self.last_kwh = float(last_kwh) if last_kwh is not None else None
             self.began = float(began) if began is not None else None

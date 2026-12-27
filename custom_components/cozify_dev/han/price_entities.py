@@ -9,11 +9,17 @@
 """
 from __future__ import annotations
 
+import asyncio
 import re
+import time
+from collections import namedtuple
+from datetime import datetime, timedelta
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import callback
+from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
 
@@ -24,15 +30,45 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 from .pricing import FLAT, TARIFF_STATES, CostMeter, Pricing, RollingMeter, cheap_now, cheapest_period, price_at
 from .entity import CozifyBaseEntity
+from .quarters import LOAD_DAYS, Ledger, QuarterStore, day_bounds
 from .sensor import MINOR_UNITS
+
+FLUSH_EVERY = timedelta(seconds=60)
+PeriodSum = namedtuple("PeriodSum", "cost kwh since partial complete source")
+
+
+def quarter_db_path(hass) -> str:
+    return hass.config.path(".storage/cozify_han_quarters.db")
+
+
+async def async_store(hass) -> QuarterStore:
+    """The one file all meters keep their quarters in; opened once."""
+    data = hass.data.setdefault(DOMAIN, {})
+    lock = data.setdefault("quarter_store_lock", asyncio.Lock())
+    async with lock:
+        store = data.get("quarter_store")
+        if store is None:
+            store = await hass.async_add_executor_job(QuarterStore, quarter_db_path(hass))
+            data["quarter_store"] = store
+
+            async def _close(_event) -> None:
+                await hass.async_add_executor_job(store.close)
+
+            hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _close)
+        return store
 
 
 class PriceRuntime:
     """The price right now and the cost so far, for one meter."""
 
-    def __init__(self, coordinator, pricing: Pricing) -> None:
+    def __init__(self, coordinator, pricing: Pricing, meter_id: str = "") -> None:
         self.coordinator = coordinator
         self.pricing = pricing
+        self.meter_id = meter_id
+        self.ledger = Ledger(dt_util.get_default_time_zone())     # consumption and cost per quarter (quarters.py)
+        self.store: QuarterStore | None = None
+        self._raw_src = None
+        self._raw: list[list] = []
         self.day = CostMeter("day")
         self.month = CostMeter("month")
         self.year = CostMeter("year")
@@ -86,6 +122,31 @@ class PriceRuntime:
             self._slots_src = src
         return self._slots
 
+    def raw_slots(self) -> list[list]:
+        """The HAN's own price slots [[start in ms, energy price]], sorted; recalculated only when the list changes."""
+        raw = self._han.get("prices") or []
+        src = tuple(tuple(item) if isinstance(item, (list, tuple)) else item for item in raw)
+        if src != self._raw_src:
+            out = []
+            for item in raw:
+                try:
+                    out.append([int(item[0]), float(item[1])])
+                except (TypeError, ValueError, IndexError):
+                    continue
+            self._raw, self._raw_src = sorted(out), src
+        return self._raw
+
+    def quarter_price(self, start: int):
+        """(energy price, total price) in c/kWh for the quarter that starts at this time, or None when it has no
+        price. A quarter that is only just over and has no slot takes the price now (a fixed price has no slots)."""
+        energy = price_at(self.raw_slots(), start * 1000)
+        if energy is None and time.time() - start <= 1800:
+            energy = self.energy_price()
+        if energy is None:
+            return None
+        when = datetime.fromtimestamp(start, self.ledger.tz)
+        return energy, self.pricing.total(energy, when, self.spot)
+
     def price_at(self, timestamp: float) -> float | None:
         """Total price (c/kWh) at a time today; the price now when that slot is not known."""
         found = price_at(self.slots(), timestamp * 1000)
@@ -99,22 +160,84 @@ class PriceRuntime:
             meter = float(realtime["ic"])
         except (KeyError, TypeError, ValueError):
             meter = None
-        now, price = dt_util.now(), self.total()
-        self.day.update(now, meter, price)
-        self.month.update(now, meter, price)
-        self.year.update(now, meter, price)
+        now, price, cur = dt_util.now(), self.total(), self.currency
+        self.day.update(now, meter, price, cur)
+        self.month.update(now, meter, price, cur)
+        self.year.update(now, meter, price, cur)
         # The year is at least this month: a year sum that began today takes over what the month has.
         if self.year.key and self.month.key and self.month.key.startswith(self.year.key) and self.year.energy < self.month.energy:
             self.year.energy, self.year.cost = self.month.energy, self.month.cost
             self.year.since = self.month.since or self.month.start(now).date().isoformat()
-        self.rolling.update(now, meter, price)
+        self.rolling.update(now, meter, price, cur)
+        if self.ledger.loaded:
+            self.ledger.live(now.timestamp(), meter, self.quarter_price, cur)
+
+    # --- the sums: from the quarters when they reach back as far as the running sums, else the running sums ----------
+    def totals(self, kind: str) -> PeriodSum | None:
+        meter = {"day": self.day, "month": self.month, "year": self.year}[kind]
+        if self.ledger.loaded:
+            today = datetime.fromtimestamp(dt_util.now().timestamp(), self.ledger.tz).date()
+            t = self.ledger.period_totals(kind, today, self.currency)
+            if t.n and self._ledger_covers(kind, today, meter, t):
+                return PeriodSum(t.cost, t.kwh, t.since, t.partial, t.complete, "quarters")
+        if meter.key is None:
+            return None
+        return PeriodSum(meter.cost, meter.energy, meter.since, _partial(meter), True, "meter")
+
+    def _ledger_covers(self, kind: str, today, meter, t) -> bool:
+        """The quarters take over a period when they hold all of it: their first quarter is at or before the period's
+        local start. When both began inside the period (an update in the middle of a day) the running sum stays until
+        the quarters hold at least as much energy as it does, so a total never drops on the day of the update."""
+        if meter.key is None:
+            return True
+        start = today if kind == "day" else today.replace(day=1) if kind == "month" else today.replace(month=1, day=1)
+        if t.first is not None and t.first <= day_bounds(start, self.ledger.tz)[0]:
+            return True
+        return t.kwh >= meter.energy - max(0.01, 0.01 * meter.energy)
+
+    def window(self, hours: int) -> tuple[float, float, bool, bool]:
+        """(kWh, cost, partial, cost known) over the last hours."""
+        now, roll = dt_util.now(), self.rolling
+        if self.ledger.loaded:
+            w = self.ledger.window_totals(now.timestamp(), hours, self.currency)
+            began = min(roll.hours) if roll.hours else None
+            if w.n and (began is None or (w.first is not None and w.first <= began)):
+                return w.kwh, w.cost, w.partial, w.complete
+        kwh, cost, partial = roll.window(now, hours)
+        return kwh, cost, partial, roll.cost_known(now, hours)
+
+    # --- the file ------------------------------------------------------------------------------------------------
+    async def async_start(self, hass, entry) -> None:
+        """Open the file, read the quarters, and write what changed once a minute and when the entry stops."""
+        self.store = await async_store(hass)
+        since = time.time() - LOAD_DAYS * 86400
+        rows, last_kwh, last_ts = await hass.async_add_executor_job(self.store.load, self.meter_id, since)
+        self.ledger.set_loaded(rows, last_kwh, last_ts)
+
+        async def _flush(_now=None) -> None:
+            await self.async_flush(hass)
+
+        entry.async_on_unload(async_track_time_interval(hass, _flush, FLUSH_EVERY, cancel_on_shutdown=True))
+        entry.async_on_unload(_flush)
+
+    async def async_flush(self, hass) -> None:
+        if self.store is None:
+            return
+        rows, state = self.ledger.take_dirty()
+        if not rows and state is None:
+            return
+        try:
+            await hass.async_add_executor_job(self.store.write, self.meter_id, rows, state)
+        except Exception as err:  # noqa: BLE001 - the next flush tries again
+            _LOGGER.warning("The quarter-hour costs could not be saved, trying again: %s", err)
+            self.ledger.put_back(rows, state)
 
 
 def runtime_for(hass, entry, coordinator) -> PriceRuntime:
     data = hass.data.setdefault(DOMAIN, {})
     key = f"price_{entry.entry_id}"
     if key not in data or data[key].coordinator is not coordinator:
-        data[key] = PriceRuntime(coordinator, Pricing.from_options(entry.options))
+        data[key] = PriceRuntime(coordinator, Pricing.from_options(entry.options), entry.entry_id)
     return data[key]
 
 
@@ -234,18 +357,18 @@ class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
         last = await self.async_get_last_state()
         if last is not None:     # once per start: the sum so far, and the meter reading it was made at
             a = last.attributes
+            # meter_since is where the running sum began; `since` may be the quarters' (older versions: the same)
             self._meter.restore(a.get("period"), a.get("energy_cost"), a.get("energy_kwh"), a.get("meter_kwh"),
-                                a.get("since"))
+                                a.get("meter_since") or a.get("since"), a.get("currency"))
             self._price.update()
 
-    @property
-    def _fees(self) -> float:
+    def _fees_since(self, since: str | None) -> float:
         now, pricing = dt_util.now(), self._price.pricing
         if self._meter.period == "month":
             return pricing.fees_so_far(now)
         if self._meter.period == "year":
             # whole months since the adding up began this year, and this month so far
-            first = int((self._meter.since or now.date().isoformat())[5:7]) if (self._meter.since or "")[:4] == str(now.year) else now.month
+            first = int((since or now.date().isoformat())[5:7]) if (since or "")[:4] == str(now.year) else now.month
             return round(pricing.fees_month * max(0, now.month - first) + pricing.fees_so_far(now), 4)
         return 0.0
 
@@ -255,9 +378,10 @@ class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
 
     @property
     def native_value(self):
-        if self._meter.key is None:
+        t = self._price.totals(self._meter.period)
+        if t is None:
             return None
-        return round(self._meter.cost + self._fees, 4)
+        return round(t.cost + self._fees_since(t.since), 4)
 
     @property
     def last_reset(self):
@@ -265,14 +389,24 @@ class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        t = self._price.totals(self._meter.period)
+        since = t.since if t else self._meter.since
         attrs = {"period": self._meter.key, "energy_kwh": round(self._meter.energy, 3),
                  "energy_cost": round(self._meter.cost, 4), "meter_kwh": self._meter.last_kwh,
-                 "since": self._meter.since}
+                 "since": since, "meter_since": self._meter.since, "currency": self._meter.currency}
         if self._meter.period in ("month", "year"):
-            attrs["fixed_fees"] = self._fees
-        if self._meter.period == "year":
-            attrs["partial"] = bool(self._meter.since and self._meter.since[5:] != "01-01")
+            attrs["fixed_fees"] = self._fees_since(since)
+            attrs["partial"] = t.partial if t else _partial(self._meter)
+        if t:
+            attrs["source"], attrs["complete"] = t.source, t.complete
         return attrs
+
+
+def _partial(meter) -> bool:
+    """The month or the year is not whole: the adding up began after its first day (the card then says "Counting from 7 Dec")."""
+    if not meter.since or meter.key is None:
+        return False
+    return meter.since > meter.start(dt_util.now()).date().isoformat()
 
 
 class EnergySensor(_PriceEntity, SensorEntity):
@@ -289,7 +423,8 @@ class EnergySensor(_PriceEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return None if self._meter.key is None else round(self._meter.energy, 3)
+        t = self._price.totals(self._meter.period)
+        return None if t is None else round(t.kwh, 3)
 
     @property
     def last_reset(self):
@@ -297,9 +432,10 @@ class EnergySensor(_PriceEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        attrs = {"since": self._meter.since}
-        if self._meter.period == "year":
-            attrs["partial"] = bool(self._meter.since and self._meter.since[5:] != "01-01")
+        t = self._price.totals(self._meter.period)
+        attrs = {"since": t.since if t else self._meter.since}
+        if self._meter.period in ("month", "year"):
+            attrs["partial"] = t.partial if t else _partial(self._meter)
         return attrs
 
 
@@ -323,7 +459,7 @@ class RollingSensor(_PriceEntity, RestoreEntity, SensorEntity):
         last = await self.async_get_last_state()
         if last is not None and not self._price.rolling.hours:
             a = last.attributes
-            self._price.rolling.restore(a.get("hours"), a.get("meter_kwh"), a.get("began"))
+            self._price.rolling.restore(a.get("hours"), a.get("meter_kwh"), a.get("began"), a.get("currency"))
             self._price.update()
         self.hass.async_create_task(self._async_seed())
 
@@ -361,19 +497,18 @@ class RollingSensor(_PriceEntity, RestoreEntity, SensorEntity):
 
     @property
     def native_value(self):
-        kwh, cost, _ = self._price.rolling.window(dt_util.now(), self._hours)
+        kwh, cost, _partial_, _known = self._price.window(self._hours)
         return round(cost, 4) if self._cost else round(kwh, 3)
 
     @property
     def extra_state_attributes(self):
         roll = self._price.rolling
-        now = dt_util.now()
-        partial = roll.window(now, self._hours)[2]
-        if self._cost and not roll.cost_known(now, self._hours):
-            partial = True          # hours filled from history without a recorded price
+        _kwh, _cost, partial, known = self._price.window(self._hours)
+        if self._cost and not known:
+            partial = True          # hours without a recorded price or in another currency
         attrs = {"partial": partial}
         if self._keeps:
-            attrs.update({"hours": roll.dump(), "meter_kwh": roll.last_kwh, "began": roll.began})
+            attrs.update({"hours": roll.dump(), "meter_kwh": roll.last_kwh, "began": roll.began, "currency": roll.currency})
         return attrs
 
 

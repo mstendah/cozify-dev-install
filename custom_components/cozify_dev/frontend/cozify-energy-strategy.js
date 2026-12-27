@@ -46,6 +46,7 @@ const STR = {
     history_last: "Last learning from history", cycles: "cycles", unknown_l: "unknown", known_l: "already known",
     metered: "Metered devices", device: "Device", status: "Status", subtracting: "subtracted", learning_n: "learning",
     mirror: "the meter itself", no_metered: "No metered devices found.", hints: "Hints", phase_short: "phase",
+    starting: "Home Assistant is starting. This page opens by itself in a moment.",
     no_meter: "Add appliance learning under Settings → Devices & services → Cozify first.", opt_advanced: "Advanced: the Learning tab",
     opt_luxury: "Luxury cards (needs button-card from the Marketplace)", opt_entry_id: "Meter",
     when: "When", suggestion: "Suggestion", q_title: "What was it?",
@@ -62,10 +63,10 @@ ai_why_chat: "A larger model reasons better in the chat; it", ai_why_quick: "A s
 ai_more: "Add another AI Task in Home Assistant to choose a different model for the chat and for quick jobs.", ai_more_link: "Open integrations",
 rep_title: "Something looks wrong?", rep_sub: "It looks like a fault in the app. You can report it to Cozify. Nothing is sent by itself.", rep_btn: "Report this to Cozify", rep_own: "In your own words", rep_draft: "Draft written by the AI (you can change it)", rep_prepare: "Prepare the mail", rep_open: "Open my mail app", rep_file: "Report file (attach it if you can)", rep_nosend: "Nothing is sent until you send the mail from your own mail app.", rep_fail: "Could not prepare the report.", rep_cancel: "Close", rep_happened: "What happened", rep_expected: "What was expected", rep_suggest: "Suggested fix (only a suggestion)",
 tell_changing: "changing power",
-tell_btn: "Tell about an appliance", tell_sub: "Something is running that was not recognised, or you want to add an appliance.", tell_name: "Name", tell_known: "Or pick one you have", tell_all: "Show all {0} names", tell_fewer: "Show fewer", tell_brand: "Brand (optional)", tell_model: "Model (optional)", tell_text: "What it is and how you use it (optional)", tell_when: "When?", tell_now: "It is on now", tell_used: "I just used it", tell_earlier: "Earlier", tell_add: "Just add it", tell_time: "When was it?", tell_which_on: "Which one is it?", tell_which_ev: "Which one was it?", tell_kw_since: "{0} kW since {1}", tell_ev_line: "{0} {1} · {2} kW · {3} min", tell_guessed: "guessed as {0}", tell_dont_see: "I don't see it", tell_none_on: "Nothing unrecognised is on right now. Say \"I don't see it\" to keep what you said.", tell_none_ev: "No event near that time. Say \"I don't see it\" to keep what you said.", tell_unclear_load: "This may be more than one appliance", tell_save: "Save", tell_cancel: "Cancel", tell_need_name: "Write a name first.", tell_fail: "Could not save it.", tell_r_pending: "Saved. When it switches off, it gets the name {0}.", tell_r_unseen: "Saved. The meter did not show it clearly, so nothing was named. I only link it later by asking you.", tell_r_added: "Added {0}.", tell_r_labelled: "Named {0} events as {1}.", tell_r_labelled1: "Named 1 event as {1}.", tell_r_changes: "Its power changes, so I can't recognise it by itself yet.", tell_r_unclear: "Several loads are on together, so I cannot tell them apart. Saved without naming anything.", tell_r_gone: "That one has just ended. Try again.", tell_r_undone: "Taken back.", tell_undo: "Undo", tell_said: "What you told me", tell_s_pending: "waiting for it to end", tell_s_applied: "named", tell_s_unseen: "kept, not linked", tell_s_added: "added", tell_s_undone: "taken back",
+tell_btn: "Tell about an appliance", tell_sub: "Something is running that was not recognised, or you want to add an appliance.", tell_name: "Name", tell_known: "Or pick one you have", tell_all: "Show all {0} names", tell_fewer: "Show fewer", tell_brand: "Brand (optional)", tell_model: "Model (optional)", tell_text: "What it is and how you use it (optional)", tell_when: "When?", tell_now: "It is on now", tell_used: "I just used it", tell_earlier: "Earlier", tell_add: "Just add it", tell_time: "When was it?", tell_which_on: "Which one is it?", tell_which_ev: "Which one was it?", tell_kw_since: "{0} since {1}", tell_ev_line: "{0} {1} · {2} · {3} min", tell_guessed: "guessed as {0}", tell_dont_see: "I don't see it", tell_none_on: "Nothing unrecognised is on right now. Say \"I don't see it\" to keep what you said.", tell_none_ev: "No event near that time. Say \"I don't see it\" to keep what you said.", tell_unclear_load: "This may be more than one appliance", tell_save: "Save", tell_cancel: "Cancel", tell_need_name: "Write a name first.", tell_fail: "Could not save it.", tell_r_pending: "Saved. When it switches off, it gets the name {0}.", tell_r_unseen: "Saved. The meter did not show it clearly, so nothing was named. I only link it later by asking you.", tell_r_added: "Added {0}.", tell_r_labelled: "Named {0} events as {1}.", tell_r_labelled1: "Named 1 event as {1}.", tell_r_changes: "Its power changes, so I can't recognise it by itself yet.", tell_r_unclear: "Several loads are on together, so I cannot tell them apart. Saved without naming anything.", tell_r_gone: "That one has just ended. Try again.", tell_r_undone: "Taken back.", tell_undo: "Undo", tell_said: "What you told me", tell_s_pending: "waiting for it to end", tell_s_applied: "named", tell_s_unseen: "kept, not linked", tell_s_added: "added", tell_s_undone: "taken back",
 mem_title: "What your home knows", mem_sub: "Facts you told the chat. It uses them in every later chat.", mem_empty: "Nothing yet. When you tell the chat something about your home, it is noted here.", mem_edit: "Edit", mem_delete: "Delete", mem_save: "Save", mem_cancel: "Cancel", mem_always: "always", mem_failed: "Could not change it.", mem_load_failed: "Could not load what your home knows.",
 noted: "Noted", p_always: "always", p_now: "now", p_from: "from", p_until: "until", p_unclear: "time not clear", checking: "Checking", ai_fallback_failed: "The AI service you chose for the chat did not answer, so the main one did.", ai_fallback_gone: "The AI service you chose for the chat is gone, so the main one answers.",
-ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to understand the appliances you describe.", ai_switch: "AI Assistant", ai_service: "AI service", ai_none: "No AI Task found in Home Assistant. Add one under Settings > Devices & services.", ai_pick: "Pick an AI service first.", ai_decide: "Let the AI Assistant decide clear cases", ai_ask: "Let the AI Assistant suggest names for unknown events", ai_privacy: "Only what one request needs is sent to the AI service you pick: the numbers of the event, of the learning around it, the names of your appliances, and what you have told the chat. With a cloud service it leaves your home. Off keeps everything local.", ai_save: "Save", ai_saved: "Saved. The integration reloads for a moment.", ai_error: "Could not save. Only an administrator can change settings.", ai_failed: "Could not save. Check the AI service and try again.",
+ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to understand the appliances you describe.", ai_switch: "AI Assistant", ai_service: "AI service", ai_none: "No AI Task found in Home Assistant. Add one under Settings > Devices & services.", ai_pick: "Pick an AI service first.", ai_decide: "Tell clearly different appliances apart without asking you", ai_ask: "Suggest names and answer questions in the chat", ai_privacy: "Only what one request needs is sent to the AI service you pick: the numbers of the event, of the learning around it, the names of your appliances, and what you have told the chat. With a cloud service it leaves your home. Off keeps everything local.", ai_save: "Save", ai_saved: "Saved. The integration reloads for a moment.", ai_error: "Could not save. Only an administrator can change settings.", ai_failed: "Could not save. Check the AI service and try again.",
     hh_title: "Your household", hh_sub: "A few answers help the learning. Leave out what does not apply.", hh_heating: "How the home is heated", hh_have: "What the home has", hh_model: "Brand and model (optional)", hh_save: "Save", hh_saved: "Saved. Reload the page to see it applied.", hh_error: "Could not save. Only an administrator can change settings.", hh_failed: "Could not save. Reload the page and try again.", heat_district: "District heating", heat_electric: "Direct electric heating", heat_heat_pump: "Heat pump", heat_other: "Other (wood, oil, gas)", kind_ev: "Electric car", kind_sauna: "Electric sauna", kind_air_heat_pump: "Air heat pump", kind_water_heater: "Electric water heater", kind_floor_heating: "Electric floor heating", kind_car_heater: "Car heater", kind_dishwasher: "Dishwasher", kind_washer: "Washing machine", kind_dryer: "Tumble dryer",
     d_tap: "Tap an appliance for its consumption and cost.", d_now: "Now", d_today: "Today", d_week: "7 days",
     d_month: "This month", d_measured: "Measured by the device itself", d_derived: "Seen in its own temperature",
@@ -95,7 +96,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.",
     today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month",
     flow_unknown: "Unidentified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
-    q_waiting: "{0} more waiting", t_all: "Show all {0} events", unused_today: "{0} not used today", unused_week: "{0} not used in 7 days", unused_month: "{0} not used this month",
+    q_waiting: "{0} more waiting", t_all: "Show all", unused_today: "{0} not used today", unused_week: "{0} not used in 7 days", unused_month: "{0} not used this month",
     g_title: "{0} similar events", g_same: "{0} times on {1} between {2} and {3}: something drew about {4} for {5}", g_span: "{0} times between {1} {2} and {3} {4}: something drew about {5} for {6}",
     g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
     ask_scope_group: "The AI Assistant sees these {0} events, the other groups of unnamed events and your appliances.", ask_name_all: "Name all {0} events {1}?", ask_do_all: "Do it for all {0}", ask_name_btn: "Name all {0}: {1}",
@@ -123,6 +124,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     history_last: "Senaste historikinlärning", cycles: "cykler", unknown_l: "okända", known_l: "redan kända",
     metered: "Mätande enheter", device: "Enhet", status: "Status", subtracting: "dras av", learning_n: "lär sig",
     mirror: "mätaren själv", no_metered: "Inga effektmätta enheter hittade.", hints: "Ledtrådar", phase_short: "fas",
+    starting: "Home Assistant startar. Sidan öppnas av sig själv om en stund.",
     no_meter: "Lägg först till appinlärningen under Inställningar → Enheter och tjänster → Cozify.",
     opt_advanced: "Avancerat: fliken Inlärning", opt_luxury: "Lyxkort (kräver button-card från Marketplace)",
     opt_entry_id: "Mätare", when: "När", suggestion: "Förslag",
@@ -140,10 +142,10 @@ ai_why_chat: "En större modell resonerar bättre i chatten; den", ai_why_quick:
 ai_more: "Lägg till ytterligare en AI Task i Home Assistant för att välja en annan modell för chatten och för snabba uppgifter.", ai_more_link: "Öppna integrationer",
 rep_title: "Ser något fel ut?", rep_sub: "Det ser ut som ett fel i appen. Du kan rapportera det till Cozify. Inget skickas av sig självt.", rep_btn: "Rapportera detta till Cozify", rep_own: "Med dina egna ord", rep_draft: "Utkast skrivet av AI (du kan ändra det)", rep_prepare: "Förbered mejlet", rep_open: "Öppna min mejlapp", rep_file: "Rapportfil (bifoga den om du kan)", rep_nosend: "Inget skickas förrän du skickar mejlet från din egen mejlapp.", rep_fail: "Rapporten kunde inte förberedas.", rep_cancel: "Stäng", rep_happened: "Vad hände", rep_expected: "Vad som väntades", rep_suggest: "Förslag på lösning (bara ett förslag)",
 tell_changing: "varierande effekt",
-tell_btn: "Berätta om en apparat", tell_sub: "Något går som inte känts igen, eller så vill du lägga till en apparat.", tell_name: "Namn", tell_known: "Eller välj en du har", tell_all: "Visa alla {0} namn", tell_fewer: "Visa färre", tell_brand: "Märke (valfritt)", tell_model: "Modell (valfritt)", tell_text: "Vad den är och hur du använder den (valfritt)", tell_when: "När?", tell_now: "Den är på nu", tell_used: "Jag använde den nyss", tell_earlier: "Tidigare", tell_add: "Lägg bara till", tell_time: "När var det?", tell_which_on: "Vilken är det?", tell_which_ev: "Vilken var det?", tell_kw_since: "{0} kW sedan {1}", tell_ev_line: "{0} {1} · {2} kW · {3} min", tell_guessed: "gissad som {0}", tell_dont_see: "Jag ser den inte", tell_none_on: "Inget okänt är på just nu. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_none_ev: "Ingen händelse nära den tiden. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_unclear_load: "Detta kan vara fler än en apparat", tell_save: "Spara", tell_cancel: "Avbryt", tell_need_name: "Skriv ett namn först.", tell_fail: "Kunde inte sparas.", tell_r_pending: "Sparat. När den stängs av får den namnet {0}.", tell_r_unseen: "Sparat. Mätaren visade den inte tydligt, så inget namngavs. Jag kopplar den senare bara genom att fråga dig.", tell_r_added: "{0} har lagts till.", tell_r_labelled: "Namngav {0} händelser som {1}.", tell_r_labelled1: "Namngav 1 händelse som {1}.", tell_r_changes: "Dess effekt ändras, så jag kan inte känna igen den själv ännu.", tell_r_unclear: "Flera laster är på samtidigt, så jag kan inte skilja dem åt. Sparat utan att namnge något.", tell_r_gone: "Den har just slutat. Försök igen.", tell_r_undone: "Återtaget.", tell_undo: "Ångra", tell_said: "Vad du sagt", tell_s_pending: "väntar på att den ska sluta", tell_s_applied: "namngiven", tell_s_unseen: "sparad, inte kopplad", tell_s_added: "tillagd", tell_s_undone: "återtagen",
+tell_btn: "Berätta om en apparat", tell_sub: "Något går som inte känts igen, eller så vill du lägga till en apparat.", tell_name: "Namn", tell_known: "Eller välj en du har", tell_all: "Visa alla {0} namn", tell_fewer: "Visa färre", tell_brand: "Märke (valfritt)", tell_model: "Modell (valfritt)", tell_text: "Vad den är och hur du använder den (valfritt)", tell_when: "När?", tell_now: "Den är på nu", tell_used: "Jag använde den nyss", tell_earlier: "Tidigare", tell_add: "Lägg bara till", tell_time: "När var det?", tell_which_on: "Vilken är det?", tell_which_ev: "Vilken var det?", tell_kw_since: "{0} sedan {1}", tell_ev_line: "{0} {1} · {2} · {3} min", tell_guessed: "gissad som {0}", tell_dont_see: "Jag ser den inte", tell_none_on: "Inget okänt är på just nu. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_none_ev: "Ingen händelse nära den tiden. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_unclear_load: "Detta kan vara fler än en apparat", tell_save: "Spara", tell_cancel: "Avbryt", tell_need_name: "Skriv ett namn först.", tell_fail: "Kunde inte sparas.", tell_r_pending: "Sparat. När den stängs av får den namnet {0}.", tell_r_unseen: "Sparat. Mätaren visade den inte tydligt, så inget namngavs. Jag kopplar den senare bara genom att fråga dig.", tell_r_added: "{0} har lagts till.", tell_r_labelled: "Namngav {0} händelser som {1}.", tell_r_labelled1: "Namngav 1 händelse som {1}.", tell_r_changes: "Dess effekt ändras, så jag kan inte känna igen den själv ännu.", tell_r_unclear: "Flera laster är på samtidigt, så jag kan inte skilja dem åt. Sparat utan att namnge något.", tell_r_gone: "Den har just slutat. Försök igen.", tell_r_undone: "Återtaget.", tell_undo: "Ångra", tell_said: "Vad du sagt", tell_s_pending: "väntar på att den ska sluta", tell_s_applied: "namngiven", tell_s_unseen: "sparad, inte kopplad", tell_s_added: "tillagd", tell_s_undone: "återtagen",
 mem_title: "Vad ditt hem vet", mem_sub: "Fakta du berättat för chatten. Den använder dem i varje senare chatt.", mem_empty: "Inget ännu. När du berättar något om ditt hem för chatten noteras det här.", mem_edit: "Ändra", mem_delete: "Ta bort", mem_save: "Spara", mem_cancel: "Avbryt", mem_always: "alltid", mem_failed: "Kunde inte ändras.", mem_load_failed: "Kunde inte läsa vad ditt hem vet.",
 noted: "Noterat", p_always: "alltid", p_now: "nu", p_from: "från", p_until: "till", p_unclear: "tiden är oklar", checking: "Kontrollerar", ai_fallback_failed: "AI-tjänsten du valde för chatten svarade inte, så huvudtjänsten gjorde det.", ai_fallback_gone: "AI-tjänsten du valde för chatten finns inte kvar, så huvudtjänsten svarar.",
-ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händelser och förstå apparaterna du beskriver.", ai_switch: "AI-assistent", ai_service: "AI-tjänst", ai_none: "Ingen AI Task hittades i Home Assistant. Lägg till en under Inställningar > Enheter och tjänster.", ai_pick: "Välj en AI-tjänst först.", ai_decide: "Låt AI-assistenten avgöra tydliga fall", ai_ask: "Låt AI-assistenten föreslå namn på okända händelser", ai_privacy: "Bara det som en förfrågan behöver skickas till AI-tjänsten du väljer: siffrorna för händelsen och för inlärningen runt den, namnen på dina apparater och det du berättat för chatten. Med en molntjänst lämnar det ditt hem. Av håller allt lokalt.", ai_save: "Spara", ai_saved: "Sparat. Integrationen laddas om en stund.", ai_error: "Det gick inte att spara. Bara en administratör kan ändra inställningar.", ai_failed: "Det gick inte att spara. Kontrollera AI-tjänsten och försök igen.",
+ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händelser och förstå apparaterna du beskriver.", ai_switch: "AI-assistent", ai_service: "AI-tjänst", ai_none: "Ingen AI Task hittades i Home Assistant. Lägg till en under Inställningar > Enheter och tjänster.", ai_pick: "Välj en AI-tjänst först.", ai_decide: "Skilj tydligt olika apparater åt utan att fråga dig", ai_ask: "Föreslå namn och svara på frågor i chatten", ai_privacy: "Bara det som en förfrågan behöver skickas till AI-tjänsten du väljer: siffrorna för händelsen och för inlärningen runt den, namnen på dina apparater och det du berättat för chatten. Med en molntjänst lämnar det ditt hem. Av håller allt lokalt.", ai_save: "Spara", ai_saved: "Sparat. Integrationen laddas om en stund.", ai_error: "Det gick inte att spara. Bara en administratör kan ändra inställningar.", ai_failed: "Det gick inte att spara. Kontrollera AI-tjänsten och försök igen.",
     hh_title: "Ditt hushåll", hh_sub: "Några svar hjälper inlärningen. Hoppa över det som inte gäller.", hh_heating: "Hur hemmet värms upp", hh_have: "Vad hemmet har", hh_model: "Märke och modell (valfritt)", hh_save: "Spara", hh_saved: "Sparat. Ladda om sidan för att se det.", hh_error: "Det gick inte att spara. Bara en administratör kan ändra inställningar.", hh_failed: "Det gick inte att spara. Ladda om sidan och försök igen.", heat_district: "Fjärrvärme", heat_electric: "Direkt eluppvärmning", heat_heat_pump: "Värmepump", heat_other: "Annat (ved, olja, gas)", kind_ev: "Elbil", kind_sauna: "Elbastu", kind_air_heat_pump: "Luftvärmepump", kind_water_heater: "Elvattenberedare", kind_floor_heating: "Elgolvvärme", kind_car_heater: "Motorvärmare", kind_dishwasher: "Diskmaskin", kind_washer: "Tvättmaskin", kind_dryer: "Torktumlare", d_tap: "Tryck på en apparat för att se förbrukning och kostnad.", d_now: "Nu",
     d_today: "I dag", d_week: "7 dagar", d_month: "Den här månaden", d_measured: "Mäts av enheten själv",
     d_derived: "Syns i sin egen temperatur", d_named: "Namngiven av dig", d_guess: "En gissning: bekräfta om den stämmer",
@@ -172,7 +174,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.",
     today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad",
     flow_unknown: "Oidentifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag",
-    flow_total: "I dag", q_waiting: "{0} till väntar", t_all: "Visa alla {0} händelser", unused_today: "{0} oanvända i dag", unused_week: "{0} oanvända på 7 dagar", unused_month: "{0} oanvända den här månaden",
+    flow_total: "I dag", q_waiting: "{0} till väntar", t_all: "Visa alla", unused_today: "{0} oanvända i dag", unused_week: "{0} oanvända på 7 dagar", unused_month: "{0} oanvända den här månaden",
     g_title: "{0} liknande händelser", g_same: "{0} gånger {1} mellan {2} och {3}: något drog ungefär {4} i {5}", g_span: "{0} gånger mellan {1} {2} och {3} {4}: något drog ungefär {5} i {6}",
     g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
     ask_scope_group: "AI-assistenten ser de här {0} händelserna, de andra grupperna av namnlösa händelser och dina apparater.", ask_name_all: "Namnge alla {0} händelser {1}?", ask_do_all: "Gör det för alla {0}", ask_name_btn: "Namnge alla {0}: {1}",
@@ -200,7 +202,8 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     started: "alkoi", history_last: "Viimeisin historiasta oppiminen", cycles: "jaksoa", unknown_l: "tuntematonta",
     known_l: "jo tunnettua", metered: "Mittaavat laitteet", device: "Laite", status: "Tila",
     subtracting: "vähennetään", learning_n: "oppii", mirror: "mittari itse", no_metered: "Tehoa mittaavia laitteita ei löytynyt.",
-    hints: "Vihjeet", phase_short: "vaihe", no_meter: "Lisää ensin laitteiden tunnistus kohdassa Asetukset → Laitteet ja palvelut → Cozify.",
+    hints: "Vihjeet", phase_short: "vaihe", starting: "Home Assistant käynnistyy. Sivu avautuu itsestään hetken kuluttua.",
+    no_meter: "Lisää ensin laitteiden tunnistus kohdassa Asetukset → Laitteet ja palvelut → Cozify.",
     opt_advanced: "Edistynyt: Oppiminen-välilehti", opt_luxury: "Ylelliset kortit (vaatii button-cardin Marketplacesta)",
     opt_entry_id: "Mittari", when: "Milloin", suggestion: "Ehdotus",
     q_title: "Mikä se oli?", u_title: "Näin sitä käytetään", u_runs: "Käy noin {0} kertaa vuorokaudessa",
@@ -217,10 +220,10 @@ ai_why_chat: "Suurempi malli päättelee keskustelussa paremmin; se", ai_why_qui
 ai_more: "Lisää toinen AI Task Home Assistantiin, niin voit valita eri mallin keskustelulle ja nopeille tehtäville.", ai_more_link: "Avaa integraatiot",
 rep_title: "Näyttääkö jokin vialta?", rep_sub: "Tämä näyttää sovelluksen viasta. Voit ilmoittaa siitä Cozifylle. Mitään ei lähetetä itsestään.", rep_btn: "Ilmoita tämä Cozifylle", rep_own: "Omin sanoin", rep_draft: "Tekoälyn kirjoittama luonnos (voit muokata sitä)", rep_prepare: "Valmistele viesti", rep_open: "Avaa sähköpostisovellukseni", rep_file: "Raporttitiedosto (liitä se, jos voit)", rep_nosend: "Mitään ei lähetetä, ennen kuin lähetät viestin omasta sähköpostisovelluksestasi.", rep_fail: "Raportin valmistelu ei onnistunut.", rep_cancel: "Sulje", rep_happened: "Mitä tapahtui", rep_expected: "Mitä odotettiin", rep_suggest: "Korjausehdotus (vain ehdotus)",
 tell_changing: "vaihteleva teho",
-tell_btn: "Kerro laitteesta", tell_sub: "Jokin on päällä, mitä ei tunnistettu, tai haluat lisätä laitteen.", tell_name: "Nimi", tell_known: "Tai valitse oma laitteesi", tell_all: "Näytä kaikki {0} nimeä", tell_fewer: "Näytä vähemmän", tell_brand: "Merkki (valinnainen)", tell_model: "Malli (valinnainen)", tell_text: "Mikä se on ja miten käytät sitä (valinnainen)", tell_when: "Milloin?", tell_now: "Se on päällä nyt", tell_used: "Käytin sitä juuri", tell_earlier: "Aiemmin", tell_add: "Lisää vain", tell_time: "Milloin se oli?", tell_which_on: "Mikä niistä se on?", tell_which_ev: "Mikä niistä se oli?", tell_kw_since: "{0} kW alkaen {1}", tell_ev_line: "{0} {1} · {2} kW · {3} min", tell_guessed: "arvattu: {0}", tell_dont_see: "En näe sitä", tell_none_on: "Mitään tunnistamatonta ei ole nyt päällä. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_none_ev: "Ei tapahtumaa lähellä sitä aikaa. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_unclear_load: "Tämä voi olla useampi kuin yksi laite", tell_save: "Tallenna", tell_cancel: "Peruuta", tell_need_name: "Kirjoita ensin nimi.", tell_fail: "Tallennus ei onnistunut.", tell_r_pending: "Tallennettu. Kun se sammuu, se saa nimen {0}.", tell_r_unseen: "Tallennettu. Mittari ei näyttänyt sitä selvästi, joten mitään ei nimetty. Yhdistän sen myöhemmin vain kysymällä sinulta.", tell_r_added: "{0} lisätty.", tell_r_labelled: "Nimesin {0} tapahtumaa: {1}.", tell_r_labelled1: "Nimesin 1 tapahtuman: {1}.", tell_r_changes: "Sen teho muuttuu, joten en tunnista sitä vielä itse.", tell_r_unclear: "Useita kuormia on päällä yhtä aikaa, enkä pysty erottamaan niitä. Tallennettu nimeämättä mitään.", tell_r_gone: "Se on juuri loppunut. Yritä uudelleen.", tell_r_undone: "Peruttu.", tell_undo: "Kumoa", tell_said: "Mitä kerroit", tell_s_pending: "odottaa, että se loppuu", tell_s_applied: "nimetty", tell_s_unseen: "tallennettu, ei yhdistetty", tell_s_added: "lisätty", tell_s_undone: "peruttu",
+tell_btn: "Kerro laitteesta", tell_sub: "Jokin on päällä, mitä ei tunnistettu, tai haluat lisätä laitteen.", tell_name: "Nimi", tell_known: "Tai valitse oma laitteesi", tell_all: "Näytä kaikki {0} nimeä", tell_fewer: "Näytä vähemmän", tell_brand: "Merkki (valinnainen)", tell_model: "Malli (valinnainen)", tell_text: "Mikä se on ja miten käytät sitä (valinnainen)", tell_when: "Milloin?", tell_now: "Se on päällä nyt", tell_used: "Käytin sitä juuri", tell_earlier: "Aiemmin", tell_add: "Lisää vain", tell_time: "Milloin se oli?", tell_which_on: "Mikä niistä se on?", tell_which_ev: "Mikä niistä se oli?", tell_kw_since: "{0} alkaen {1}", tell_ev_line: "{0} {1} · {2} · {3} min", tell_guessed: "arvattu: {0}", tell_dont_see: "En näe sitä", tell_none_on: "Mitään tunnistamatonta ei ole nyt päällä. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_none_ev: "Ei tapahtumaa lähellä sitä aikaa. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_unclear_load: "Tämä voi olla useampi kuin yksi laite", tell_save: "Tallenna", tell_cancel: "Peruuta", tell_need_name: "Kirjoita ensin nimi.", tell_fail: "Tallennus ei onnistunut.", tell_r_pending: "Tallennettu. Kun se sammuu, se saa nimen {0}.", tell_r_unseen: "Tallennettu. Mittari ei näyttänyt sitä selvästi, joten mitään ei nimetty. Yhdistän sen myöhemmin vain kysymällä sinulta.", tell_r_added: "{0} lisätty.", tell_r_labelled: "Nimesin {0} tapahtumaa: {1}.", tell_r_labelled1: "Nimesin 1 tapahtuman: {1}.", tell_r_changes: "Sen teho muuttuu, joten en tunnista sitä vielä itse.", tell_r_unclear: "Useita kuormia on päällä yhtä aikaa, enkä pysty erottamaan niitä. Tallennettu nimeämättä mitään.", tell_r_gone: "Se on juuri loppunut. Yritä uudelleen.", tell_r_undone: "Peruttu.", tell_undo: "Kumoa", tell_said: "Mitä kerroit", tell_s_pending: "odottaa, että se loppuu", tell_s_applied: "nimetty", tell_s_unseen: "tallennettu, ei yhdistetty", tell_s_added: "lisätty", tell_s_undone: "peruttu",
 mem_title: "Mitä kotisi tietää", mem_sub: "Keskustelulle kertomasi tiedot. Se käyttää niitä kaikissa myöhemmissä keskusteluissa.", mem_empty: "Ei vielä mitään. Kun kerrot keskustelulle jotain kodistasi, se kirjataan tänne.", mem_edit: "Muokkaa", mem_delete: "Poista", mem_save: "Tallenna", mem_cancel: "Peruuta", mem_always: "aina", mem_failed: "Muutos ei onnistunut.", mem_load_failed: "Kotisi tietojen lataus ei onnistunut.",
 noted: "Kirjattu", p_always: "aina", p_now: "nyt", p_from: "alkaen", p_until: "asti", p_unclear: "aika ei ole selvä", checking: "Tarkistetaan", ai_fallback_failed: "Keskustelulle valitsemasi tekoälypalvelu ei vastannut, joten pääpalvelu vastasi.", ai_fallback_gone: "Keskustelulle valitsemaasi tekoälypalvelua ei enää ole, joten pääpalvelu vastaa.",
-ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia tapahtumia ja ymmärtämään kuvaamasi laitteet.", ai_switch: "Tekoälyavustaja", ai_service: "Tekoälypalvelu", ai_none: "Home Assistantista ei löytynyt AI Taskia. Lisää sellainen kohdassa Asetukset > Laitteet ja palvelut.", ai_pick: "Valitse ensin tekoälypalvelu.", ai_decide: "Anna tekoälyavustajan ratkaista selvät tapaukset", ai_ask: "Anna tekoälyavustajan ehdottaa nimiä tuntemattomille tapahtumille", ai_privacy: "Valitsemallesi tekoälypalvelulle lähetetään vain se, mitä yksi pyyntö tarvitsee: tapahtuman ja sen ympärillä tapahtuneen oppimisen luvut, laitteidesi nimet ja se, mitä olet kertonut keskustelulle. Pilvipalvelun kanssa se poistuu kodistasi. Pois päältä kaikki pysyy paikallisena.", ai_save: "Tallenna", ai_saved: "Tallennettu. Integraatio latautuu hetken kuluttua uudelleen.", ai_error: "Tallennus ei onnistunut. Vain ylläpitäjä voi muuttaa asetuksia.", ai_failed: "Tallennus ei onnistunut. Tarkista tekoälypalvelu ja yritä uudelleen.",
+ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia tapahtumia ja ymmärtämään kuvaamasi laitteet.", ai_switch: "Tekoälyavustaja", ai_service: "Tekoälypalvelu", ai_none: "Home Assistantista ei löytynyt AI Taskia. Lisää sellainen kohdassa Asetukset > Laitteet ja palvelut.", ai_pick: "Valitse ensin tekoälypalvelu.", ai_decide: "Erota selvästi eri laitteet toisistaan kysymättä sinulta", ai_ask: "Ehdota nimiä ja vastaa kysymyksiin keskustelussa", ai_privacy: "Valitsemallesi tekoälypalvelulle lähetetään vain se, mitä yksi pyyntö tarvitsee: tapahtuman ja sen ympärillä tapahtuneen oppimisen luvut, laitteidesi nimet ja se, mitä olet kertonut keskustelulle. Pilvipalvelun kanssa se poistuu kodistasi. Pois päältä kaikki pysyy paikallisena.", ai_save: "Tallenna", ai_saved: "Tallennettu. Integraatio latautuu hetken kuluttua uudelleen.", ai_error: "Tallennus ei onnistunut. Vain ylläpitäjä voi muuttaa asetuksia.", ai_failed: "Tallennus ei onnistunut. Tarkista tekoälypalvelu ja yritä uudelleen.",
     hh_title: "Kotitaloutesi", hh_sub: "Muutama vastaus auttaa oppimista. Jätä pois se, mikä ei koske sinua.", hh_heating: "Miten koti lämmitetään", hh_have: "Mitä kodissa on", hh_model: "Merkki ja malli (valinnainen)", hh_save: "Tallenna", hh_saved: "Tallennettu. Lataa sivu uudelleen nähdäksesi muutoksen.", hh_error: "Tallennus ei onnistunut. Vain ylläpitäjä voi muuttaa asetuksia.", hh_failed: "Tallennus ei onnistunut. Lataa sivu uudelleen ja yritä uudelleen.", heat_district: "Kaukolämpö", heat_electric: "Suora sähkölämmitys", heat_heat_pump: "Lämpöpumppu", heat_other: "Muu (puu, öljy, kaasu)", kind_ev: "Sähköauto", kind_sauna: "Sähkösauna", kind_air_heat_pump: "Ilmalämpöpumppu", kind_water_heater: "Sähkövaraaja", kind_floor_heating: "Sähkölattialämmitys", kind_car_heater: "Auton lämmitin", kind_dishwasher: "Astianpesukone", kind_washer: "Pyykinpesukone", kind_dryer: "Kuivausrumpu", d_tap: "Napauta laitetta nähdäksesi kulutuksen ja kustannuksen.",
     d_now: "Nyt", d_today: "Tänään", d_week: "7 päivää", d_month: "Tämä kuukausi", d_measured: "Laite mittaa itse",
     d_derived: "Näkyy omassa lämpötilassaan", d_named: "Sinun nimeämäsi", d_guess: "Arvaus: vahvista, jos se on oikein",
@@ -251,7 +254,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.",
     today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi",
     flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään",
-    flow_total: "Tänään", q_waiting: "{0} odottaa vielä", t_all: "Näytä kaikki {0} tapahtumaa", unused_today: "{0} käyttämätöntä tänään", unused_week: "{0} käyttämätöntä 7 päivässä", unused_month: "{0} käyttämätöntä tässä kuussa",
+    flow_total: "Tänään", q_waiting: "{0} odottaa vielä", t_all: "Näytä kaikki", unused_today: "{0} käyttämätöntä tänään", unused_week: "{0} käyttämätöntä 7 päivässä", unused_month: "{0} käyttämätöntä tässä kuussa",
     g_title: "{0} vastaavaa tapahtumaa", g_same: "{0} kertaa {1} välillä {2}–{3}: jokin veti noin {4} {5} ajan", g_span: "{0} kertaa välillä {1} {2} ja {3} {4}: jokin veti noin {5} {6} ajan",
     g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
     ask_scope_group: "Tekoälyavustaja näkee nämä {0} tapahtumaa, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_name_all: "Nimetäänkö kaikki {0} tapahtumaa {1}?", ask_do_all: "Tee se kaikille {0}", ask_name_btn: "Nimeä kaikki {0}: {1}",
@@ -331,7 +334,7 @@ function luxAppliance(entity, l) {
     custom_fields: {
       st: `[[[ const w=${words}; if (!entity) return '–'; return entity.state === 'on' ? w.on : w.off; ]]]`,
       info: `[[[ const w=${words}; const a = entity ? entity.attributes : {}; const o = []; ` +
-        `if (a.last_power_w) o.push((a.last_power_w / 1000).toFixed(1).replace('.', '${comma}') + ' kW'); ` +
+        `if (a.last_power_w) o.push(a.last_power_w < 999.5 ? Math.round(a.last_power_w) + ' W' : (a.last_power_w / 1000).toFixed(1).replace('.', '${comma}') + ' kW'); ` +
         `if (a.last_end) o.push(new Date(a.last_end).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})); ` +
         `if (a.energy_today_kwh != null) o.push(Number(a.energy_today_kwh).toFixed(1).replace('.', '${comma}') + ' kWh ' + w.today); ` +
         `return o.join(' · '); ]]]`,
@@ -439,6 +442,11 @@ const grid2 = (cards) => ({ type: "grid", columns: 2, square: false, cards });
 const full = (card) => ({ ...card, grid_options: { columns: "full", rows: "auto" } });
 // The decimal mark follows the number format chosen in Home Assistant (set when the dashboard is generated).
 let DEC = ".";
+// Power as people read it: whole watts below 1 kW, kW with one decimal above
+// Bring what was just opened into view: on a phone its top under the header (what follows is still loading, so its height
+// says nothing yet), on a wide screen only as far as needed
+const reveal = (el) => { const wide = window.innerWidth >= 900; el.style.scrollMarginTop = "72px"; el.scrollIntoView({ behavior: "smooth", block: wide ? "nearest" : "start" }); };
+const powerText = (w, dec) => (Math.round(w) < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toFixed(1).replace(".", dec || DEC)} kW`);
 const decimalMark = (hass, l) => {
   const nf = hass && hass.locale && hass.locale.number_format;
   if (nf === "decimal_comma" || nf === "space_comma") return ",";
@@ -626,7 +634,7 @@ function detailSection(e, l) {
     const use = (k, c) => (k == null ? '–' : n(k, k < 10 ? 2 : 1) + ' kWh') + (c >= 0.005 ? ' · ' + n(c, 2) + ' ' + cur : '');
     const src = a.source === 'measured' ? '${T(l, "d_measured")}' : a.source === 'derived' ? '${T(l, "d_derived")}' : a.source === 'named' ? '${T(l, "d_named")}' : '${T(l, "d_guess")}';
     const hm = (t) => { if (!t) return ''; const d = new Date(t * 1000), p = (x) => String(x).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
-    const now = a.running ? (a.power_w >= 100 ? n(a.power_w / 1000, 1) + ' kW' : '${T(l, "running_w")}') : '${T(l, "off_w")}';
+    const now = a.running ? (a.power_w >= 1 ? (a.power_w < 999.5 ? Math.round(a.power_w) + ' W' : n(a.power_w / 1000, 1) + ' kW') : '${T(l, "running_w")}') : '${T(l, "off_w")}';
     let out = '<div style="display:flex;justify-content:space-between;gap:8px;padding-bottom:4px">' +
       '<span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgb(' + BLUE + ')">' + (a.source === 'recognised' ? '${T(l, "k_guess")}' : '${T(l, "k_app")}') + '</span>' +
       '<span style="font-size:12px;color:var(--secondary-text-color)">✕ ${T(l, "k_close")}</span></div>';
@@ -640,12 +648,12 @@ function detailSection(e, l) {
     if (!u) { if (a.source !== 'measured') out += muted('${T(l, "u_none")}'); }
     else {
       const bits = [];
-      let first = (u.per_day >= 1 ? '${T(l, "u_runs")}'.replace('{0}', n(u.per_day, u.per_day < 10 ? 1 : 0)) : '${T(l, "u_runs_rare")}'.replace('{0}', u.runs));
+      let first = (u.per_day >= 1 && u.runs >= 5 ? '${T(l, "u_runs")}'.replace('{0}', n(u.per_day, u.per_day < 10 ? 1 : 0)) : '${T(l, "u_runs_rare")}'.replace('{0}', u.runs));
       if (u.every_min) first += ', ' + '${T(l, "u_every")}'.replace('{0}', span(u.every_min));
       if (u.minutes) first += ', ' + '${T(l, "u_len")}'.replace('{0}', span(u.minutes));
       bits.push(first + '.');
       const shape = [];
-      if (u.power_w) shape.push('${T(l, "u_power")}'.replace('{0}', u.power_w >= 1000 ? n(u.power_w / 1000, 1) + ' kW' : u.power_w + ' W'));
+      if (u.power_w) shape.push('${T(l, "u_power")}'.replace('{0}', u.power_w >= 1000 ? n(u.power_w / 1000, 1) + ' kW' : Math.round(u.power_w) + ' W'));
       if (u.lines) shape.push('${T(l, "u_on")}'.replace('{0}', u.lines));
       else if (u.phases) shape.push(u.phases === 1 ? '${T(l, "u_phase1")}' : '${T(l, "u_phaseN")}'.replace('{0}', u.phases));
       if (u.instant != null) shape.push(u.instant ? '${T(l, "u_instant")}' : '${T(l, "u_ramps")}');
@@ -786,7 +794,7 @@ function powerChart(meter, power, apex, hass, l) {
       now: { show: true, color: "#ffd54f", label: "" },
       apex_config: { chart: { height: 160, stacked: power.length > 1 && !meter.total }, legend: { show: false }, stroke: { width: 1.8 },
         fill: { type: "gradient", gradient: { opacityFrom: 0.45, opacityTo: 0.02 } }, grid: { borderColor: "rgba(255,255,255,0.08)" } },
-      yaxis: [{ decimals: 1, min: 0, apex_config: { labels: { formatter: "EVAL:function (v) { return v.toFixed(1).replace('.', '" + comma + "'); }" } } }],
+      yaxis: [{ decimals: 1, min: 0, apex_config: { labels: { formatter: "EVAL:function (v) { return v.toFixed(1).replace('.', '" + comma + "') + ' kW'; }" } } }],
       series: power.map((id, i) => ({ entity: id, name: power.length > 1 && !meter.total ? `L${i + 1}` : T(l, "power_now"),
         color: ["#ffb300", "#ff7043", "#4fc3f7"][i % 3], extend_to: "now", type: "area",
         ...(unitW ? { transform: "return x / 1000;" } : {}) })) })
@@ -804,7 +812,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
     const ids = JSON.stringify(power);
     const kwJs = `(${ids}.reduce((a, id) => { const s = states[id]; if (!s) return a; const n = parseFloat(s.state); if (Number.isNaN(n)) return a; return a + (String(s.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? n : n / 1000); }, 0))`;
     hero.push(luxGauge({ entity: power[0], update: power, valueJs: kwJs, max: fuseMaxKw(hass, meter, power.length, cfg.max_kw), label: T(l, "power_now"),
-      zones: [[0.5, "102,187,106"], [0.8, "255,179,0"], [1, "239,83,80"]], textJs: `${fmt}(${kwJs}, 1) + ' kW'` }));
+      zones: [[0.5, "102,187,106"], [0.8, "255,179,0"], [1, "239,83,80"]], textJs: `((k) => (k > -0.9995 && k < 0.9995 ? Math.round(k * 1000) + ' W' : ${fmt}(k, 1) + ' kW'))(${kwJs})` }));
   }
   if (price) {
     // cents per kWh; green below price_medium, blue up to price_high, red above (set in the strategy options)
@@ -929,7 +937,7 @@ function meterCards(m, l, lux, hass, apex) {
       icon: [{ width: "22px" }, { color: `rgb(${rgb})` }], name: [{ "justify-self": "start" }, { "font-size": "14px" }, { "font-weight": "600" }],
       custom_fields: { v: [{ "justify-self": "end" }, { "font-size": "16px" }, { "font-weight": "300" }] } } });
   const kwJs = `((s) => { if (!s) return '–'; const n = parseFloat(s.state); if (Number.isNaN(n)) return '–'; ` +
-    `return (String(s.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? n : n / 1000).toFixed(1).replace('.', '${DEC}') + ' kW'; })(entity)`;
+    `const k = String(s.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? n : n / 1000; return Math.abs(k) < 0.9995 ? Math.round(k * 1000) + ' W' : k.toFixed(1).replace('.', '${DEC}') + ' kW'; })(entity)`;
   const powerRows = lux ? power.map((id, i) => flatRow(id, phases ? `L${i + 1}` : T(l, "power_now"), "mdi:flash", "255,179,0", kwJs)) : [];
   const priceJs = `((p) => (p ? p.v.toFixed(p.d).replace('.', '${DEC}') + ' ' + p.unit : '–'))(${PRICE_JS("entity")})`;
   const priceCard = lux && price ? flatRow(price, T(l, "price_now"), "mdi:cash", "255,179,0", priceJs) : null;
@@ -1114,15 +1122,14 @@ function settingsView(m, e, l, lux, advanced) {
   });
   const cards = [
     ...(features.length ? [heading(T(l, "set_features"), "mdi:toggle-switch-outline"), ...features] : []),
-    ...hiddenCards(l, lux),
     ...(m.ai ? [{ type: `custom:${TYPE}-ai-card`, entry_id: m.entry_id, ai: m.ai, grid_options: { columns: "full", rows: "auto" } },
       ...(m.ai.ask ? [{ type: `custom:${TYPE}-memory-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" } }] : [])] : []),
     heading(T(l, "set_more"), "mdi:cog-outline"),
     link("set_configure", "mdi:cog", AMBER, integration),
-    link("set_rooms", "mdi:floor-plan", AMBER, integration),
     ...(m.report ? [reportButton(l, lux)] : []),
     ...(advanced ? [link("set_learning", "mdi:brain", VIOLET, "__LEARNING__")] : []),
     link("set_repairs", "mdi:wrench-outline", RED, "/config/repairs"),
+    ...hiddenCards(l, lux),
     full({ type: "markdown", text_only: true, content: `<font color="gray">${T(l, "set_note")}</font>` }),
     DISCLAIMER(l)];
   return { title: T(l, "settings"), path: "settings", type: "sections", max_columns: 2,
@@ -1156,11 +1163,40 @@ function pointToSettings(views) {
   walk(views);
 }
 
+// Shown while Home Assistant starts and the meters are not there yet: asks again every few seconds and opens the page when they are.
+class CozifyStartingCard extends HTMLElement {
+  setConfig(config) { this._c = config; }
+  set hass(hass) {
+    this._hass = hass;
+    if (!this.firstChild) this.innerHTML = `<ha-card style="padding:20px;border-radius:18px;display:flex;gap:14px;align-items:center"><ha-icon icon="mdi:progress-clock" style="color:#ffca28"></ha-icon><span></span></ha-card>`;
+    if (!this._n) this.querySelector("span").textContent = this._c.text;
+  }
+  getCardSize() { return 1; }
+  connectedCallback() { clearInterval(this._t); this._t = setInterval(() => this._look(), 4000); }
+  disconnectedCallback() { clearInterval(this._t); }
+  async _look() {
+    const h = this._hass;
+    if (!h || h.connected === false || this._busy) return;
+    this._busy = true;
+    try {
+      const res = await h.callWS({ type: WS });
+      const running = !h.config || !h.config.state || h.config.state === "RUNNING";
+      if ((res.meters || []).length || running) { clearInterval(this._t); this._open(); }
+    } catch (err) {                 // not there yet: asked again; after some minutes it says what to do instead
+      this._n = (this._n || 0) + 1;
+      if (this._n > 60 && this._c.none) this.querySelector("span").textContent = this._c.none;
+    }
+    this._busy = false;
+  }
+  _open() { window.location.reload(); }
+}
+if (!customElements.get(`${TYPE}-starting-card`)) customElements.define(`${TYPE}-starting-card`, CozifyStartingCard);
+
 class CozifyEnergyDashboardStrategy extends HTMLElement {
   static async generate(config, hass) {
     const l = lang(hass);
     DEC = decimalMark(hass, l);
-    let meters = [];
+    let meters = [], starting = !!hass.config && !!hass.config.state && hass.config.state !== "RUNNING";
     try {
       const res = await hass.callWS({ type: WS });
       meters = res.meters || [];
@@ -1168,6 +1204,11 @@ class CozifyEnergyDashboardStrategy extends HTMLElement {
     } catch (err) {
       meters = [];
       HIDDEN = [];
+      starting = starting || (err && err.code) === "unknown_command";        // the integration is not there yet
+    }
+    if (!meters.length && starting) {
+      return { title: TITLE, views: [{ title: T(l, "appliances"), type: "sections", max_columns: 1,
+        sections: [{ type: "grid", cards: [{ type: `custom:${TYPE}-starting-card`, text: T(l, "starting"), none: T(l, "no_meter"), grid_options: { columns: "full", rows: "auto" } }] }] }] };
     }
     if (!meters.length) {
       const lux0 = config.luxury === false ? false : await defined("button-card", 1500);
@@ -1371,7 +1412,7 @@ class CozifyEventCard extends HTMLElement {
       const mid = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
       const age = Math.round((mid(now) - mid(d)) / 86400000);
       const day = age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + ".";
-      const kw = (x.power_w / 1000).toFixed(1).replace(".", c.comma);
+      const kw = powerText(x.power_w, c.comma);
       const mins = Math.max(1, Math.round(((x.end || x.start) - x.start) / 60));
       const ph = x.lines || (x.phases === 1 ? L.p1 : L.pN.replace("{0}", x.phases));      // which phases: "L2", "L1+L3"
       const choices = (x.choices || []).map((n, i) => [n, c.entities.choices[i]]).filter(([, id]) => id);
@@ -1382,7 +1423,7 @@ class CozifyEventCard extends HTMLElement {
         (this._all ? cands.map((n, i) => `<button class="opt cand sm" data-n="${i}" type="button"><ha-icon icon="mdi:tag-outline"></ha-icon>${esc(names[n] || n)}</button>`).join("") : "") : "";
       // A group is one card for all its events: how many, when, how big and how long, and that the answer covers them all
       const g = x.group;
-      let headInner = `${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw} kW</b> ${esc(L.for)} <b>${mins} ${esc(L.min)}</b> <span class="muted">(${esc(ph)})</span>`;
+      let headInner = `${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw}</b> ${esc(L.for)} <b>${mins} ${esc(L.min)}</b> <span class="muted">(${esc(ph)})</span>`;
       let groupLines = "";
       if (g) {
         const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000), dayOf = (t) => {
@@ -1391,7 +1432,7 @@ class CozifyEventCard extends HTMLElement {
         }, clk = (t) => `${p(t.getHours())}:${p(t.getMinutes())}`;
         const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
         const len = `<b>${m1 === m2 ? m1 : m1 + "–" + m2} ${esc(L.min)}</b>`;
-        const power = `<b class="kw">${(g.power_typ / 1000).toFixed(1).replace(".", c.comma)} kW</b>`;
+        const power = `<b class="kw">${powerText(g.power_typ, c.comma)}</b>`;
         const same = mid(d1) === mid(d2);
         const fill = (tpl, vals) => esc(tpl).replace(/\{(\d)\}/g, (_, i) => vals[Number(i)] ?? "");
         headInner = (same ? fill(L.gSame, [g.n, esc(dayOf(d2)), clk(d1), clk(d2), power, len])
@@ -1620,7 +1661,7 @@ class CozifyAskCard extends HTMLElement {
       const mid = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
       const age = Math.round((mid(now) - mid(d)) / 86400000);
       const day = age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + ".";
-      this._root.querySelector(".who .ev").textContent = `${L.about}: ${day} ${p2(d.getHours())}:${p2(d.getMinutes())} · ${(pa.power_w / 1000).toFixed(1)} kW · ${Math.max(1, Math.round(((pa.end || pa.start) - pa.start) / 60))} ${L.min}`;
+      this._root.querySelector(".who .ev").textContent = `${L.about}: ${day} ${p2(d.getHours())}:${p2(d.getMinutes())} · ${powerText(pa.power_w, DEC)} · ${Math.max(1, Math.round(((pa.end || pa.start) - pa.start) / 60))} ${L.min}`;
     }
     this._root.querySelector(".who .t").textContent = L.ai;
     if (!scope) { this._prefix = ""; this._root.querySelector(".who .sc").textContent = pa.group ? L.scopeGroup.replace("{0}", pa.group.n) : L.scope; }
@@ -1844,7 +1885,7 @@ class CozifyAiCard extends HTMLElement {
     // two services with the same name could not be told apart: those get their model, else a number, after the name
     // (never the entity id)
     const seen = {};
-    return all.map((x) => { if (all.filter((y) => y.name === x.name).length < 2) return x; seen[x.name] = (seen[x.name] || 0) + 1; return { ...x, name: `${x.name} (${x.model || seen[x.name]})` }; });
+    return all.map((x) => { if (all.filter((y) => y.name === x.name).length < 2) return x; seen[x.name] = (seen[x.name] || 0) + 1; return { ...x, name: `${x.name} (${all.filter((y) => y.name === x.name && y.model === x.model).length < 2 && x.model ? x.model : seen[x.name]})` }; });
   }
   // "small" or "large" by the patterns of the data file (energy/ai_models.json), or "" when the model is not known
   _family(x) {
@@ -1866,7 +1907,7 @@ class CozifyAiCard extends HTMLElement {
       `<div style="flex:1;font-size:14px">${hhEsc(label)}</div></div>`;
     const list = this._services();
     // one AI Task for each kind of job, only when there is more than one to choose from; a suggestion is a hint, never a switch
-    const label = (x) => `${x.name} · ${x.model ? x.model : T(l, "ai_model_unknown")}`;
+    const label = (x) => (x.model && x.name.includes(`(${x.model})`) ? x.name : `${x.name} · ${x.model ? x.model : T(l, "ai_model_unknown")}`);
     const picker = (key, title, desc, want) => {
       const main = list.find((x) => x.id === s.entity);
       const chips = [chip(!s[key], `data-job="${key}" data-id=""`, T(l, "ai_same") + (main ? ` (${main.name})` : ""), true)].concat(list.filter((x) => x.id !== s.entity).map((x) => {
@@ -2055,7 +2096,7 @@ class CozifyTellCard extends HTMLElement {
     if (!this._config) return;
     const l = this._l(), s = this._s, rgb = "255,202,40", st = s.st || { loads: [], names: [], statements: [] };
     const clock = (t) => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
-    const kw = (w) => (w / 1000).toFixed(1).replace(".", this._config.dec || ".");
+    const kw = (w) => powerText(w, this._config.dec || ".");
     const chip = (attr, label, on, wide) => `<div role="button" tabindex="0" ${attr} aria-pressed="${on ? "true" : "false"}" style="cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;min-height:22px;${wide ? "width:100%;box-sizing:border-box;" : ""}` +
       `border:1px solid rgba(${rgb},${on ? 0.95 : 0.3});background:${on ? `rgba(255,255,255,0.04)` : "rgba(255,255,255,0.03)"};${on ? `` : ""}color:var(--primary-text-color)">${hhEsc(label)}</div>`;
     const field = (key, label, ph, area) => `<label style="display:block;margin-top:12px"><span style="display:block;font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(label)}</span>` +
@@ -2091,7 +2132,7 @@ class CozifyTellCard extends HTMLElement {
       `<div style="display:flex;gap:8px;margin-top:16px">${chip("data-save", T(l, "tell_save"), true)}${chip("data-cancel", T(l, "tell_cancel"), false)}</div></div>`;
     const said = (st.statements || []).filter((x) => x.state !== "undone").slice(0, 4);
     const list = said.length ? `<div style="margin-top:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px"><div style="font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(T(l, "tell_said"))}</div>` +
-      said.map((x) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><div style="flex:1;min-width:0;font-size:14px">${hhEsc(x.name)} <span style="opacity:.6;font-size:12px">· ${hhEsc(T(l, "tell_s_" + x.state))}</span></div>` +
+      said.map((x) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><div style="flex:1;min-width:0;font-size:14px">${hhEsc(x.name)} <span style="opacity:.6;font-size:12px">· ${hhEsc(T(l, "tell_s_" + x.state))}${x.at ? " · " + hhEsc(new Date(x.at * 1000).toLocaleDateString(l, { day: "numeric", month: "numeric" }) + " " + clock(x.at)) : ""}</span></div>` +
         (x.state === "pending" || x.state === "applied" ? chip(`data-undo="${x.id}"`, T(l, "tell_undo"), false) : "") + `</div>`).join("") + `</div>` : "";
     const keep = focusedField(this);
     this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);background:var(--ha-card-background, var(--card-background-color));">` +
@@ -2235,7 +2276,7 @@ class CozifyTilesCard extends HTMLElement {
       let n = this;
       while (n && !(n.nextElementSibling && n.nextElementSibling.getBoundingClientRect().height > 0)) n = up(n);
       const next = n && n.nextElementSibling;
-      if (next && next.getBoundingClientRect().height > 0) next.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (next && next.getBoundingClientRect().height > 0) reveal(next);
     }, 350);
   }
   _paint() {
@@ -2271,7 +2312,7 @@ class CozifyTilesCard extends HTMLElement {
     const fEl = this._root.querySelector(".flt");
     if (fEl.dataset.h !== fh) { fEl.innerHTML = fh; fEl.dataset.h = fh; fEl.querySelectorAll("[data-flt]").forEach((b) => b.addEventListener("click", () => { this._filter = b.dataset.flt; this._paint(); })); }
     const html = items.map((i) => {
-      const kw = i.on ? (i.a.power_w >= 100 ? num(i.a.power_w / 1000, 1) + " kW" : L.runningNow) : L.off;
+      const kw = i.on ? (i.a.power_w >= 1 ? powerText(i.a.power_w, c.dec) : L.runningNow) : L.off;
       const used = `${num(i.kwh, 1)} kWh`, money = i.cost ? `${num(i.cost, 2)} ${cur[i.a.currency] || i.a.currency || ""}` : "";
       const sel = edit && i.a.appliance === edit;
       return `<button class="tile${i.on ? " on" : ""}${sel ? " sel" : ""}" type="button" data-id="${esc(i.id)}" aria-pressed="${!!sel}">` +
@@ -2342,7 +2383,7 @@ class CozifyTeachCard extends HTMLElement {
       const d = new Date(ev.start * 1000);
       const opt = options.find((o) => String(o).startsWith("#" + ev.id + " "));
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
-      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW${ev.lines ? " · " + ev.lines : ""} · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
+      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${powerText(ev.power_w, dec)}${ev.lines ? " · " + ev.lines : ""} · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
     };
     this._open = this._open || {};
     const rows = [];
@@ -2359,7 +2400,7 @@ class CozifyTeachCard extends HTMLElement {
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
       rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: L.gTitle.replace("{0}", members.length),
-        what: `${(g.power_typ / 1000).toFixed(1).replace(".", dec)} kW${g.lines ? " · " + g.lines : ""} · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
+        what: `${powerText(g.power_typ, dec)}${g.lines ? " · " + g.lines : ""} · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     // the list is short: the first few events (a group with its single events is one), the open one always, the rest behind "Show all"
@@ -2411,7 +2452,7 @@ class CozifyTeachCard extends HTMLElement {
         if (!r || !r.opt) return;
         // tapping the open row again closes it
         await this._hass.callService("select", "select_option", { entity_id: this._c.entities.pick, option: r.sel ? "–" : r.opt });
-        if (!r.sel) requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) this._detail.scrollIntoView({ behavior: "smooth", block: "nearest" }); }));
+        if (!r.sel) requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) reveal(this._detail); }));
       });
     }
     const wide = !!(window.matchMedia && window.matchMedia("(min-width: 900px)").matches);
@@ -2451,7 +2492,7 @@ class CozifyTeachCard extends HTMLElement {
       this._moreEl.addEventListener("click", () => { this._allRows = !this._allRows; this._paint(); });
     }
     const showMore = this._hiddenBlocks > 0 || (this._allRows && this._blocks > SHOW);
-    this._moreEl.textContent = this._allRows ? L.showFewerRows : L.showAllRows.replace("{0}", this._blocks);
+    this._moreEl.textContent = this._allRows ? L.showFewerRows : L.showAllRows;
     this._moreEl.setAttribute("aria-expanded", String(!!this._allRows));
     const at = rows.findIndex((r) => r.sel), open = at >= 0 ? want[at] : null;
     this._detail.hidden = !open;

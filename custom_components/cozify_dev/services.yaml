@@ -365,3 +365,102 @@ get_appliances:
       required: false
       selector:
         text:
+import_cost_history:
+  name: Import cost history
+  description: >-
+    Fills in the past of the quarter-hour costs from the hourly statistics of an energy sensor and a list of prices.
+    Run it as a dry run first (the default): it answers kWh and cost per month and writes nothing. A real run keeps
+    a backup that Restore puts back. Needs an administrator.
+  fields:
+    entry_id:
+      name: Meter
+      required: false
+      selector:
+        text:
+    start:
+      name: Start
+      required: false
+      selector:
+        text:
+    end:
+      name: End
+      required: false
+      selector:
+        text:
+    statistic_id:
+      name: Consumption statistic
+      required: false
+      selector:
+        text:
+    prices:
+      name: Prices
+      required: false
+      selector:
+        object:
+    prices_vat:
+      name: Prices include VAT
+      required: false
+      default: included
+      selector:
+        select:
+          options:
+            - included
+            - excluded
+    vat_percent:
+      name: VAT percent
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.1
+          mode: box
+    margin:
+      name: Margin
+      required: false
+      selector:
+        number:
+          min: -100
+          max: 100
+          step: 0.01
+          mode: box
+    transfer:
+      name: Transfer price
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.01
+          mode: box
+    tax:
+      name: Electricity tax
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 100
+          step: 0.01
+          mode: box
+    currency:
+      name: Currency
+      required: false
+      selector:
+        text:
+    overwrite:
+      name: Overwrite
+      required: false
+      default: false
+      selector:
+        boolean:
+    dry_run:
+      name: Dry run
+      required: false
+      default: true
+      selector:
+        boolean:
+    restore:
+      name: Restore
+      required: false
+      selector:
+        text:

@@ -26,7 +26,7 @@ from homeassistant.util import dt as dt_util, slugify
 
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
-from .naming import KIND_TYPE, TYPE_KIND, category_of_type, guess_type
+from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
 from . import appliance_list
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W, Result, far_below
@@ -311,7 +311,7 @@ class NilmRuntime:
         describe.apply(self.engine.library, appliance_list.described(entry.options))  # what the user described
         self.engine.library.set_community(community_entries(hass))      # the shared library, after all of that
         self.engine.local_hour = lambda ts: dt_util.as_local(dt_util.utc_from_timestamp(ts)).hour
-        self.engine.hint_name = lambda e: self._names.get(e, e)
+        self.engine.hint_name = self._hint_name
         self.engine.trusted_hints = set(entry.options.get("appliance_context_entities") or [])
         # name earlier unknown cycles that match the user's own signatures
         self.engine.reclassify()
@@ -890,6 +890,31 @@ class NilmRuntime:
             self._unreliable_logged = set(unreliable)
             _LOGGER.info("Appliance learning ignores %s devices the meter never reacts to", len(unreliable))
 
+    def _hint_name(self, entity: str) -> str:
+        """The name shown for a device a hint came from, never its entity id while the device is there."""
+        st = self.hass.states.get(entity) if entity not in self._names else None
+        return self._names.get(entity) or (st.attributes.get("friendly_name") if st else None) or entity
+
+    def _own_types(self) -> set[str]:
+        """The kinds of appliance (appliance_types.TYPES) the home has one of its own of: named by the user or measured."""
+        own = {sig.name for sig in self.engine.library.sigs if sig.source == "personal" and sig.category != MIXED}
+        return {guess_type(n) for n in own | set(self.metered_appliances())} - {"other"}
+
+    def _refresh_owned(self) -> set[str]:
+        """The starter library stops guessing "Oven" once the home has an oven of its own, named by the user or measured by
+        a device: an event that is not that oven is asked about instead of making a second one. Returns the names of the
+        starters left out. A sauna and a car charger are counted as the user's own instead (_alias), and a home often has
+        several fridges and freezers."""
+        lib = self.engine.library
+        own = {sig.name for sig in lib.sigs if sig.source == "personal"} | set(self.metered_appliances())
+        types = {t for t in self._own_types() if TYPES[t] not in SINGLE | {"cooling"}}
+        lib.owned_kinds = {TYPE_KIND[t] for t in types if t in TYPE_KIND}
+        left = [s for s in lib.sigs if s.source == "seed" and not s.id.startswith("desc:")
+                and s.name not in own           # the user kept the starter's name: the same appliance
+                and (KIND_TYPE.get(s.kind) or guess_type(s.name)) in types]
+        lib.owned = {s.id for s in left}
+        return {s.name for s in left}
+
     def refresh_stats(self) -> None:
         """Executor: a compact summary for the learning status sensor."""
         self.refresh_charging()
@@ -898,7 +923,8 @@ class NilmRuntime:
             self.refresh_reliability()
             self.save_daily()
             self._read_counters()
-        gone = self.store.rejected()
+        starters = self._refresh_owned()
+        gone = self.store.rejected() | starters
         auto = {n: c for n, c in self.store.auto_labels(_now() - 30 * 86400).items()
                 if c >= AUTO_APPLIANCE_N and n not in gone}
         by_name = {sig.name: sig.category for sig in self.engine.library.sigs}
@@ -938,7 +964,7 @@ class NilmRuntime:
              "phases": sum(1 for k in ("dp1", "dp2", "dp3")
                            if abs(r[k]) > 0.25 * max(abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"]), 1)),
              "lines": self.lines_of([r["dp1"], r["dp2"], r["dp3"]]),
-             "suggestion": r["label"] if r["label_src"] == "context" else None}
+             "suggestion": self._hint_name(r["label"]) if r["label_src"] == "context" and r["label"] else None}
             for r in rows]
         # Events of the same kind are one group (nilm/groups.py): the biggest group first, since one answer about a 7 kW
         # load is worth more than ten about 300 W. Every event of a shown group is listed, so that a group can be
@@ -1063,7 +1089,7 @@ class NilmRuntime:
         kind = bucket_of(cyc.n_phases, cyc.total_w) if cyc is not None else None
         yours = {sig.name for sig in lib.sigs if sig.source not in BUILT_IN_GUESSES} | set(self.metered_appliances()) | set(self.thermal)
         ruled = {sig.name for sig in lib.sigs if sig.source in BUILT_IN_GUESSES
-                 and (sig.id in lib.skip or (kind is not None and (sig.id, kind) in lib.wrong))} - yours
+                 and (sig.id in lib.skip or sig.id in lib.owned or (kind is not None and (sig.id, kind) in lib.wrong))} - yours
         fit: dict[str, float] = {}
         if cyc is not None:
             for sig, sc in lib.match(cyc, top=len(lib.sigs) or 1):
@@ -1417,7 +1443,7 @@ class NilmRuntime:
                 k0, c0 = got.pop(a)
                 k1, c1 = got.get(self._alias[a], (0.0, 0.0))
                 got[self._alias[a]] = (k1 + k0, None if c0 is None or c1 is None else c1 + c0)
-            every = sorted(({"name": n, "kwh": round(k, 1), "cost": round(c, 2) if c else None}
+            every = sorted(({"name": n, "kwh": round(k, 2), "cost": round(c, 2) if c else None}
                             for n, (k, c) in got.items() if k >= 0.05), key=lambda r: -r["kwh"])
             rows = [r for r in every if r["name"] in have]
             known = sum(r["kwh"] for r in rows)
@@ -2024,10 +2050,16 @@ class NilmRuntime:
 
     # --- "Tell about an appliance": what the user says about a load, in plain words (statement.py) ----------------
     def _household_names(self) -> list[str]:
+        return sorted({*self.appliances(), *self._listed_names()}, key=str.casefold)
+
+    def _listed_names(self) -> list[str]:
+        """The names on the household's list. One that only comes from the household questions ("Dishwasher") is left out when
+        the home has a dishwasher under a name of its own: the same appliance is not offered twice."""
         from .appliance_list import items
 
-        return sorted({*self.appliances(), *(i["name"] for i in items(self.entry.options) if i.get("name"))},
-                      key=str.casefold)
+        have, taken = self.appliances(), self._own_types()
+        return [i["name"] for i in items(self.entry.options) if i.get("name")
+                and (i["name"] in have or not i.get("household") or i.get("told") or i.get("type") not in taken)]
 
     async def _async_household_add(self, name: str, brand: str, model: str, text: str) -> bool:
         """The appliance is in the household list, saved without starting the entry again (no gap in the readings). An
@@ -2056,10 +2088,8 @@ class NilmRuntime:
     def tell_state(self) -> dict:
         """What the Tell panel shows: the unrecognised loads that are on, the appliances to pick from, and what was said."""
         now = _now()
-        from .appliance_list import items
-
         recognised = {sig.name.casefold() for sig in self.engine.library.sigs if sig.source == "personal"}
-        own = [i["name"] for i in items(self.entry.options) if i.get("name") and i["name"].casefold() not in recognised]
+        own = [n for n in self._listed_names() if n.casefold() not in recognised]
         # "own": the household's appliances the learning does not recognise yet; "metered": the ones a device measures
         # by itself (a plug, a battery), which the panel keeps out of the short list
         loads = statement.running_loads(self.active_estimates(), now)
@@ -3972,6 +4002,7 @@ class NilmRuntime:
             library.sigs = list(library.sigs)
             library.other_names = dict(library.other_names)
             library.skip, library.absent_kinds, library.wrong = set(library.skip), set(library.absent_kinds), set(library.wrong)
+            library.owned, library.owned_kinds = set(library.owned), set(library.owned_kinds)
         engine = NilmEngine(store or self.store, library=library,
                             mask_pred=lambda ts, _w=None: any(a <= ts <= b for a, b in spans),
                             model=self.engine.model)

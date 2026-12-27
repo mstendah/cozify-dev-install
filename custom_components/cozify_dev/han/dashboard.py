@@ -53,6 +53,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
                 ents[key] = e.entity_id
         options = entry.options
         pricing = Pricing.from_options(options)
+        from ..energy.learning import SHOWN      # the same switch as on the Energy dashboard: "Show in dashboard"
         out.append({
             "entry_id": entry.entry_id,
             "moved_from": entry.data.get(MOVED_FROM),       # the Cozify HAN entry it was, for a dashboard that names it
@@ -60,6 +61,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
             "host": entry.data.get("host"),
             "loaded": entry.state is ConfigEntryState.LOADED,
             "test": bool(options.get("test_device")),
+            "shown": bool(options.get(SHOWN, True)),        # switched off in the Cozify Energy settings: left out of the dashboard
             "report": PROBLEM_REPORT,
             "sse": bool(options.get("prefer_sse", DEFAULT_PREFER_SSE)),
             "advanced": bool(options.get("dashboard_advanced")),        # the switch on the Settings tab

@@ -1145,7 +1145,7 @@
   "issues": {
     "dashboard_han": {
       "title": "Lägg till den färdiga Cozify HAN-instrumentpanelen",
-      "description": "Cozify HAN levereras med färdiga instrumentpaneler: effekt, pris och kostnad (Cozify HAN) och de apparater den känner igen (Cozify Energy). Lägg till dem under Inställningar → Instrumentpaneler → Lägg till instrumentpanel → Community-instrumentpaneler. Det här meddelandet försvinner när instrumentpanelen finns, eller så kan du ignorera det."
+      "description": "Cozify HAN levereras med en färdig instrumentpanel: effekt, pris, kostnad och faser. Lägg till den under Inställningar → Instrumentpaneler → Lägg till instrumentpanel → Community-instrumentpaneler → Cozify HAN. Det här meddelandet försvinner när instrumentpanelen finns, eller så kan du ignorera det."
     },
     "dashboard_hub": {
       "title": "Lägg till den färdiga Cozify HUB-instrumentpanelen",
@@ -1536,6 +1536,68 @@
         "entry_id": {
           "name": "Mätare",
           "description": "Valfritt. Vilken mätares inlärning (dess id). Tomt: huvudmätarens."
+        }
+      }
+    },
+    "import_cost_history": {
+      "name": "Importera kostnadshistorik",
+      "description": "Fyller i det förflutna för kvartskostnaderna från en energisensors timstatistik och en lista med priser (15 minuter eller timvis). Summorna och kostnadsstaplarna följer det sedan. Förbrukning per timme sparas som fyra lika kvartar. Marginal, överföring och skatt är de nuvarande inställningarna om de inte anges här. Kräver administratör. En provkörning (standard) skriver inget och svarar med kWh och kostnad per månad; en riktig körning sparar en säkerhetskopia som Återställ sätter tillbaka. Kvartar som räknats live behålls om inte Skriv över är på.",
+      "fields": {
+        "entry_id": {
+          "name": "Mätare",
+          "description": "Valfritt. Vilken Cozify HAN (dess id). Tomt: den enda."
+        },
+        "start": {
+          "name": "Start",
+          "description": "Ett datum (hela lokala dagen) eller datum och tid."
+        },
+        "end": {
+          "name": "Slut",
+          "description": "Ett datum (hela den dagen ingår) eller datum och tid. Inte senare än nu."
+        },
+        "statistic_id": {
+          "name": "Förbrukningsstatistik",
+          "description": "Energisensorn (dess statistik-id) vars timstatistik ger förbrukningen, till exempel mätarens importräknare."
+        },
+        "prices": {
+          "name": "Priser",
+          "description": "En lista med [start i epok-millisekunder, pris per kWh i huvudvalutan], 15 minuter eller timvis."
+        },
+        "prices_vat": {
+          "name": "Priserna inkluderar moms",
+          "description": "Om priserna inkluderar moms (included) eller inte (excluded)."
+        },
+        "vat_percent": {
+          "name": "Momsprocent",
+          "description": "Behövs när priserna är utan moms."
+        },
+        "margin": {
+          "name": "Marginal",
+          "description": "Valfritt. c/kWh ovanpå spotpriset. Tomt: nuvarande inställning."
+        },
+        "transfer": {
+          "name": "Överföringspris",
+          "description": "Valfritt. Ett fast överföringspris i c/kWh. Tomt: nuvarande inställningar."
+        },
+        "tax": {
+          "name": "Elskatt",
+          "description": "Valfritt. c/kWh. Tomt: nuvarande inställning."
+        },
+        "currency": {
+          "name": "Valuta",
+          "description": "Valfritt. Tre bokstäver. Tomt: nuvarande valuta."
+        },
+        "overwrite": {
+          "name": "Skriv över",
+          "description": "Ersätt även kvartar som räknats live."
+        },
+        "dry_run": {
+          "name": "Provkörning",
+          "description": "Visa bara vad som skulle ändras (standard). Stäng av för att skriva."
+        },
+        "restore": {
+          "name": "Återställ",
+          "description": "Valfritt. Säkerhetskopians stämpel från en tidigare körning: sätt tillbaka de kvartarna som de var. Inget annat behövs då."
         }
       }
     }

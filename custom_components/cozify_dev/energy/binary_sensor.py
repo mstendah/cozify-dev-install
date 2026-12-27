@@ -12,7 +12,7 @@ from homeassistant.util import slugify
 
 from .const import NAME
 from .entity import EnergyEntity
-from .naming import runtime_of
+from .naming import TYPES, guess_type, runtime_of
 
 # The learning writes the states itself, so updates need no limit
 PARALLEL_UPDATES = 0
@@ -25,6 +25,14 @@ ICONS = {
     "cooling": "mdi:fridge",
     "water": "mdi:water-boiler",
     "ev": "mdi:car-electric",
+}
+# The kind of appliance has an icon of its own; without one, the group's
+TYPE_ICONS = {
+    "dishwasher": "mdi:dishwasher", "oven": "mdi:stove", "hob": "mdi:pot-steam", "microwave_oven": "mdi:microwave",
+    "coffee_machine": "mdi:coffee-maker", "kettle": "mdi:kettle", "toaster": "mdi:toaster",
+    "washing_machine": "mdi:washing-machine", "tumble_dryer": "mdi:tumble-dryer", "freezer": "mdi:snowflake",
+    "air_heat_pump": "mdi:heat-pump", "electric_heater": "mdi:radiator", "floor_heating": "mdi:heating-coil",
+    "tv": "mdi:television", "computer": "mdi:desktop-classic", "vacuum_cleaner": "mdi:vacuum",
 }
 
 
@@ -66,6 +74,9 @@ class ApplianceSensor(EnergyEntity, BinarySensorEntity):
     @property
     def icon(self) -> str:
         category = (self._rt.appliances().get(self._name) or "").lower()
+        kind = guess_type(self._name)
+        if kind in TYPE_ICONS and category in ("", "other", TYPES[kind]):      # a group the user chose instead decides
+            return TYPE_ICONS[kind]
         return ICONS.get(category, "mdi:power-plug")
 
     @property

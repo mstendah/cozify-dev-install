@@ -85,6 +85,7 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
   // texts.fmtJs: a JavaScript expression (value, digits) => text in the user's number format; without it a plain format
   const N = texts.fmtJs || `((v, d) => Number(v).toFixed(d).replace('.', '${comma}'))`;
   const collecting = texts.collecting || "collecting history";
+  const since = texts.since || "Counting from {0}";
   return {
     type: "custom:button-card",
     entity: periodEntity,
@@ -97,7 +98,10 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
     label: `[[[ const e=${v}[entity.state]; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'–':${N}(x,2)+' ${unit}'; ]]]`,
     custom_fields: {
       // A sensor can have the attribute partial: true (its window is not full yet); the line under says so.
-      sub: `[[[ const e=${s}[entity.state]; const c=${v}[entity.state]; const part=((states[c]||{}).attributes||{}).partial||((states[e]||{}).attributes||{}).partial; if(!e) return part?'${collecting}':''; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'${collecting}':${N}(x,1)+' ${subUnit}'+(part?' · ${collecting}':''); ]]]`,
+      // The sensors of a month or a year say when the adding up began (attribute since) and whether the period is whole
+      // (partial): then the line says "Counting from 7 Dec"; a 24 hour or 7 day window that has no history for all of it says
+      // "collecting history".
+      sub: `[[[ const e=${s}[entity.state]; const c=${v}[entity.state]; const ca=((states[c]||{}).attributes||{}), ea=((states[e]||{}).attributes||{}); const part=ca.partial||ea.partial; const long=entity.state==='month'||entity.state==='year'; const d=ca.since?new Date(ca.since+'T12:00:00'):null; const sinceTxt=(part&&long&&d&&!isNaN(d))?'${since}'.replace('{0}', d.toLocaleDateString(((typeof hass!=='undefined'&&hass&&hass.locale)||{}).language||undefined,{day:'numeric',month:'short'})):''; const note=sinceTxt||(part?'${collecting}':''); if(!e) return note; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'${collecting}':${N}(x,1)+' ${subUnit}'+(note?' · '+note:''); ]]]`,
     },
     styles: {
       grid: [
