@@ -2000,7 +2000,14 @@ class NilmRuntime:
     def tell_state(self) -> dict:
         """What the Tell panel shows: the unrecognised loads that are on, the appliances to pick from, and what was said."""
         now = _now()
+        from .appliance_list import items
+
+        recognised = {sig.name.casefold() for sig in self.engine.library.sigs if sig.source == "personal"}
+        own = [i["name"] for i in items(self.entry.options) if i.get("name") and i["name"].casefold() not in recognised]
+        # "own": the household's appliances the learning does not recognise yet; "metered": the ones a device measures
+        # by itself (a plug, a battery), which the panel keeps out of the short list
         return {"loads": statement.running_loads(self.active_estimates(), now), "names": self._household_names(),
+                "own": sorted(own, key=str.casefold), "metered": sorted(self.metered_appliances(), key=str.casefold),
                 "statements": [{k: st[k] for k in ("id", "name", "kind", "state", "at", "note")} | {"events": len(st["cycle_ids"])}
                                for st in self._statements_recent],
                 "now": now}
