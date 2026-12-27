@@ -255,7 +255,7 @@ class NilmEngine:
             verdict = self.judge(sig, cyc) if self.judge else None
             if verdict == "masked":             # a measured device explains it (a charger changing power)
                 label, src, status = "masked", "mask", "masked"
-            elif verdict is None:
+            elif verdict is None and self._can_name_live(sig, sc, cyc):
                 label, src, status = sig.name, "auto:" + sig.source, "masked" if sig.mask else "auto"
         elif ctx:
             label, src, status = self._hint(cyc, {r["entity"] for r in ctx})
@@ -383,6 +383,18 @@ class NilmEngine:
         self.refresh_personal()
         self.reclassify()
         return len(cycles)
+
+    def _can_name_live(self, sig: Signature, score: float, cyc: Cycle) -> bool:
+        if sig.source != "personal" or not self.too_weak(sig, score, cyc):
+            return True
+        # A live pulse can belong to a longer run the user already named (the elements of a sauna heater switching):
+        # when it is a clear fit, or at the power of that very appliance, which the user's own load always is.
+        if sig.longest_example_s < SHORT_S:
+            return False
+        if score >= ONE_EXAMPLE_SCORE:
+            return True
+        mine = self.library.same_load(cyc)
+        return mine is not None and mine[0].id == sig.id
 
     @staticmethod
     def too_weak(sig, score: float, cyc) -> bool:

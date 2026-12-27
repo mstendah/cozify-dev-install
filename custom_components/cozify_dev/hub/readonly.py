@@ -19,14 +19,13 @@ from homeassistant.components.binary_sensor import BinarySensorDeviceClass, Bina
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import PERCENTAGE, UnitOfTemperature
-from homeassistant.helpers.restore_state import ExtraStoredData, RestoredExtraData, RestoreEntity
 
 from .const import CONF_INVERT_COVERS, CONF_READ_ONLY, PLATFORMS
 from .controls import AIRCON_MODES, FAN_SPEEDS, VU_MODES, ControlDef, control_defs
 from .cover import cover_position
 from .coordinator import CozifyHubCoordinator
 from .entity import CozifyHubEntity, CozifyHubLevelEntity, RuleNameMixin
-from .valve import valve_position
+from .valve import PercentScaleEntity
 
 # Read-only mode loads only these platforms; the switch platform holds just the read-only switch itself (and the
 # appliance learning switches of the meters). Select, text and button are only the appliance learning's, which
@@ -135,30 +134,16 @@ class CoverPositionSensor(_Mirror):
         return cover_position(self._state.get("liftPct"), self._invert)
 
 
-class ValveOpeningSensor(_Mirror, RestoreEntity):
+class ValveOpeningSensor(PercentScaleEntity, _Mirror):
     _attr_native_unit_of_measurement = PERCENTAGE
     _attr_icon = "mdi:valve"
 
     def __init__(self, coordinator: CozifyHubCoordinator, device_id: str) -> None:
         super().__init__(coordinator, device_id, "valve_opening", "valve_opening")
-        self._percent_scale = False
-
-    @property
-    def extra_restore_state_data(self) -> ExtraStoredData:
-        return RestoredExtraData({"percent_scale": self._percent_scale})
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        # as the valve itself (valve.py): a valve that counted 0-100 still does after a restart, when it reports 1
-        if (last := await self.async_get_last_extra_data()) and last.as_dict().get("percent_scale") is True:
-            self._percent_scale = True
 
     @property
     def native_value(self) -> int | None:
-        raw = self._state.get("openPct")
-        if isinstance(raw, (int, float)) and raw > 1:
-            self._percent_scale = True
-        return valve_position(raw, self._percent_scale)
+        return self._position(self._state.get("openPct"))
 
 
 class VentilationModeSensor(_Mirror):

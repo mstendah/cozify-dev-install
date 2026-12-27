@@ -19,5 +19,5 @@
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/mstendah/cozify-home-assistant-dev/issues",
-  "version": "1.0.0-rc1.dev1"
+  "version": "1.0.0-rc2.dev1"
 }
