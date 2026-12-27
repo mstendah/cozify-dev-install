@@ -36,6 +36,21 @@ PARTIAL_S = 1200        # a heater that ended a cycle this recently is still run
 PARTIAL_TOL = 0.15      # one element's power, per phase
 OFF_STAGGER_S = 30      # off-steps this close together may be the phases of one load
 PAIR_TOL = 0.2          # relative tolerance for pairing on and off steps
+DIP_S = 30.0            # an off-step that the same power undoes this soon, while a bigger load is on, is a dip in that load
+LONE_OFF_S = 900.0      # an off-step that undid nothing is kept this long: a load that ends in several steps (two elements)
+CHAIN_MAX = 2           # ... a load may end in up to this many steps (the two elements of a heater) ...
+CHAIN_MIN = 0.25        # ... each at least this share of the on-step (a load that steps down in small stages is not one) ...
+CHAIN_TOL = 0.1         # ... and together within this share of it
+STALE_PAIRS = 3         # an on-step is not paired past this many later pairs of its size with the meter back at the base
+STALE_KEEP = 40         # (how many closed pairs are remembered for that)
+PERSONAL_POWER_REL = 0.2    # a name the user taught is never given to an event whose power differs by more than this share
+SPLIT_MIN_W = 80.0         # a change on another phase this big, at the same moment, is a step of its own
+VARY_MIN_S = 120.0      # a load that changes level and is kept as one event: on for at least this long ...
+VARY_MIN_W = 300.0      # ... at least this far above its base on average (after the paired events inside it) ...
+VARY_BASE_S = 90.0      # ... the base is the level just before it (this long) ...
+VARY_BACK_W = 150.0     # ... and the phases are back within this of it when it ends
+VARY_DIP_W = 100.0      # a reading this near the base inside it is a pause: a pulsing heater has many, a hob none
+VARY_DIP_SHARE = 0.15   # more than this share of pauses is not one load
 
 
 @dataclass
@@ -48,6 +63,7 @@ class Result:
     alternatives: list[tuple[Signature, float]]
     status: str = "new"            # new / auto / masked
     source: str | None = None      # where the label came from (auto:seed, auto:personal, auto:model, context)
+    varied: bool = False           # a load that changed level: one event with its own mean power, never a signature
 
 
 def _moved(ev: Event, p: list[float]) -> list[int]:
@@ -91,6 +107,10 @@ class NilmEngine:
         self.unreliable: set[str] = set()     # devices whose changes the meter never answers
         self.skip_existing = False          # history replay: do not store a cycle twice
         self._low: dict[int, tuple[int, float]] = {}    # open on-step -> (readings in a row far below it, since when)
+        self.lone_offs: list[Event] = []                # off-steps that undid nothing (a load that ends in several steps)
+        self._closed: list[tuple[float, float, list[float]]] = []   # the last closed pairs: (start, end, step)
+        self.trace: list[tuple[float, float]] = []      # (time, load W after the measured devices) of the last hours
+        self.gone_since: dict[int, float] = {}          # a step just dropped as gone -> when the house power fell away
         self.skipped = 0                    # cycles not stored because they already were
         self.refresh_personal()
 
@@ -125,8 +145,52 @@ class NilmEngine:
         self._low = {k: v for k, v in self._low.items() if k in seen}
         for ev in out:
             self.open.remove(ev)
-            self._low.pop(id(ev), None)
+            self.gone_since[id(ev)] = self._low.pop(id(ev), (0, ts))[1]
         return out
+
+    def keep_varying(self, gone: list[Event], ts: float) -> tuple[Cycle, float, bool] | None:
+        """One event for a load that changed level and never paired its off-step (an induction hob), or None.
+
+        Only when it is clear: on for VARY_MIN_S or more, VARY_MIN_W above the level before it on average (after the
+        energy of the events that did pair inside it), no pause back at the base inside it (a pulsing heater is many
+        loads), the load back at its base when it ended, and not a load a known device explains. Returns the cycle
+        (start, the time it was back at its base, the steps added up), its mean power above the base and whether its
+        level varied.
+        """
+        if not gone or not self.trace:
+            return None
+        steps = [e for e in gone if sum(e.dp) > 0]
+        if not steps:
+            return None
+        start = min(e.ts for e in steps)
+        end = min(self.gone_since.get(id(e), ts) for e in gone)
+        for e in gone:
+            self.gone_since.pop(id(e), None)
+        if end - start < VARY_MIN_S:
+            return None
+        before = sorted(w for t, w in self.trace if start - VARY_BASE_S <= t < start)
+        if not before:
+            return None                 # not seen before it began (a restart): nothing to measure it against
+        base = before[len(before) // 2]
+        inside = [(t, w) for t, w in self.trace if start <= t <= end]
+        after = [w for t, w in self.trace if end <= t <= ts][-3:]
+        if len(inside) < 4 or not after or sum(after) / len(after) > base + VARY_BACK_W:
+            return None
+        if sum(w <= base + VARY_DIP_W for _t, w in inside) > VARY_DIP_SHARE * len(inside):
+            return None
+        wh = sum(max(0.0, (a[1] + b[1]) / 2 - base) * (b[0] - a[0]) for a, b in zip(inside, inside[1:])) / 3600.0
+        wh = max(0.0, wh - self.store.wh_inside(start, end))      # what paired events inside it already count
+        mean = wh * 3600.0 / (end - start)
+        if mean < VARY_MIN_W or self.store.has_masked_between(start, end):
+            return None
+        if self.mask_pred is not None and self.mask_pred(start, mean):
+            return None
+        levels = sorted(w for _t, w in inside)
+        spread = (levels[int(0.9 * (len(levels) - 1))] - levels[int(0.1 * (len(levels) - 1))]) / max(mean, 1.0)
+        dp = [sum(e.dp[i] for e in steps) for i in range(3)]
+        scale = mean / max(sum(abs(x) for x in dp), 1.0)
+        cyc = Cycle(start, end, [x * scale for x in dp], [0.0, 0.0, 0.0], max(e.rise_s for e in steps))
+        return cyc, mean, spread > 0.3
 
     def refresh_personal(self) -> None:
         personal = self.store.personal_signatures()
@@ -135,6 +199,9 @@ class NilmEngine:
     # ------------------------------------------------------------------
     def feed(self, ts: float, p: list[float], q: list[float] | None = None) -> list[Result]:
         results: list[Result] = []
+        self.trace.append((ts, sum(max(0.0, x) for x in p)))
+        while self.trace and ts - self.trace[0][0] > MAX_OPEN_S:
+            self.trace.pop(0)
         for ev in self.detector.feed(ts, p, q):
             r = self._handle(ev)
             if isinstance(r, list):
@@ -152,13 +219,117 @@ class NilmEngine:
                 return False
         return True
 
+    @staticmethod
+    def _similar(a: list[float], b: list[float]) -> bool:
+        return all(abs(x - y) <= max(40.0, PAIR_TOL * max(abs(x), abs(y))) for x, y in zip(a, b))
+
+    def _stale(self, on: Event, off_ts: float) -> bool:
+        """Pairing this on-step with an off-step now would span several later pairs of its own size, with the meter back
+        at the base between them: its own off-step was lost, and the pulses in between are not part of it."""
+        later = [c for c in self._closed if c[0] > on.ts and c[1] < off_ts and self._similar(c[2], on.dp)]
+        if len(later) < STALE_PAIRS:
+            return False
+        before = sorted(w for t, w in self.trace if on.ts - VARY_BASE_S <= t < on.ts)
+        if not before:
+            return True
+        base = before[len(before) // 2]
+        back = sum(1 for t, w in self.trace if on.ts < t < off_ts and w <= base + max(VARY_BACK_W, 0.25 * on.total))
+        return back >= STALE_PAIRS
+
+    def _is_dip_end(self, ev: Event) -> bool:
+        """An on-step that undoes an off-step of the same size seconds ago, while a bigger load is on, is the end of a
+        dip in that load (an element switching off for a moment): neither step is an event."""
+        if not any(o.total > 1.2 * ev.total for o in self.open):
+            return False
+        for e in reversed(self.lone_offs):
+            if 0 <= ev.ts - e.ts <= DIP_S and self._pairs(ev, e):
+                self.lone_offs.remove(e)
+                return True
+        return False
+
+    def _back_at_base(self, on: Event) -> bool:
+        """The load is back at the level it started from (what the meter showed just before the on-step)."""
+        before = sorted(w for t, w in self.trace if on.ts - VARY_BASE_S <= t < on.ts)
+        if not before or not self.trace:
+            return False
+        base = before[len(before) // 2]
+        return self.trace[-1][1] <= base + max(VARY_BACK_W, 0.25 * on.total)
+
+    def _chain(self, ev: Event) -> list[Result] | None:
+        """An off-step that pairs with no on-step by itself, but with the earlier lone off-steps it ends one open on-step
+        together (a heater whose elements switch off one after the other): the on-step is closed as one piece for each
+        step, so the energy is right, and the pieces are one run."""
+        for i in range(len(self.open) - 1, -1, -1):
+            on = self.open[i]
+            if not self._back_at_base(on):          # a load that only stepped down is still running
+                continue
+            cand = [e for e in self.lone_offs if e.ts > on.ts and all(
+                -d <= a + 40.0 for d, a in zip(e.dp, on.dp))][-(CHAIN_MAX - 1):]
+            for k in range(1, len(cand) + 1):
+                for combo in combinations(cand, k):
+                    parts = [*combo, ev]
+                    if any(-sum(e.dp) < CHAIN_MIN * on.total for e in parts):
+                        continue
+                    merged = Event(ts=ev.ts, dp=[sum(e.dp[j] for e in parts) for j in range(3)])
+                    if abs(on.total + merged.total) <= CHAIN_TOL * on.total and self._pairs(on, merged):
+                        self.open.pop(i)
+                        for e in combo:
+                            self.lone_offs.remove(e)
+                        out = []
+                        for e in parts:
+                            got = self._close(Cycle(on.ts, e.ts, [-d for d in e.dp], on.dq, on.rise_s))
+                            out.extend(got if isinstance(got, list) else [got] if got else [])
+                        self._one_run(out)
+                        return out
+        return None
+
+    def _one_run(self, pieces: list[Result]) -> None:
+        """The pieces of one load are one appliance: the piece the library knows best (the user's own appliance first)
+        names the others, also over a starter guess of a smaller part."""
+        auto = [r for r in pieces if r.label and r.status == "auto"]
+        if not auto:
+            return
+        named = max(auto, key=lambda r: (str(r.source).startswith("auto:personal"), r.score))
+        for r in pieces:
+            if r is not named and (r.label, r.status) != (named.label, "auto"):
+                self.store.db.execute("UPDATE cycles SET label=?, label_src='auto:run', status='auto', score=? WHERE id=?",
+                                      (named.label, named.score, r.cycle_id))
+                self.store.db.commit()
+                r.label, r.status, r.source, r.score = named.label, "auto", "auto:run", named.score
+
+    def _split_off(self, ev: Event) -> Result | list[Result] | None:
+        moved = [j for j in range(3) if abs(ev.dp[j]) >= SPLIT_MIN_W]
+        if len(moved) < 2:
+            return None
+        for i in range(len(self.open) - 1, -1, -1):
+            on = self.open[i]
+            act = [j for j in range(3) if abs(on.dp[j]) >= 40.0]
+            if len(act) != 1 or act[0] not in moved:
+                continue
+            j = act[0]
+            mine = Event(ts=ev.ts, dp=[ev.dp[k] if k == j else 0.0 for k in range(3)],
+                         dq=[ev.dq[k] if k == j else 0.0 for k in range(3)])
+            if not self._pairs(on, mine) or self._stale(on, ev.ts):
+                continue
+            self.open.pop(i)
+            out = self._close(Cycle(on.ts, ev.ts, on.dp, on.dq, on.rise_s))
+            rest = Event(ts=ev.ts, dp=[0.0 if k == j else ev.dp[k] for k in range(3)],
+                         dq=[0.0 if k == j else ev.dq[k] for k in range(3)], rise_s=ev.rise_s)
+            more = self._handle(rest)
+            res = [x for x in (out if isinstance(out, list) else [out]) if x]
+            res += [x for x in (more if isinstance(more, list) else [more]) if x]
+            return res or None
+        return None
+
     def _handle(self, ev: Event) -> Result | list[Result] | None:
         if ev.is_on:
+            if self._is_dip_end(ev):
+                return None
             self.open.append(ev)
             return None
         # off-step: find the most recent open on-step that it undoes
         for i in range(len(self.open) - 1, -1, -1):
-            if self._pairs(self.open[i], ev):
+            if self._pairs(self.open[i], ev) and not self._stale(self.open[i], ev.ts):
                 on = self.open.pop(i)
                 return self._close(Cycle(on.ts, ev.ts, on.dp, on.dq, on.rise_s))
         # Three-phase loads often start phase by phase a few seconds apart:
@@ -191,9 +362,19 @@ class NilmEngine:
                         on = self.open.pop(i)
                         self.offs = [e for e in self.offs if e not in combo]
                         return self._close(Cycle(on.ts, merged.ts, on.dp, on.dq, on.rise_s))
+        # When nothing else undoes it: a single-phase on-step whose off-step fell together with a change on another phase: undo it with its own
+        # phase of the step; what the other phases did is a step of its own.
+        split = self._split_off(ev)
+        if split is not None:
+            return split
+        got = self._chain(ev)
+        if got is not None:
+            return got
+        self.lone_offs = [e for e in self.lone_offs if ev.ts - e.ts <= LONE_OFF_S] + [ev]
         return None   # off-step without a known start (e.g. before start-up)
 
     def _close(self, cyc: Cycle) -> Result | list[Result] | None:
+        self._closed = (self._closed + [(cyc.start, cyc.end or cyc.start, list(cyc.dp))])[-STALE_KEEP:]
         if self.skip_existing and self.store.has_cycle_near(cyc.start):
             self.skipped += 1
             return None
@@ -251,7 +432,7 @@ class NilmEngine:
                 status = "masked" if msig.mask else "auto"
         if label is not None:
             pass
-        elif sig and sc >= CONFIDENT and not unsure:
+        elif sig and sc >= CONFIDENT and not unsure and not self._far_personal(sig, cyc):
             verdict = self.judge(sig, cyc) if self.judge else None
             if verdict == "masked":             # a measured device explains it (a charger changing power)
                 label, src, status = "masked", "mask", "masked"
@@ -360,9 +541,10 @@ class NilmEngine:
         got = self.store.get_cycle(cycle_id)
         if not got:
             return
-        cyc, _ = got
+        cyc, row = got
         self.store.set_label(cycle_id, name, "user")
-        self.store.learn(signature_id(name), name, category, cyc)
+        if not row["mean_w"]:           # a load kept as one event while it changed level has no one power to recognise it by
+            self.store.learn(signature_id(name), name, category, cyc)
         self.refresh_personal()
         self.reclassify()
 
@@ -379,7 +561,8 @@ class NilmEngine:
         learn_id = min(cycles, key=lambda i: (abs(cycles[i].total_w - typical), i != pick))
         for cid in cycles:
             self.store.set_label(cid, name, "user" if cid == learn_id else "group")
-        self.store.learn(signature_id(name), name, category, cycles[learn_id])
+        if not (self.store.get_cycle(learn_id)[1]["mean_w"]):      # a load kept while it changed level: no signature
+            self.store.learn(signature_id(name), name, category, cycles[learn_id])
         self.refresh_personal()
         self.reclassify()
         return len(cycles)
@@ -397,10 +580,19 @@ class NilmEngine:
         return mine is not None and mine[0].id == sig.id
 
     @staticmethod
+    def _far_personal(sig, cyc) -> bool:
+        """A name the user taught (one power level of an appliance) is not given to an event of another power: a signature
+        learnt once is tolerant (30 %), and a part of a bigger load must not take the name of a smaller appliance."""
+        power = getattr(sig, "power_w", None)
+        return getattr(sig, "source", None) == "personal" and bool(power) and abs(cyc.total_w - power) > PERSONAL_POWER_REL * power
+
+    @staticmethod
     def too_weak(sig, score: float, cyc) -> bool:
         """A guess from a thin personal signature is not enough to name an event by itself: a blip shorter than
         SHORT_S needs a signature of SHORT_EXAMPLES examples, and a signature of one example a clear fit."""
         n = getattr(sig, "n", 0) or 0
+        if NilmEngine._far_personal(sig, cyc):
+            return True
         if cyc.duration is not None and cyc.duration < SHORT_S and n < SHORT_EXAMPLES:
             return True
         return n <= 1 and score < ONE_EXAMPLE_SCORE

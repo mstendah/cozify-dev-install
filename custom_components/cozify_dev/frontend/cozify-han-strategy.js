@@ -17,6 +17,7 @@
  */
 // Loaded with this file's own "?v=<version>", so that a browser never keeps an old copy of it.
 const { costView, PERIODS: COST_PERIODS } = await import(`./cost_view.js${new URL(import.meta.url).search}`);
+const { GAUGE_H, heroBox, HERO_INNER, makeLuxGauge, priceInfo, PRICE_JS, fuseKw } = await import(`./gauge_view.js${new URL(import.meta.url).search}`);
 
 const TYPE = "cozify-dev-han";
 const DOMAIN = "cozify_dev";
@@ -60,7 +61,7 @@ const STR = {
     cloud_7d: "Cloud connection, 7 days", max: "Max",
     no_meter: "No Cozify HAN found. Add the integration first.",
     settings: "Settings", set_on: "On", set_off: "Off", set_features: "Features", set_more: "More",
-    set_advanced: "Advanced view", set_advanced_d: "Shows the Technology and Diagnostics tabs.",
+    set_advanced: "Advanced view", set_advanced_d: "Shows Technology and Diagnostics under Settings.",
     set_sse: "Live stream", set_sse_d: "Readings arrive at once when the HAN supports it.",
     set_alarms: "Alarms", al_fuse: "Fuse overload", al_effect: "Demand charge alarm", al_warning: "warning", al_alarm: "alarm", al_of: "of",
     al_warns: "Warns at", al_fuse_d: "of the main fuse. Tap to change.", al_limit: "Limit", al_month: "highest of the month",
@@ -70,10 +71,10 @@ const STR = {
     set_report: "Report a problem", set_report_d: "A finished mail to support",
     set_repairs: "Notices and repairs", set_repairs_d: "Things that need your attention",
     set_note: "Changing Advanced or Live stream reloads the integration for a moment. Refresh the page after changing Advanced.",
-    opt_advanced: "Advanced: Technology and Diagnostics tabs", opt_luxury: "Luxury cards (needs button-card from the Marketplace)",
+    opt_advanced: "Advanced: Technology and Diagnostics under Settings", opt_luxury: "Luxury cards (needs button-card from the Marketplace)",
     opt_entry_id: "Meter",
     when: "When", suggestion: "Suggestion", phases_tbl: "Phases",
-    n_conf_online: "Cloud", n_conf_v: "Firmware", n_ip_address: "IP address", n_conf_wifi_ssid: "Wi-Fi",
+    n_conf_online: "Cloud", n_conf_v: "Firmware", n_ip_address: "IP address", n_conf_wifi_ssid: "Wi-Fi network", set_adv_section: "Advanced", set_tech: "Technology", set_tech_d: "Phases, voltages and the device", set_diag: "Diagnostics", set_diag_d: "Connection, alarms and problems",
     n_serial_number: "Serial number", n_mac_address: "MAC", n_conf_fuse: "Main fuse", n_conf_channel: "Update channel",
     n_conf_timezone: "Time zone", n_ts: "Last reading",
     meter_down: "Meter not answering", stream_down: "Live stream down", 
@@ -83,7 +84,7 @@ const STR = {
     setup_hint: "Get started: three questions about your home", d_tap: "Tap an appliance for its consumption and cost.", d_now: "Now", d_today: "Today", d_week: "7 days", d_month: "This month", d_measured: "Measured by the device itself", d_derived: "Seen in its own temperature", d_named: "Named by you", d_guess: "A guess: confirm it if it is right", 
     flow_base: "Always on", period_title: "Last 7 days and this month", p_week: "7 days", p_month: "Month", p_none: "Collected from today on. Come back tomorrow.", per_total: "Total", fix_new: "New name", fix_rename: "Rename", fix_confirm: "It is right", fix_remove: "Remove", fix_wrong: "Wrong or unknown", fix_wrong_q: "Is the guess wrong, or do you not know what this is? These events are asked about again, and this guess is not made for this kind of consumption any more.", fix_remove_q: "Remove this appliance? Its events are asked about again.", misplaced: "The meter never reacts to {0} devices. Are they in the right rooms? (Configure → House and rooms)",
     q_started: "something started that drew", q_for: "for", q_times: "This has happened {0} times lately. Name it once and all of them are named.", q_tap: "Tap what it was:", q_other: "Something else? Write its name", q_save: "Save name", q_later: "Ask me later", q_never: "Never ask about this", q_done: "All caught up. New events show up here when something unknown starts.", q_phase1: "one phase", q_phaseN: "{0} phases",
-    cost_tab: "Cost", cost_total: "TOTAL COST", cost_period: "Period", cost_charts: "Consumption and price", cost_history: "History", cost_collecting: "collecting history", cost_per_day: "Cost per day", cost_per_week: "Cost per week", cost_per_month: "Cost per month", price_power_t: "Power and price", power_per_phase: "Power per phase", cp_today: "Today", cp_24h: "24 h", cp_7d: "7 d", cp_month: "Month", cp_year: "Year", cpt_today: "TODAY", cpt_24h: "LAST 24 H", cpt_7d: "LAST 7 DAYS", cpt_month: "THIS MONTH", cpt_year: "THIS YEAR", disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.", today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month", flow_unknown: "Not identified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
+    cost_tab: "Cost", cost_total: "TOTAL COST", cost_period: "Period", cost_charts: "Consumption and price", cost_history: "History", cost_collecting: "collecting history", cost_per_day: "Cost per day", cost_per_week: "Cost per week", cost_per_month: "Cost per month", price_power_t: "Power and price", power_per_phase: "Power per phase", cp_today: "Today", cp_24h: "24 h", cp_7d: "7 days", cp_month: "Month", cp_year: "Year", cpt_today: "TODAY", cpt_24h: "LAST 24 H", cpt_7d: "LAST 7 DAYS", cpt_month: "THIS MONTH", cpt_year: "THIS YEAR", disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.", today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month", flow_unknown: "Not identified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
     
     q_waiting: "{0} more waiting", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", 
     running_w: "Running", off_w: "Off", today_w: "today", needs_attention: "Needs attention", all_ok: "Everything works",
@@ -135,7 +136,7 @@ const STR = {
     cloud_7d: "Molnanslutning, 7 dygn", max: "Max",
     no_meter: "Ingen Cozify HAN hittades. Lägg till integrationen först.",
     settings: "Inställningar", set_on: "På", set_off: "Av", set_features: "Funktioner", set_more: "Mer",
-    set_advanced: "Avancerad vy", set_advanced_d: "Visar flikarna Teknik och Diagnostik.",
+    set_advanced: "Avancerad vy", set_advanced_d: "Visar Teknik och Diagnostik under Inställningar.",
     set_sse: "Direktström", set_sse_d: "Värdena kommer direkt när HAN stöder det.",
     set_alarms: "Larm", al_fuse: "Säkringsöverlast", al_effect: "Effektavgiftslarm", al_warning: "varning", al_alarm: "larm", al_of: "av",
     al_warns: "Varnar vid", al_fuse_d: "av huvudsäkringen. Tryck för att ändra.", al_limit: "Gräns", al_month: "månadens högsta",
@@ -145,10 +146,10 @@ const STR = {
     set_report: "Rapportera ett fel", set_report_d: "Ett färdigt mejl till supporten",
     set_repairs: "Meddelanden och reparationer", set_repairs_d: "Sådant som behöver din uppmärksamhet",
     set_note: "När du ändrar Avancerad vy eller Direktström laddas integrationen om en kort stund. Uppdatera sidan efter att du ändrat Avancerad vy.",
-    opt_advanced: "Avancerat: flikarna Teknik och Diagnostik", opt_luxury: "Lyxkort (kräver button-card från Marketplace)",
+    opt_advanced: "Avancerat: Teknik och Diagnostik under Inställningar", opt_luxury: "Lyxkort (kräver button-card från Marketplace)",
     opt_entry_id: "Mätare",
     when: "När", suggestion: "Förslag", phases_tbl: "Faser",
-    n_conf_online: "Moln", n_conf_v: "Programversion", n_ip_address: "IP-adress", n_conf_wifi_ssid: "Wi-Fi",
+    n_conf_online: "Moln", n_conf_v: "Programversion", n_ip_address: "IP-adress", n_conf_wifi_ssid: "Wi-Fi-nätverk", set_adv_section: "Avancerat", set_tech: "Teknik", set_tech_d: "Faser, spänningar och enheten", set_diag: "Diagnostik", set_diag_d: "Anslutning, larm och problem",
     n_serial_number: "Serienummer", n_mac_address: "MAC", n_conf_fuse: "Huvudsäkring", n_conf_channel: "Uppdateringskanal",
     n_conf_timezone: "Tidszon", n_ts: "Senaste mätning",
     meter_down: "Mätaren svarar inte", stream_down: "Liveströmmen nere", 
@@ -158,7 +159,7 @@ const STR = {
     setup_hint: "Kom igång: tre frågor om ditt hem", d_tap: "Tryck på en apparat för att se förbrukning och kostnad.", d_now: "Nu", d_today: "I dag", d_week: "7 dagar", d_month: "Den här månaden", d_measured: "Mäts av enheten själv", d_derived: "Syns i sin egen temperatur", d_named: "Namngiven av dig", d_guess: "En gissning: bekräfta om den stämmer", 
     flow_base: "Alltid på", period_title: "Senaste 7 dagarna och den här månaden", p_week: "7 dagar", p_month: "Månad", p_none: "Samlas in från och med i dag. Titta igen i morgon.", per_total: "Totalt", fix_new: "Nytt namn", fix_rename: "Byt namn", fix_confirm: "Den stämmer", fix_remove: "Ta bort", fix_wrong: "Fel eller okänd", fix_wrong_q: "Är gissningen fel, eller vet du inte vad det här är? Händelserna frågas om igen, och den här gissningen görs inte längre för den här sortens förbrukning.", fix_remove_q: "Ta bort den här apparaten? Dess händelser frågas om igen.", misplaced: "Mätaren reagerar aldrig på {0} enheter. Ligger de i rätt rum? (Konfigurera → Hus och rum)",
     q_started: "startade något som drog", q_for: "i", q_times: "Det här har hänt {0} gånger på sistone. Döp det en gång, så får alla namnet.", q_tap: "Tryck på vad det var:", q_other: "Något annat? Skriv namnet", q_save: "Spara namn", q_later: "Fråga senare", q_never: "Fråga aldrig om detta", q_done: "Allt är besvarat. Nya händelser visas här när något okänt startar.", q_phase1: "en fas", q_phaseN: "{0} faser",
-    cost_tab: "Kostnad", cost_total: "TOTAL KOSTNAD", cost_period: "Period", cost_charts: "Förbrukning och pris", cost_history: "Historik", cost_collecting: "samlar historik", cost_per_day: "Kostnad per dygn", cost_per_week: "Kostnad per vecka", cost_per_month: "Kostnad per månad", price_power_t: "Effekt och elpris", power_per_phase: "Effekt per fas", cp_today: "Idag", cp_24h: "24 h", cp_7d: "7 d", cp_month: "Månad", cp_year: "År", cpt_today: "IDAG", cpt_24h: "SENASTE 24 H", cpt_7d: "SENASTE 7 DYGN", cpt_month: "DENNA MÅNAD", cpt_year: "DETTA ÅR", disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.", today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad", flow_unknown: "Inte identifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag", flow_total: "I dag",
+    cost_tab: "Kostnad", cost_total: "TOTAL KOSTNAD", cost_period: "Period", cost_charts: "Förbrukning och pris", cost_history: "Historik", cost_collecting: "samlar historik", cost_per_day: "Kostnad per dygn", cost_per_week: "Kostnad per vecka", cost_per_month: "Kostnad per månad", price_power_t: "Effekt och elpris", power_per_phase: "Effekt per fas", cp_today: "Idag", cp_24h: "24 h", cp_7d: "7 dagar", cp_month: "Månad", cp_year: "År", cpt_today: "IDAG", cpt_24h: "SENASTE 24 H", cpt_7d: "SENASTE 7 DYGN", cpt_month: "DENNA MÅNAD", cpt_year: "DETTA ÅR", disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.", today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad", flow_unknown: "Inte identifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag", flow_total: "I dag",
     
     q_waiting: "{0} till väntar", q_today: "Idag", q_yesterday: "Igår", q_min: "min", 
     running_w: "Igång", off_w: "Av", today_w: "i dag", needs_attention: "Behöver åtgärd", all_ok: "Allt fungerar",
@@ -210,7 +211,7 @@ const STR = {
     cloud_7d: "Pilviyhteys, 7 vrk", max: "Maks.",
     no_meter: "Cozify HAN -integraatiota ei löytynyt. Lisää integraatio ensin.",
     settings: "Asetukset", set_on: "Päällä", set_off: "Pois", set_features: "Toiminnot", set_more: "Lisää",
-    set_advanced: "Laaja näkymä", set_advanced_d: "Näyttää Tekniikka- ja Diagnostiikka-välilehdet.",
+    set_advanced: "Laaja näkymä", set_advanced_d: "Näyttää Tekniikan ja Diagnostiikan Asetuksissa.",
     set_sse: "Suora virta", set_sse_d: "Lukemat tulevat heti, kun HAN tukee sitä.",
     set_alarms: "Hälytykset", al_fuse: "Sulakkeen ylikuorma", al_effect: "Tehomaksuhälytys", al_warning: "varoitus", al_alarm: "hälytys", al_of: "/",
     al_warns: "Varoittaa", al_fuse_d: "pääsulakkeesta. Napauta muuttaaksesi.", al_limit: "Raja", al_month: "kuukauden suurin",
@@ -220,10 +221,10 @@ const STR = {
     set_report: "Ilmoita viasta", set_report_d: "Valmis viesti tukeen",
     set_repairs: "Ilmoitukset ja korjaukset", set_repairs_d: "Asiat, jotka tarvitsevat huomiotasi",
     set_note: "Kun muutat Laaja näkymä- tai Suora virta -asetusta, integraatio latautuu hetkeksi uudelleen. Päivitä sivu, kun olet muuttanut Laaja näkymä -asetusta.",
-    opt_advanced: "Edistynyt: Tekniikka- ja Diagnostiikka-välilehdet", opt_luxury: "Ylelliset kortit (vaatii button-cardin Marketplacesta)",
+    opt_advanced: "Edistynyt: Tekniikka ja Diagnostiikka Asetuksissa", opt_luxury: "Ylelliset kortit (vaatii button-cardin Marketplacesta)",
     opt_entry_id: "Mittari",
     when: "Milloin", suggestion: "Ehdotus", phases_tbl: "Vaiheet",
-    n_conf_online: "Pilvi", n_conf_v: "Laiteohjelmisto", n_ip_address: "IP-osoite", n_conf_wifi_ssid: "Wi-Fi",
+    n_conf_online: "Pilvi", n_conf_v: "Laiteohjelmisto", n_ip_address: "IP-osoite", n_conf_wifi_ssid: "Wi-Fi-verkko", set_adv_section: "Edistyneet", set_tech: "Tekniikka", set_tech_d: "Vaiheet, jännitteet ja laite", set_diag: "Diagnostiikka", set_diag_d: "Yhteys, hälytykset ja ongelmat",
     n_serial_number: "Sarjanumero", n_mac_address: "MAC", n_conf_fuse: "Pääsulake", n_conf_channel: "Päivityskanava",
     n_conf_timezone: "Aikavyöhyke", n_ts: "Viimeisin lukema",
     meter_down: "Mittari ei vastaa", stream_down: "Livevirta katkennut", 
@@ -233,7 +234,7 @@ const STR = {
     setup_hint: "Aloita: kolme kysymystä kodistasi", d_tap: "Napauta laitetta nähdäksesi kulutuksen ja kustannuksen.", d_now: "Nyt", d_today: "Tänään", d_week: "7 päivää", d_month: "Tämä kuukausi", d_measured: "Laite mittaa itse", d_derived: "Näkyy omassa lämpötilassaan", d_named: "Sinun nimeämäsi", d_guess: "Arvaus: vahvista, jos se on oikein", 
     flow_base: "Aina päällä", period_title: "Viimeiset 7 päivää ja tämä kuukausi", p_week: "7 päivää", p_month: "Kuukausi", p_none: "Kerätään tästä päivästä alkaen. Katso huomenna uudelleen.", per_total: "Yhteensä", fix_new: "Uusi nimi", fix_rename: "Nimeä uudelleen", fix_confirm: "Se on oikein", fix_remove: "Poista", fix_wrong: "Väärä tai tuntematon", fix_wrong_q: "Onko arvaus väärä, tai etkö tiedä mikä tämä on? Tapahtumista kysytään uudelleen, eikä tätä arvausta enää tehdä tällaiselle kulutukselle.", fix_remove_q: "Poistetaanko tämä laite? Sen tapahtumista kysytään uudelleen.", misplaced: "Mittari ei koskaan reagoi {0} laitteeseen. Ovatko ne oikeissa huoneissa? (Määritä → Talo ja huoneet)",
     q_started: "käynnistyi jotain, joka otti", q_for: "", q_times: "Tämä on tapahtunut {0} kertaa viime aikoina. Nimeä kerran, niin kaikki saavat nimen.", q_tap: "Napauta, mikä se oli:", q_other: "Jokin muu? Kirjoita nimi", q_save: "Tallenna nimi", q_later: "Kysy myöhemmin", q_never: "Älä kysy tästä enää", q_done: "Kaikkeen on vastattu. Uudet tapahtumat näkyvät tässä, kun jotain tuntematonta käynnistyy.", q_phase1: "yksi vaihe", q_phaseN: "{0} vaihetta",
-    cost_tab: "Kustannus", cost_total: "KOKONAISKUSTANNUS", cost_period: "Jakso", cost_charts: "Kulutus ja hinta", cost_history: "Historia", cost_collecting: "kerätään historiaa", cost_per_day: "Kustannus päivässä", cost_per_week: "Kustannus viikossa", cost_per_month: "Kustannus kuukaudessa", price_power_t: "Teho ja sähkön hinta", power_per_phase: "Teho vaiheittain", cp_today: "Tänään", cp_24h: "24 h", cp_7d: "7 pv", cp_month: "Kuukausi", cp_year: "Vuosi", cpt_today: "TÄNÄÄN", cpt_24h: "VIIMEISET 24 H", cpt_7d: "VIIMEISET 7 PÄIVÄÄ", cpt_month: "TÄMÄ KUUKAUSI", cpt_year: "TÄMÄ VUOSI", disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.", today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi", flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään", flow_total: "Tänään",
+    cost_tab: "Kustannus", cost_total: "KOKONAISKUSTANNUS", cost_period: "Jakso", cost_charts: "Kulutus ja hinta", cost_history: "Historia", cost_collecting: "kerätään historiaa", cost_per_day: "Kustannus päivässä", cost_per_week: "Kustannus viikossa", cost_per_month: "Kustannus kuukaudessa", price_power_t: "Teho ja sähkön hinta", power_per_phase: "Teho vaiheittain", cp_today: "Tänään", cp_24h: "24 h", cp_7d: "7 päivää", cp_month: "Kuukausi", cp_year: "Vuosi", cpt_today: "TÄNÄÄN", cpt_24h: "VIIMEISET 24 H", cpt_7d: "VIIMEISET 7 PÄIVÄÄ", cpt_month: "TÄMÄ KUUKAUSI", cpt_year: "TÄMÄ VUOSI", disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.", today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi", flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään", flow_total: "Tänään",
     
     q_waiting: "{0} odottaa vielä", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min", 
     running_w: "Päällä", off_w: "Pois", today_w: "tänään", needs_attention: "Vaatii huomiota", all_ok: "Kaikki toimii",
@@ -330,6 +331,7 @@ function luxButton({ name, icon, rgb, tap_action, entity, nameJs, busyJs, desc }
 // --- shared with the Cozify Hub dashboard: chips, compact tiles and glass panels ----------
 // Flat look tokens (docs/UI_STANDARD.md): a plain dark tile, a thin neutral edge, 18 px corners; the colour of a
 // function is only an accent on the icon, the value and (for a state) the edge. No glow, no gradient fill.
+const NEUTRAL = "176,190,197";
 const OFF_BG = "var(--ha-card-background, var(--card-background-color))";
 const FLAT_EDGE = "1px solid rgba(255,255,255,0.12)";
 const RADIUS = "18px";
@@ -425,6 +427,48 @@ const PANEL_JS = `const escH = ${ESC_JS};
     return d.getDate() + '.' + (d.getMonth() + 1) + '. ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
   const GREEN = '102,187,106', RED = '239,83,80', AMBER = '255,179,0', GREY = '144,164,174', BLUE = '100,181,246';`;
 
+// --- the Power and Price gauges and the Phases tile of the Overview ---------------------------------------------------
+// The gauge itself is gauge_view.js, shared with the Energy dashboard.
+const luxGauge = makeLuxGauge({ luxPanel, sized });
+const gaugeMaxKw = (hass, e, phases, fallback) => fuseKw(hass, e.conf_fuse, phases, fallback);
+
+// The hero row of the Overview, as on the Energy dashboard's Now page: Power and Price gauges and a third tile of the same
+// size and frame (here the highest phase current against the fuse, with the cost of today under the Power gauge).
+function heroRow(m, e, l, hass, fuse) {
+  const out = [];
+  const N = fmtJs(l);
+  const pr = e.price_total || e.price_current;
+  const P = m.pricing || { low: 10, high: 20 };
+  const lo = Number(P.low) || 10, hi = Number(P.high) > lo ? Number(P.high) : lo * 2;
+  const phases = [e.i_0, e.i_1, e.i_2].filter(Boolean);
+  if (e.pi_0) {
+    const kwJs = `((entity && entity.state != null && !Number.isNaN(parseFloat(entity.state)) ? parseFloat(entity.state) : 0) / (String(entity.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? 1 : 1000))`;
+    const money = `((v, u) => ${N}(v, 2) + ' ' + (${JSON.stringify(CURRENCY)}[u] || u || ''))`;
+    out.push(luxGauge({ entity: e.pi_0, update: [e.pi_0, e.cost_today].filter(Boolean), valueJs: kwJs,
+      max: gaugeMaxKw(hass, e, Math.max(phases.length, 1), 11), label: T(l, "power_now"),
+      zones: [[0.5, "102,187,106"], [0.8, "255,179,0"], [1, "239,83,80"]], textJs: `${N}(${kwJs}, 1) + ' kW'`,
+      subJs: e.cost_today ? `(() => { const s = states['${e.cost_today}']; const v = s ? parseFloat(s.state) : NaN; ` +
+        `return Number.isNaN(v) ? '' : ${money}(v, s.attributes.unit_of_measurement) + ' ${T(l, "today_w")}'; })()` : null }));
+  }
+  if (pr) {
+    // cents per kWh; green below the low limit, blue up to the high one, red above (set in the HAN's price settings)
+    const info = PRICE_JS(`states['${pr}']`), zJs = `((p) => (p ? p.z : 0))(${info})`, top = hi * 1.5;
+    out.push(luxGauge({ entity: pr, update: [pr], valueJs: zJs, max: top, label: T(l, "price_now"),
+      zones: [[lo / top, "102,187,106"], [hi / top, "79,195,247"], [1, "239,83,80"]],
+      textJs: `((p) => (p ? ${N}(p.v, p.d) + ' ' + p.unit : '–'))(${info})` }));
+  }
+  if (phases.length) {
+    const max = `Math.max(...${JSON.stringify(phases)}.map(id => parseFloat((states[id] || {}).state) || 0))`;
+    out.push(sized(heroBox(luxPanel({ entity: phases[0], update: phases,
+      rgbJs: `((f) => (f < 0.64 ? GREEN : f < 0.9 ? AMBER : RED))(${max} / ${fuse})`.replace(/GREEN/, "'102,187,106'").replace(/AMBER/, "'255,179,0'").replace(/RED/, "'239,83,80'"),
+      htmlJs: `const mx = ${max};
+        return '<div style="${HERO_INNER}"><div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;white-space:nowrap">' + ${N}(mx, 1) + ' A</div>' +
+          '<div style="margin-top:4px;font-size:12px;color:rgb(' + BLUE + ')">${T(l, "max")} ${fuse} A</div>' +
+          '<div style="margin-top:4px">' + muted('${T(l, "phase_max")}') + '</div></div>';` })), 4));
+  }
+  return out;
+}
+
 // --- views -------------------------------------------------------------------
 const heading = (text, icon) => ({ type: "heading", heading: text, icon });
 const grid2 = (cards) => ({ type: "grid", columns: 2, square: false, cards });
@@ -442,13 +486,21 @@ const comma_of = (l) => (l === "en" ? "." : ",");
 
 // One number format for gauges and cards: fixed decimals and the decimal mark of the Home Assistant language.
 // Pure and self-contained (it is also pasted into the button-card templates; tests/js/run-han-templates.mjs tests it).
-function fmtNum(value, digits, language) {
+function fmtNum(value, digits, language, nf) {
   const v = typeof value === "number" ? value : parseFloat(value);
   if (!Number.isFinite(v)) return "–";
-  return new Intl.NumberFormat(language || "en", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+  // the number format chosen in Home Assistant (hass.locale.number_format); "language" and nothing: the language's own
+  let loc = language || "en", grouping = true;
+  if (nf === "system") loc = undefined;
+  else if (nf === "comma_decimal") loc = "en-US";
+  else if (nf === "decimal_comma") loc = "de-DE";
+  else if (nf === "space_comma") loc = "fr-FR";
+  else if (nf === "none") { loc = "en-US"; grouping = false; }
+  return new Intl.NumberFormat(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: grouping }).format(v);
 }
-// A JavaScript expression (v, digits) => text for the templates of the language l.
-const fmtJs = (l) => `((v, d) => (${fmtNum.toString()})(v, d, '${l}'))`;
+// A JavaScript expression (v, digits) => text for the templates: the language and number format are those of Home
+// Assistant when the template runs (hass.locale), the language l of the dashboard otherwise.
+const fmtJs = (l) => `((v, d) => { const loc = (typeof hass !== 'undefined' && hass && hass.locale) || {}; return (${fmtNum.toString()})(v, d, loc.language || '${l}', loc.number_format); })`;
 const tariffNames = (l) => Object.fromEntries(["flat", "day", "night", "winter_day", "other_time"].map((k) => [k, T(l, "t_" + k)]));
 
 // advanced: the diagnostics view's path, or false
@@ -522,7 +574,7 @@ function costTab(m, e, l, lux, apex, hass) {
     options: Object.fromEntries(COST_PERIODS.map((p) => [p, T(l, `cp_${p}`)])),
     titles: Object.fromEntries(COST_PERIODS.map((p) => [p, T(l, `cpt_${p}`)])),
     suffix: Object.fromEntries(COST_PERIODS.map((p) => [p, T(l, `cp_${p}`).toLowerCase()])),
-    collecting: T(l, "cost_collecting"), history: T(l, "cost_history"), comma: comma_of(l),
+    collecting: T(l, "cost_collecting"), history: T(l, "cost_history"), comma: comma_of(l), chipsType: CHIPS_TYPE, fmtJs: fmtJs(l),
   };
   const pr = e.price_total || e.price_current;
   const bars = (period, days, text) => e.cost_today ? [{ type: "heading", heading: text, heading_style: "subtitle" },
@@ -581,7 +633,7 @@ function alarmCards(e, l, lux) {
       desc: `[[[ ${descJs} ]]]`, tap_action: { action: "more-info" } })
       : { type: "tile", entity: id, name: T(l, key), icon } }] : [];
   return [...one(e.alarm_fuse, "al_fuse", "mdi:fuse-alert", `const a = entity.attributes; return a.phase_a + ' A ' + ${JSON.stringify(T(l, "al_of"))} + ' ' + a.fuse_a + ' A (' + a.percent + ' %)';`),
-    ...one(e.alarm_effect, "al_effect", "mdi:chart-bell-curve-cumulative", `const a = entity.attributes; return ${JSON.stringify(T(l, "al_proj") + " ")} + (a.projected_w / 1000).toFixed(1) + ' kW, ' + ${JSON.stringify(T(l, "al_limit").toLowerCase() + " ")} + (a.limit_w / 1000).toFixed(1) + ' kW';`)];
+    ...one(e.alarm_effect, "al_effect", "mdi:chart-bell-curve-cumulative", `const a = entity.attributes; return ${JSON.stringify(T(l, "al_proj") + " ")} + ${fmtJs(l)}(a.projected_w / 1000, 1) + ' kW, ' + ${JSON.stringify(T(l, "al_limit").toLowerCase() + " ")} + ${fmtJs(l)}(a.limit_w / 1000, 1) + ' kW';`)];
 }
 
 function overview(m, e, l, lux, apex, fuse, hass, advanced) {
@@ -593,17 +645,7 @@ function overview(m, e, l, lux, apex, fuse, hass, advanced) {
   const top = lux ? [...alarmCards(e, l, true), ...statusChips(m, e, l, hass, advanced)] : alarmCards(e, l, false);  // across the whole width
   const cards = [];
   if (lux) {
-    const hero = [];
-    hero.push(...nowStats(m, e, l));
-    if (phases.length) {
-      const max = `Math.max(...${JSON.stringify(phases)}.map(id => parseFloat((states[id] || {}).state) || 0))`;
-      hero.push(luxStat({
-        entity: phases[0], name: T(l, "phase_max"), icon: "mdi:sine-wave", update: phases,
-        valueJs: `${max} / ${fuse}`,
-        textJs: `${fmtJs(l)}(${max}, 1) + ' A'`,
-        subJs: `'${T(l, "max")} ${fuse} A'`,
-        zones: [[0.64, "102,187,106"], [0.9, "255,179,0"], [1e12, "239,83,80"]] }));
-    }
+    const hero = heroRow(m, e, l, hass, fuse);
     top.push(full({ type: "grid", columns: hero.length, square: false, cards: hero }));
   } else {
     const hero = [];
@@ -768,7 +810,7 @@ function luxDiagnosticsView(m, e, l, fuse) {
       const fmt = (s) => { if (!s) return '–'; const u = s.attributes.unit_of_measurement || ''; let v = parseFloat(s.state);
         if (Number.isNaN(v)) return s.state; let unit = u;
         if (u === 'W' && v >= 1000) { v = v / 1000; unit = 'kW'; }
-        return v.toLocaleString('${l === "en" ? "en-GB" : l === "fi" ? "fi-FI" : "sv-SE"}', { maximumFractionDigits: unit === 'kWh' ? 0 : 2 }) + ' ' + unit; };
+        return ${fmtJs(l)}(v, unit === 'kWh' ? 0 : 2) + ' ' + unit; };
       return N.map(([id, label]) => line(GREY, label, fmt(states[id]))).join('');` }));
   }
   const devKeys = ["serial_number", "mac_address", "conf_fuse", "conf_channel", "conf_timezone", "ts"].filter((k) => e[k]);
@@ -786,9 +828,9 @@ function luxDiagnosticsView(m, e, l, fuse) {
     sections: [{ type: "grid", cards: left }, { type: "grid", cards: right }] };
 }
 
-// The Settings view (docs/UI_STANDARD.md): always the last tab, also without the advanced tabs. The switches live
+// The Settings view (docs/UI_STANDARD.md): always the last tab, also without the advanced pages. The switches live
 // here and nowhere else; More has the links.
-function settingsView(m, e, l, lux) {
+function settingsView(m, e, l, lux, adv) {
   const open = (path) => ({ action: "navigate", navigation_path: path });
   const integration = `/config/integrations/integration/${DOMAIN}`;
   const on = T(l, "set_on"), off = T(l, "set_off");
@@ -808,10 +850,9 @@ function settingsView(m, e, l, lux) {
   const fees = JSON.stringify(e.price_current || e.price_total || "");
   const price = ["setting_price_margin", "setting_electricity_tax", "setting_fee_energy_month", "setting_fee_transfer_month"].map((k) => e[k] || "");
   const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  const loc = l === "en" ? "en-GB" : l === "fi" ? "fi-FI" : "sv-SE";
   const priceJs = `const P = ${JSON.stringify(price)};
       const f = (id) => { const s = id && states[id]; const v = s ? parseFloat(s.state) : NaN;
-        return Number.isNaN(v) ? '–' : v.toLocaleString('${loc}', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+        return Number.isNaN(v) ? '–' : ${fmtJs(l)}(v, 2); };
       const u = (id, d) => (id && states[id] && states[id].attributes.unit_of_measurement) || d;
       return ${JSON.stringify(cap(T(l, "set_margin")) + " ")} + f(P[0]) + ' ' + u(P[0], 'c/kWh') + ' · ' + ${JSON.stringify(T(l, "set_tax") + " ")} + f(P[1]) + ' ' + u(P[1], 'c/kWh') +
         ' · ' + ${JSON.stringify(T(l, "set_fees") + " ")} + f(P[2]) + ' + ' + f(P[3]) + ' ' + (((states[${fees}] || {}).attributes || {}).currency ? states[${fees}].attributes.currency + '/month' : u(P[2], ''));`;
@@ -825,12 +866,14 @@ function settingsView(m, e, l, lux) {
       : { type: "button", entity: e.alarm_fuse, name: T(l, "al_fuse"), icon: "mdi:fuse-alert", show_state: true, tap_action: { action: "more-info", entity: e.setting_alarm_warn_pct } },
     lux ? luxButton({ entity: e.alarm_effect, icon: "mdi:chart-bell-curve-cumulative", rgb: "255,138,101", name: T(l, "al_effect"),
       desc: `[[[ const own = states['${e.setting_alarm_effect_limit_w}']; const a = entity.attributes; const v = own ? parseFloat(own.state) : 0;
-        return ${JSON.stringify(T(l, "al_limit") + ": ")} + (v > 0 ? v.toFixed(1) + ' kW (' + ${JSON.stringify(T(l, "al_own"))} + ')' : (a.month_peak_w / 1000).toFixed(1) + ' kW (' + ${JSON.stringify(T(l, "al_month"))} + ')') + ' · ' + (a.periods || 4) + ' × 15 min'; ]]]`,
+        return ${JSON.stringify(T(l, "al_limit") + ": ")} + (v > 0 ? ${fmtJs(l)}(v, 1) + ' kW (' + ${JSON.stringify(T(l, "al_own"))} + ')' : ${fmtJs(l)}(a.month_peak_w / 1000, 1) + ' kW (' + ${JSON.stringify(T(l, "al_month"))} + ')') + ' · ' + (a.periods || 4) + ' × 15 min'; ]]]`,
       tap_action: { action: "more-info", entity: e.setting_alarm_effect_limit_w } })
       : { type: "button", entity: e.alarm_effect, name: T(l, "al_effect"), icon: "mdi:chart-bell-curve-cumulative", show_state: true, tap_action: { action: "more-info", entity: e.setting_alarm_effect_limit_w } }] : [];
   const features = [...switches, ...alarms];
   const cards = [
     ...(features.length ? [heading(T(l, "set_features"), "mdi:toggle-switch-outline"), ...features] : []),
+    ...(adv ? [heading(T(l, "set_adv_section"), "mdi:tune-variant"),
+      link("set_tech", "mdi:router-wireless", NEUTRAL, adv.tech), link("set_diag", "mdi:stethoscope", NEUTRAL, adv.diag)] : []),
     heading(T(l, "set_more"), "mdi:cog-outline"),
     ...(price.some(Boolean) ? [link("set_price", "mdi:cash-multiple", "102,187,106", integration, priceJs, price.filter(Boolean))] : []),
     link("set_configure", "mdi:cog", "255,202,40", integration, configureJs, iv ? [iv] : null),
@@ -909,8 +952,26 @@ const TAB_ICONS = { overview: "mdi:home", cost: "mdi:cash-multiple", technology:
 function tabIcons(views) {
   const isSettings = (v) => /(^|-)settings$/.test(v.path || "");
   // six tabs or more do not fit a phone: every tab gets an icon; fewer: text tabs, with Settings as the cog
-  if (views.length >= 6) views.forEach((v) => { v.icon = isSettings(v) ? TAB_ICONS.settings : TAB_ICONS[v.path] || "mdi:view-dashboard"; });
+  if (views.filter((v) => !v.subview).length >= 6) views.forEach((v) => { v.icon = isSettings(v) ? TAB_ICONS.settings : TAB_ICONS[v.path] || "mdi:view-dashboard"; });
   else views.forEach((v) => { if (isSettings(v)) v.icon = TAB_ICONS.settings; });
+}
+
+// Short names for the HAN chips: the entry's name without a trailing "(...)" such as the address; when two would be
+// the same the full names are used, and a number is added to names that are still the same.
+function meterLabels(meters) {
+  const full = meters.map((m) => String(m.title || "Cozify HAN"));
+  let out = full.map((t) => t.replace(/\s*[(\[][^)\]]*[)\]]\s*$/, "").trim() || t);
+  const dup = (a) => a.map((x, i) => a.indexOf(x) !== i || a.lastIndexOf(x) !== i);
+  const d1 = dup(out); out = out.map((x, i) => (d1[i] ? full[i] : x));
+  const d2 = dup(out); return out.map((x, i) => (d2[i] ? `${x} ${i + 1}` : x));
+}
+
+// A row of chips that open a page; the current one is marked. Without button-card (luxury off) built-in buttons.
+function chipRow(items, lux) {
+  if (lux) return { type: CHIPS_TYPE, items, grid_options: { columns: "full", rows: "auto" } };
+  return { type: "grid", columns: Math.min(3, items.length), square: false, grid_options: { columns: "full", rows: "auto" },
+    cards: items.map((x) => ({ type: "button", name: x.current ? `● ${x.label}` : x.label, show_state: false,
+      tap_action: { action: "navigate", navigation_path: x.path } })) };
 }
 
 class CozifyHanDashboardStrategy extends HTMLElement {
@@ -930,15 +991,20 @@ class CozifyHanDashboardStrategy extends HTMLElement {
       : await Promise.all([defined("button-card", 1500), defined("apexcharts-card", 1500), defined("sankey-chart", 1500)]);
     const lux = hasButton;
     const apex = lux && hasApex;
-    const build = (m, diag = "diagnostics") => {  // diag: the diagnostics view's path
+    const dash = `/${window.location.pathname.split("/")[1]}/`;
+    // pre: the prefix of this HAN's view paths ("" with one HAN, "<name>-<n>-" with several)
+    const build = (m, pre = "") => {
       const e = m.entities || {};
       const fuse = parseFloat((hass.states[e.conf_fuse] || {}).state) || 25;
       const cost = costTab(m, e, l, lux, apex, hass);
       const advanced = !!config.advanced || !!m.advanced;     // the dashboard option, or the switch on the Settings tab
-      const views = [overview(m, e, l, lux, apex, fuse, hass, advanced ? diag : false), ...(cost ? [cost] : [])];
-      if (advanced) views.push(techView(m, e, l, lux), diagnosticsView(m, e, l, hass, lux, fuse));
-      views.push(settingsView(m, e, l, lux));                // always last
+      const views = [overview(m, e, l, lux, apex, fuse, hass, advanced ? `${pre}diagnostics` : false), ...(cost ? [cost] : [])];
+      views.push(settingsView(m, e, l, lux, advanced ? { tech: dash + pre + "technology", diag: dash + pre + "diagnostics" } : null));   // the last tab
       tabIcons(views);
+      // Technology and Diagnostics are opened from Settings (as the Learning details are from the Energy Settings): subviews
+      if (advanced) for (const v of [techView(m, e, l, lux), diagnosticsView(m, e, l, hass, lux, fuse)]) {
+        v.subview = true; v.back_path = dash + pre + "settings"; views.push(v);
+      }
       return views;
     };
     // a dashboard that names an entry of the Cozify HAN integration shows the entry it moved to
@@ -949,25 +1015,39 @@ class CozifyHanDashboardStrategy extends HTMLElement {
       const m = picked || meters[0];
       return { title: meters.length > 1 ? m.title : "Cozify HAN", views: build(m) };
     }
-    // Several HANs: one tab per HAN (its overview); its other views open from buttons on it.
+    // Several HANs. Home Assistant shows every view that is not a subview as a top tab, so the top tabs can belong to
+    // one HAN only: the first HAN's pages are the tabs (Overview, Cost, ... Settings as the cog, as with one HAN); the
+    // other HANs' pages are subviews (a back arrow instead of tabs). Every page of every HAN starts with a row of
+    // chips, one per HAN, that opens the same page of that HAN; a subview page also gets a row of chips for the pages
+    // of its HAN, because it has no tabs. The paths are the same as before (prefix, prefix-cost, ...).
     const slug = (t, i) => (String(t).toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "han") + "-" + (i + 1);
-    const go = (path) => ({ action: "navigate", navigation_path: `/${window.location.pathname.split("/")[1]}/${path}` });
+    const labels = meterLabels(meters);
+    const built = meters.map((m, i) => {
+      const prefix = slug(m.title, i), own = build(m, `${prefix}-`);
+      const ids = own.map((v) => v.path), titles = own.map((v) => v.title), tabs = own.map((v) => !v.subview);
+      return { prefix, own, ids, titles, tabs, pathOf: (id) => { const k = ids.indexOf(id); return k <= 0 ? prefix : `${prefix}-${id}`; } };
+    });
+    // a row goes into the page's only column; a page of several columns gets a section of its own above them
+    const addRows = (v, rows) => {
+      if ((v.sections || []).length === 1) v.sections[0].cards = [...rows, ...v.sections[0].cards];
+      else v.sections = [{ type: "grid", column_span: 2, cards: rows }, ...(v.sections || [])];
+    };
     const views = [];
-    meters.forEach((m, i) => {
-      const prefix = slug(m.title, i), own = build(m, `${prefix}-diagnostics`);
-      const links = own.slice(1).map((v) => ({ title: v.title, path: `${prefix}-${v.path}`, icon: v.path === "cost" ? "mdi:cash" : v.path === "settings" ? "mdi:cog-outline" : v.path === "technology" ? "mdi:chip" : "mdi:stethoscope" }));
-      own.forEach((v, k) => {
-        v.path = k === 0 ? prefix : `${prefix}-${v.path}`;
-        if (k === 0) { v.title = m.title; v.icon = undefined; } else { v.subview = true; v.title = `${m.title}: ${v.title}`; v.back_path = `/${window.location.pathname.split("/")[1]}/${prefix}`; }
+    built.forEach((h, i) => {
+      h.own.forEach((v, k) => {
+        const page = h.ids[k];
+        v.path = k === 0 ? h.prefix : `${h.prefix}-${page}`;
+        const rows = [chipRow(meters.map((m, j) => ({ label: labels[j], current: j === i, path: dash + built[j].pathOf(page) })), lux)];
+        if (i > 0) {
+          // the second HAN's pages have no tabs: a back arrow, and chips for its own tab pages
+          if (!h.tabs[k]) { /* Technology and Diagnostics keep their back arrow to Settings */ } else v.back_path = dash + (k === 0 ? built[0].prefix : h.prefix);
+          v.subview = true; v.icon = undefined;
+          v.title = `${labels[i]}: ${h.titles[k]}`;
+          rows.push(chipRow(h.ids.map((id, n) => ({ id, n })).filter((x) => h.tabs[x.n]).map((x) => ({ label: h.titles[x.n], current: x.n === k, path: dash + h.pathOf(x.id) })), lux));
+        }
+        addRows(v, rows);
       });
-      // two by two on a phone: four in a row would cut the names to a letter
-      const columns = window.innerWidth < 600 ? Math.min(2, links.length) : links.length;
-      const nav = { type: "grid", column_span: 2, cards: [{ type: "grid", columns, square: false,
-        grid_options: { columns: "full", rows: "auto" },
-        cards: links.map((x) => (lux ? luxButton({ name: x.title, icon: x.icon, rgb: "100,181,246", tap_action: go(x.path) })
-          : { type: "button", name: x.title, icon: x.icon, tap_action: go(x.path) })) }] };
-      own[0].sections = [nav, ...(own[0].sections || [])];
-      views.push(...own);
+      views.push(...h.own);
     });
     return { title: "Cozify HAN", views };
   }
@@ -1018,6 +1098,41 @@ async function showsHere(config, hass) {
   ownMeters = meters.length > 0 && (!id || meters.some((m) => m.entry_id === id || m.moved_from === id));
   return ownMeters;
 }
+
+// A row of small flat chips, the style of the Energy dashboard's period buttons: sized by their text, left aligned. A
+// chip opens a page (path) or picks an option of a select (entity + option); the chip that is current has an accent edge.
+const CHIPS_TAG = `${TYPE}-chips-card`;
+const CHIPS_TYPE = `custom:${CHIPS_TAG}`;       // a custom card is referred to as custom:<tag>
+class CozifyChipsCard extends HTMLElement {
+  setConfig(config) { this._c = config; this._paint(); }
+  set hass(hass) { this._hass = hass; this._paint(); }
+  getCardSize() { return 1; }
+  _paint() {
+    if (!this._c) return;
+    if (!this._root) {
+      this._root = this.attachShadow({ mode: "open" });
+      this._root.innerHTML = `<style>:host { display: block; }
+        .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .pill { font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 12px; padding: 6px 12px; min-height: 32px; color: var(--secondary-text-color);
+          background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.10); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+        .pill.on { color: rgb(var(--acc)); border-color: rgba(var(--acc), 0.8); }
+        .pill:active { transform: scale(.97); }</style><div class="bar"></div>`;
+    }
+    const c = this._c, st = c.entity && this._hass && this._hass.states[c.entity];
+    const items = (c.items || []).map((x) => ({ ...x, on: x.option !== undefined ? !!st && st.state === x.option : !!x.current }));
+    this._root.host.style.setProperty("--acc", c.accent || "255,213,79");
+    const html = items.map((x, i) => `<button class="pill${x.on ? " on" : ""}" type="button" data-i="${i}" aria-pressed="${x.on}">${esc(x.label)}</button>`).join("");
+    const bar = this._root.querySelector(".bar");
+    if (bar.dataset.h === html) return;
+    bar.dataset.h = html; bar.innerHTML = html;
+    bar.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => this._go(items[Number(b.dataset.i)])));
+  }
+  _go(x) {
+    if (x.option !== undefined) this._hass.callService(this._c.entity.split(".")[0], "select_option", { entity_id: this._c.entity, option: x.option });
+    else if (x.path) { history.pushState(null, "", x.path); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
+  }
+}
+if (!customElements.get(CHIPS_TAG)) customElements.define(CHIPS_TAG, CozifyChipsCard);
 
 const earlier = customElements.get(`ll-strategy-dashboard-${TYPE}`);
 if (earlier && earlier !== CozifyHanDashboardStrategy) {

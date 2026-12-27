@@ -13,13 +13,16 @@
  * Options (Edit dashboard -> the strategy editor, or YAML):
  *   advanced: false   true adds the Learning tab (statistics, metered devices, hints,
  *                     learning from history)
- *   luxury:   true    glowing cards when button-card is installed (from the Marketplace);
+ *   luxury:   true    flat cards when button-card is installed (from the Marketplace);
  *                     built-in cards otherwise
  *   entry_id:         which entry (meter), when there are several
  *
  * The entities are looked up with the websocket command cozify_dev/energy_dashboard,
  * so renaming them does not break the dashboard.
  */
+// Loaded with this file's own "?v=<version>", so that a browser never keeps an old copy of it.
+const { GAUGE_H, heroBox, HERO_INNER, makeLuxGauge, priceInfo, PRICE_JS, fuseKw } = await import(`./gauge_view.js${new URL(import.meta.url).search}`);
+
 const TYPE = "cozify-dev-energy";
 const DOMAIN = "cozify_dev";
 const WS = `${DOMAIN}/energy_dashboard`;
@@ -57,6 +60,9 @@ ai_home: "Home context", ai_home_d: "Only after you answer Yes to the question i
 ai_advanced: "Advanced", ai_chat: "AI service for the chat", ai_quick: "AI service for quick jobs", ai_same: "Same as the main one", ai_model: "model", ai_model_unknown: "model not known", ai_suggested: "Suggested", ai_cost: "may cost more per question",
 ai_why_chat: "A larger model reasons better in the chat; it", ai_why_quick: "A small, fast model is enough for quick jobs and costs less.", ai_chat_d: "Chat and reasoning: the questions you write.", ai_quick_d: "Quick jobs: reading a description, quick suggestions, explanations and clear decisions.",
 ai_more: "Add another AI Task in Home Assistant to choose a different model for the chat and for quick jobs.", ai_more_link: "Open integrations",
+rep_title: "Something looks wrong?", rep_sub: "It looks like a fault in the app. You can report it to Cozify. Nothing is sent by itself.", rep_btn: "Report this to Cozify", rep_own: "In your own words", rep_draft: "Draft written by the AI (you can change it)", rep_prepare: "Prepare the mail", rep_open: "Open my mail app", rep_file: "Report file (attach it if you can)", rep_nosend: "Nothing is sent until you send the mail from your own mail app.", rep_fail: "Could not prepare the report.", rep_cancel: "Close", rep_happened: "What happened", rep_expected: "What was expected", rep_suggest: "Suggested fix (only a suggestion)",
+tell_changing: "changing power",
+tell_btn: "Tell about an appliance", tell_sub: "Something is running that was not recognised, or you want to add an appliance.", tell_name: "Name", tell_known: "Or pick one you have", tell_brand: "Brand (optional)", tell_model: "Model (optional)", tell_text: "What it is and how you use it (optional)", tell_when: "When?", tell_now: "It is on now", tell_used: "I just used it", tell_earlier: "Earlier", tell_add: "Just add it", tell_time: "When was it?", tell_which_on: "Which one is it?", tell_which_ev: "Which one was it?", tell_kw_since: "{0} kW since {1}", tell_ev_line: "{0} {1} · {2} kW · {3} min", tell_guessed: "guessed as {0}", tell_dont_see: "I don't see it", tell_none_on: "Nothing unrecognised is on right now. Say \"I don't see it\" to keep what you said.", tell_none_ev: "No event near that time. Say \"I don't see it\" to keep what you said.", tell_unclear_load: "This may be more than one appliance", tell_save: "Save", tell_cancel: "Cancel", tell_need_name: "Write a name first.", tell_fail: "Could not save it.", tell_r_pending: "Saved. When it switches off, it gets the name {0}.", tell_r_unseen: "Saved. The meter did not show it clearly, so nothing was named. I only link it later by asking you.", tell_r_added: "Added {0}.", tell_r_labelled: "Named {0} events as {1}.", tell_r_labelled1: "Named 1 event as {1}.", tell_r_changes: "Its power changes, so I can't recognise it by itself yet.", tell_r_unclear: "Several loads are on together, so I cannot tell them apart. Saved without naming anything.", tell_r_gone: "That one has just ended. Try again.", tell_r_undone: "Taken back.", tell_undo: "Undo", tell_said: "What you told me", tell_s_pending: "waiting for it to end", tell_s_applied: "named", tell_s_unseen: "kept, not linked", tell_s_added: "added", tell_s_undone: "taken back",
 mem_title: "What your home knows", mem_sub: "Facts you told the chat. It uses them in every later chat.", mem_empty: "Nothing yet. When you tell the chat something about your home, it is noted here.", mem_edit: "Edit", mem_delete: "Delete", mem_save: "Save", mem_cancel: "Cancel", mem_always: "always", mem_failed: "Could not change it.", mem_load_failed: "Could not load what your home knows.",
 noted: "Noted", p_always: "always", p_now: "now", p_from: "from", p_until: "until", p_unclear: "time not clear", checking: "Checking", ai_fallback_failed: "The AI service you chose for the chat did not answer, so the main one did.", ai_fallback_gone: "The AI service you chose for the chat is gone, so the main one answers.",
 ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to understand the appliances you describe.", ai_switch: "AI Assistant", ai_service: "AI service", ai_none: "No AI Task found in Home Assistant. Add one under Settings > Devices & services.", ai_pick: "Pick an AI service first.", ai_decide: "Let the AI Assistant decide clear cases", ai_ask: "Let the AI Assistant suggest names for unknown events", ai_privacy: "Only what one request needs is sent to the AI service you pick: the numbers of the event, of the learning around it, the names of your appliances, and what you have told the chat. With a cloud service it leaves your home. Off keeps everything local.", ai_save: "Save", ai_saved: "Saved. The integration reloads for a moment.", ai_error: "Could not save. Only an administrator can change settings.", ai_failed: "Could not save. Check the AI service and try again.",
@@ -74,7 +80,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     q_times: "{0} similar events lately. Naming one usually names the similar ones too; short ones may need a name of their own.", q_tap: "Tap what it was:",
     q_other: "Something else? Write its name", q_save: "Save name", q_later: "Ask me later", q_never: "Never ask about this",
     q_done: "All caught up. New events show up here when something unknown starts.", q_phase1: "one phase", q_phaseN: "{0} phases",
-    set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.",
+    set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.", set_learn_s: "Learning", set_show_s: "Dashboard",
     set_show: "Show in dashboard", set_show_d: "Gives this meter its own tab in the Cozify Energy dashboard.", set_hidden: "Meters not in use", set_unnamed: "Unnamed meter",
     set_rooms: "Rooms", set_rooms_d: "Which devices are in which room", choose_rooms: "Choose rooms",
     ask_title: "AI Assistant (Beta)", ask_off: "AI Assistant (Beta): off", ask_off_d: "Switch on: Settings > AI Assistant", ask_hint: "Ask, tell or correct", similar: "{0} similar", f_all: "All", f_running: "Running", f_guess: "Guesses", t_none: "No appliances yet", ask_new: "New chat", k_app: "Appliance", k_guess: "Guess: confirm it or rename it", k_event: "Unrecognised event", k_close: "Close", k_open: "Tap to answer it", ask_about_app: "About this appliance", ask_scope_app: "Your question is about this appliance only.", ask_regarding: "About {0}:", ask_about: "About this event", ask_scope: "The AI Assistant sees this one event, the other groups of unnamed events and your appliances.", ask_send: "Send", ask_failed: "I did not get a usable answer from {0}. Try again, or word it differently.", ask_uses: "Answers come from the AI service of the AI Assistant: {0}", ask_done: "Done.", ch_add: "Add {0} as an appliance?", ch_stop: "Stop using the sensor of {0}?", ch_link: "{0} always charges {1}: name and link them?", ch_remember: "Remember: {1}", ch_undo: "Undo", ch_undone: "Taken back.", ch_skipped: "Not understood:", ask_name: "Name this event {1}?", ask_do: "Do it", fix_reading: "Reading what you wrote…", fx_rename: "Rename {0} to {1}?", fix_merge: "Merge {0} into {1}?", fx_remove: "Remove {0} and what was learned about it?", fix_change_type: "Change the type of {0} to {1}?", fix_failed: "I could not tell which appliance and what to change. Try again.", fix_done: "Done.", tell_confirm: "Name these steps", tell_reading: "Reading what you wrote…", tell_waiting: "Waiting for the time window to end, then I will look at it.", tell_proposal: "I found {0} step(s) to name as {1}. Tap to confirm.", tell_blocked: "That cannot be learned from one window.", tell_none: "I found no steps in that window.", tell_failed: "I could not read that. Try again.", tell_done: "Done. Learning has stored it.", q_explain: "Why this suggestion?", q_ai_explains: "Explanation:", q_ask: "Ask the AI Assistant (Beta)", q_asking: "Asking…", q_ask_failed: "No answer. Try again", q_ai_note: "AI suggestion:", q_else: "Something else…", q_many: "More than one thing…", q_many_on: "Tap two or more above, then save", q_many_save: "Save as running together", q_big: "That is more than most single appliances draw. It may be several at once.", hints_n: "Hints ({0})",
@@ -129,6 +135,9 @@ ai_home: "Hemkontext", ai_home_d: "Först när du svarar Ja på frågan i chatte
 ai_advanced: "Avancerat", ai_chat: "AI-tjänst för chatten", ai_quick: "AI-tjänst för snabba uppgifter", ai_same: "Samma som huvudtjänsten", ai_model: "modell", ai_model_unknown: "modell okänd", ai_suggested: "Föreslagen", ai_cost: "kan kosta mer per fråga",
 ai_why_chat: "En större modell resonerar bättre i chatten; den", ai_why_quick: "En liten, snabb modell räcker för snabba uppgifter och kostar mindre.", ai_chat_d: "Chatt och resonemang: frågorna du skriver.", ai_quick_d: "Snabba uppgifter: läsa en beskrivning, snabba förslag, förklaringar och tydliga beslut.",
 ai_more: "Lägg till ytterligare en AI Task i Home Assistant för att välja en annan modell för chatten och för snabba uppgifter.", ai_more_link: "Öppna integrationer",
+rep_title: "Ser något fel ut?", rep_sub: "Det ser ut som ett fel i appen. Du kan rapportera det till Cozify. Inget skickas av sig självt.", rep_btn: "Rapportera detta till Cozify", rep_own: "Med dina egna ord", rep_draft: "Utkast skrivet av AI (du kan ändra det)", rep_prepare: "Förbered mejlet", rep_open: "Öppna min mejlapp", rep_file: "Rapportfil (bifoga den om du kan)", rep_nosend: "Inget skickas förrän du skickar mejlet från din egen mejlapp.", rep_fail: "Rapporten kunde inte förberedas.", rep_cancel: "Stäng", rep_happened: "Vad hände", rep_expected: "Vad som väntades", rep_suggest: "Förslag på lösning (bara ett förslag)",
+tell_changing: "varierande effekt",
+tell_btn: "Berätta om en apparat", tell_sub: "Något går som inte känts igen, eller så vill du lägga till en apparat.", tell_name: "Namn", tell_known: "Eller välj en du har", tell_brand: "Märke (valfritt)", tell_model: "Modell (valfritt)", tell_text: "Vad den är och hur du använder den (valfritt)", tell_when: "När?", tell_now: "Den är på nu", tell_used: "Jag använde den nyss", tell_earlier: "Tidigare", tell_add: "Lägg bara till", tell_time: "När var det?", tell_which_on: "Vilken är det?", tell_which_ev: "Vilken var det?", tell_kw_since: "{0} kW sedan {1}", tell_ev_line: "{0} {1} · {2} kW · {3} min", tell_guessed: "gissad som {0}", tell_dont_see: "Jag ser den inte", tell_none_on: "Inget okänt är på just nu. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_none_ev: "Ingen händelse nära den tiden. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_unclear_load: "Detta kan vara fler än en apparat", tell_save: "Spara", tell_cancel: "Avbryt", tell_need_name: "Skriv ett namn först.", tell_fail: "Kunde inte sparas.", tell_r_pending: "Sparat. När den stängs av får den namnet {0}.", tell_r_unseen: "Sparat. Mätaren visade den inte tydligt, så inget namngavs. Jag kopplar den senare bara genom att fråga dig.", tell_r_added: "{0} har lagts till.", tell_r_labelled: "Namngav {0} händelser som {1}.", tell_r_labelled1: "Namngav 1 händelse som {1}.", tell_r_changes: "Dess effekt ändras, så jag kan inte känna igen den själv ännu.", tell_r_unclear: "Flera laster är på samtidigt, så jag kan inte skilja dem åt. Sparat utan att namnge något.", tell_r_gone: "Den har just slutat. Försök igen.", tell_r_undone: "Återtaget.", tell_undo: "Ångra", tell_said: "Vad du sagt", tell_s_pending: "väntar på att den ska sluta", tell_s_applied: "namngiven", tell_s_unseen: "sparad, inte kopplad", tell_s_added: "tillagd", tell_s_undone: "återtagen",
 mem_title: "Vad ditt hem vet", mem_sub: "Fakta du berättat för chatten. Den använder dem i varje senare chatt.", mem_empty: "Inget ännu. När du berättar något om ditt hem för chatten noteras det här.", mem_edit: "Ändra", mem_delete: "Ta bort", mem_save: "Spara", mem_cancel: "Avbryt", mem_always: "alltid", mem_failed: "Kunde inte ändras.", mem_load_failed: "Kunde inte läsa vad ditt hem vet.",
 noted: "Noterat", p_always: "alltid", p_now: "nu", p_from: "från", p_until: "till", p_unclear: "tiden är oklar", checking: "Kontrollerar", ai_fallback_failed: "AI-tjänsten du valde för chatten svarade inte, så huvudtjänsten gjorde det.", ai_fallback_gone: "AI-tjänsten du valde för chatten finns inte kvar, så huvudtjänsten svarar.",
 ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händelser och förstå apparaterna du beskriver.", ai_switch: "AI-assistent", ai_service: "AI-tjänst", ai_none: "Ingen AI Task hittades i Home Assistant. Lägg till en under Inställningar > Enheter och tjänster.", ai_pick: "Välj en AI-tjänst först.", ai_decide: "Låt AI-assistenten avgöra tydliga fall", ai_ask: "Låt AI-assistenten föreslå namn på okända händelser", ai_privacy: "Bara det som en förfrågan behöver skickas till AI-tjänsten du väljer: siffrorna för händelsen och för inlärningen runt den, namnen på dina apparater och det du berättat för chatten. Med en molntjänst lämnar det ditt hem. Av håller allt lokalt.", ai_save: "Spara", ai_saved: "Sparat. Integrationen laddas om en stund.", ai_error: "Det gick inte att spara. Bara en administratör kan ändra inställningar.", ai_failed: "Det gick inte att spara. Kontrollera AI-tjänsten och försök igen.",
@@ -145,7 +154,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     q_times: "{0} liknande händelser på sistone. Att namnge en namnger oftast de liknande också; korta kan behöva ett eget namn.", q_tap: "Tryck på vad det var:",
     q_other: "Något annat? Skriv namnet", q_save: "Spara namn", q_later: "Fråga senare", q_never: "Fråga aldrig om detta",
     q_done: "Allt är besvarat. Nya händelser visas här när något okänt startar.", q_phase1: "en fas", q_phaseN: "{0} faser",
-    set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.",
+    set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.", set_learn_s: "Inlärning", set_show_s: "Dashboard",
     set_show: "Visa på dashboarden", set_show_d: "Ger mätaren en egen flik i dashboarden Cozify Energy.", set_hidden: "Mätare som inte används", set_unnamed: "Namnlös mätare",
     set_rooms: "Rum", set_rooms_d: "Vilka enheter som finns i vilket rum", choose_rooms: "Välj rum",
     ask_title: "AI-assistent (beta)", ask_off: "AI-assistent (beta): av", ask_off_d: "Slå på: Inställningar > AI-assistent", ask_hint: "Fråga, berätta eller rätta", similar: "{0} liknande", f_all: "Alla", f_running: "Pågår", f_guess: "Gissningar", t_none: "Inga apparater än", ask_new: "Ny chatt", k_app: "Apparat", k_guess: "Gissning: bekräfta eller byt namn", k_event: "Okänd händelse", k_close: "Stäng", k_open: "Tryck för att svara", ask_about_app: "Om den här apparaten", ask_scope_app: "Din fråga gäller bara den här apparaten.", ask_regarding: "Om {0}:", ask_about: "Om den här händelsen", ask_scope: "AI-assistenten ser just den här händelsen, de andra grupperna av namnlösa händelser och dina apparater.", ask_send: "Skicka", ask_failed: "Jag fick inget användbart svar från {0}. Försök igen, eller formulera om.", ask_uses: "Svaren kommer från AI-assistentens AI-tjänst: {0}", ask_done: "Klart.", ch_add: "Lägga till {0} som apparat?", ch_stop: "Sluta använda sensorn för {0}?", ch_link: "{0} laddar alltid {1}: namnge och koppla ihop?", ch_remember: "Kom ihåg: {1}", ch_undo: "Ångra", ch_undone: "Ångrat.", ch_skipped: "Förstod inte:", ask_name: "Namnge den här händelsen {1}?", ask_do: "Gör det", fix_reading: "Läser det du skrev…", fx_rename: "Byta namn på {0} till {1}?", fix_merge: "Slå ihop {0} med {1}?", fx_remove: "Ta bort {0} och det som lärts om den?", fix_change_type: "Ändra typ för {0} till {1}?", fix_failed: "Kunde inte avgöra vilken apparat och vad som ska ändras. Försök igen.", fix_done: "Klart.", tell_confirm: "Namnge dessa steg", tell_reading: "Läser det du skrev…", tell_waiting: "Väntar tills tidsfönstret är slut och tittar sedan.", tell_proposal: "Hittade {0} steg att namnge som {1}. Tryck för att bekräfta.", tell_blocked: "Det går inte att lära sig av ett enda fönster.", tell_none: "Hittade inga steg i det fönstret.", tell_failed: "Kunde inte läsa det. Försök igen.", tell_done: "Klart. Inlärningen har sparat det.", q_explain: "Varför detta förslag?", q_ai_explains: "Förklaring:", q_ask: "Fråga AI-assistenten (beta)", q_asking: "Frågar…", q_ask_failed: "Inget svar. Försök igen", q_ai_note: "AI-förslag:", q_else: "Något annat…", q_many: "Mer än en sak…", q_many_on: "Tryck på två eller fler ovan och spara", q_many_save: "Spara som igång samtidigt", q_big: "Det är mer än de flesta enskilda apparater drar. Det kan vara flera samtidigt.", hints_n: "Ledtrådar ({0})",
@@ -200,6 +209,9 @@ ai_home: "Kodin tiedot", ai_home_d: "Vasta kun vastaat Kyllä keskustelun kysymy
 ai_advanced: "Lisäasetukset", ai_chat: "Tekoälypalvelu keskustelulle", ai_quick: "Tekoälypalvelu nopeille tehtäville", ai_same: "Sama kuin pääpalvelu", ai_model: "malli", ai_model_unknown: "malli ei tiedossa", ai_suggested: "Ehdotus", ai_cost: "voi maksaa enemmän kysymystä kohden",
 ai_why_chat: "Suurempi malli päättelee keskustelussa paremmin; se", ai_why_quick: "Pieni, nopea malli riittää nopeisiin tehtäviin ja maksaa vähemmän.", ai_chat_d: "Keskustelu ja päättely: kirjoittamasi kysymykset.", ai_quick_d: "Nopeat tehtävät: kuvauksen lukeminen, nopeat ehdotukset, selitykset ja selvät päätökset.",
 ai_more: "Lisää toinen AI Task Home Assistantiin, niin voit valita eri mallin keskustelulle ja nopeille tehtäville.", ai_more_link: "Avaa integraatiot",
+rep_title: "Näyttääkö jokin vialta?", rep_sub: "Tämä näyttää sovelluksen viasta. Voit ilmoittaa siitä Cozifylle. Mitään ei lähetetä itsestään.", rep_btn: "Ilmoita tämä Cozifylle", rep_own: "Omin sanoin", rep_draft: "Tekoälyn kirjoittama luonnos (voit muokata sitä)", rep_prepare: "Valmistele viesti", rep_open: "Avaa sähköpostisovellukseni", rep_file: "Raporttitiedosto (liitä se, jos voit)", rep_nosend: "Mitään ei lähetetä, ennen kuin lähetät viestin omasta sähköpostisovelluksestasi.", rep_fail: "Raportin valmistelu ei onnistunut.", rep_cancel: "Sulje", rep_happened: "Mitä tapahtui", rep_expected: "Mitä odotettiin", rep_suggest: "Korjausehdotus (vain ehdotus)",
+tell_changing: "vaihteleva teho",
+tell_btn: "Kerro laitteesta", tell_sub: "Jokin on päällä, mitä ei tunnistettu, tai haluat lisätä laitteen.", tell_name: "Nimi", tell_known: "Tai valitse oma laitteesi", tell_brand: "Merkki (valinnainen)", tell_model: "Malli (valinnainen)", tell_text: "Mikä se on ja miten käytät sitä (valinnainen)", tell_when: "Milloin?", tell_now: "Se on päällä nyt", tell_used: "Käytin sitä juuri", tell_earlier: "Aiemmin", tell_add: "Lisää vain", tell_time: "Milloin se oli?", tell_which_on: "Mikä niistä se on?", tell_which_ev: "Mikä niistä se oli?", tell_kw_since: "{0} kW alkaen {1}", tell_ev_line: "{0} {1} · {2} kW · {3} min", tell_guessed: "arvattu: {0}", tell_dont_see: "En näe sitä", tell_none_on: "Mitään tunnistamatonta ei ole nyt päällä. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_none_ev: "Ei tapahtumaa lähellä sitä aikaa. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_unclear_load: "Tämä voi olla useampi kuin yksi laite", tell_save: "Tallenna", tell_cancel: "Peruuta", tell_need_name: "Kirjoita ensin nimi.", tell_fail: "Tallennus ei onnistunut.", tell_r_pending: "Tallennettu. Kun se sammuu, se saa nimen {0}.", tell_r_unseen: "Tallennettu. Mittari ei näyttänyt sitä selvästi, joten mitään ei nimetty. Yhdistän sen myöhemmin vain kysymällä sinulta.", tell_r_added: "{0} lisätty.", tell_r_labelled: "Nimesin {0} tapahtumaa: {1}.", tell_r_labelled1: "Nimesin 1 tapahtuman: {1}.", tell_r_changes: "Sen teho muuttuu, joten en tunnista sitä vielä itse.", tell_r_unclear: "Useita kuormia on päällä yhtä aikaa, enkä pysty erottamaan niitä. Tallennettu nimeämättä mitään.", tell_r_gone: "Se on juuri loppunut. Yritä uudelleen.", tell_r_undone: "Peruttu.", tell_undo: "Kumoa", tell_said: "Mitä kerroit", tell_s_pending: "odottaa, että se loppuu", tell_s_applied: "nimetty", tell_s_unseen: "tallennettu, ei yhdistetty", tell_s_added: "lisätty", tell_s_undone: "peruttu",
 mem_title: "Mitä kotisi tietää", mem_sub: "Keskustelulle kertomasi tiedot. Se käyttää niitä kaikissa myöhemmissä keskusteluissa.", mem_empty: "Ei vielä mitään. Kun kerrot keskustelulle jotain kodistasi, se kirjataan tänne.", mem_edit: "Muokkaa", mem_delete: "Poista", mem_save: "Tallenna", mem_cancel: "Peruuta", mem_always: "aina", mem_failed: "Muutos ei onnistunut.", mem_load_failed: "Kotisi tietojen lataus ei onnistunut.",
 noted: "Kirjattu", p_always: "aina", p_now: "nyt", p_from: "alkaen", p_until: "asti", p_unclear: "aika ei ole selvä", checking: "Tarkistetaan", ai_fallback_failed: "Keskustelulle valitsemasi tekoälypalvelu ei vastannut, joten pääpalvelu vastasi.", ai_fallback_gone: "Keskustelulle valitsemaasi tekoälypalvelua ei enää ole, joten pääpalvelu vastaa.",
 ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia tapahtumia ja ymmärtämään kuvaamasi laitteet.", ai_switch: "Tekoälyavustaja", ai_service: "Tekoälypalvelu", ai_none: "Home Assistantista ei löytynyt AI Taskia. Lisää sellainen kohdassa Asetukset > Laitteet ja palvelut.", ai_pick: "Valitse ensin tekoälypalvelu.", ai_decide: "Anna tekoälyavustajan ratkaista selvät tapaukset", ai_ask: "Anna tekoälyavustajan ehdottaa nimiä tuntemattomille tapahtumille", ai_privacy: "Valitsemallesi tekoälypalvelulle lähetetään vain se, mitä yksi pyyntö tarvitsee: tapahtuman ja sen ympärillä tapahtuneen oppimisen luvut, laitteidesi nimet ja se, mitä olet kertonut keskustelulle. Pilvipalvelun kanssa se poistuu kodistasi. Pois päältä kaikki pysyy paikallisena.", ai_save: "Tallenna", ai_saved: "Tallennettu. Integraatio latautuu hetken kuluttua uudelleen.", ai_error: "Tallennus ei onnistunut. Vain ylläpitäjä voi muuttaa asetuksia.", ai_failed: "Tallennus ei onnistunut. Tarkista tekoälypalvelu ja yritä uudelleen.",
@@ -218,7 +230,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     q_never: "Älä kysy tästä enää",
     q_done: "Kaikkeen on vastattu. Uudet tapahtumat näkyvät tässä, kun jotain tuntematonta käynnistyy.", q_phase1: "yksi vaihe",
     q_phaseN: "{0} vaihetta",
-    set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.",
+    set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.", set_learn_s: "Oppiminen", set_show_s: "Kojelauta",
     set_show: "Näytä kojelaudalla", set_show_d: "Antaa mittarille oman välilehden Cozify Energy -kojelaudalla.", set_hidden: "Käyttämättömät mittarit", set_unnamed: "Nimetön mittari",
     set_rooms: "Huoneet", set_rooms_d: "Mitkä laitteet ovat missäkin huoneessa", choose_rooms: "Valitse huoneet",
     ask_title: "Tekoälyavustaja (beta)", ask_off: "Tekoälyavustaja (beta): pois", ask_off_d: "Ota käyttöön: Asetukset > Tekoälyavustaja", ask_hint: "Kysy, kerro tai korjaa", similar: "{0} vastaavaa", f_all: "Kaikki", f_running: "Käynnissä", f_guess: "Arvaukset", t_none: "Ei vielä laitteita", ask_new: "Uusi keskustelu", k_app: "Laite", k_guess: "Arvaus: vahvista tai nimeä uudelleen", k_event: "Tunnistamaton tapahtuma", k_close: "Sulje", k_open: "Napauta vastataksesi", ask_about_app: "Tästä laitteesta", ask_scope_app: "Kysymyksesi koskee vain tätä laitetta.", ask_regarding: "Laitteesta {0}:", ask_about: "Tästä tapahtumasta", ask_scope: "Tekoälyavustaja näkee tämän tapahtuman, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_send: "Lähetä", ask_failed: "En saanut käyttökelpoista vastausta palvelulta {0}. Yritä uudelleen tai muotoile toisin.", ask_uses: "Vastaukset tulevat tekoälyavustajan tekoälypalvelusta: {0}", ask_done: "Valmis.", ch_add: "Lisätäänkö {0} laitteeksi?", ch_stop: "Lopetetaanko laitteen {0} anturin käyttö?", ch_link: "{0} lataa aina laitetta {1}: nimetäänkö ja yhdistetäänkö?", ch_remember: "Muista: {1}", ch_undo: "Kumoa", ch_undone: "Kumottu.", ch_skipped: "En ymmärtänyt:", ask_name: "Nimetäänkö tämä tapahtuma {1}?", ask_do: "Tee se", fix_reading: "Luetaan kirjoittamaasi…", fx_rename: "Nimetäänkö {0} uudelleen: {1}?", fix_merge: "Yhdistetäänkö {0} kohteeseen {1}?", fx_remove: "Poistetaanko {0} ja siitä opittu?", fix_change_type: "Vaihdetaanko laitteen {0} tyypiksi {1}?", fix_failed: "En saanut selvää, mikä laite ja mitä muutetaan. Yritä uudelleen.", fix_done: "Valmis.", tell_confirm: "Nimeä nämä vaiheet", tell_reading: "Luetaan kirjoittamaasi…", tell_waiting: "Odotetaan aikaikkunan päättymistä, sitten katsotaan.", tell_proposal: "Löytyi {0} vaihetta nimettäväksi: {1}. Vahvista napauttamalla.", tell_blocked: "Tätä ei voi oppia yhdestä ikkunasta.", tell_none: "Ikkunasta ei löytynyt vaiheita.", tell_failed: "En saanut selvää. Yritä uudelleen.", tell_done: "Valmis. Oppiminen on tallentanut sen.", q_explain: "Miksi tämä ehdotus?", q_ai_explains: "Selitys:", q_ask: "Kysy tekoälyavustajalta (beta)", q_asking: "Kysytään…", q_ask_failed: "Ei vastausta. Yritä uudelleen", q_ai_note: "Tekoälyn ehdotus:", q_else: "Jokin muu…", q_many: "Useampi laite…", q_many_on: "Napauta kaksi tai useampi yllä ja tallenna", q_many_save: "Tallenna yhtä aikaa käyviksi", q_big: "Se on enemmän kuin useimmat yksittäiset laitteet kuluttavat. Laitteita voi olla useita yhtä aikaa.", hints_n: "Vihjeet ({0})",
@@ -268,7 +280,7 @@ function shortApplianceName(name, max = 24) {
 
 // --- luxury building blocks (custom:button-card, styles inline) ----------------
 // A glass button; desc (a text, or a [[[ ]]] template) is a small description under the title (settings cards).
-function luxButton({ name, icon, rgb, tap_action, entity, nameJs, busyJs, desc }) {
+function luxButton({ name, icon, rgb, tap_action, entity, nameJs, busyJs, desc, edge }) {
   const busy = busyJs ? `(${busyJs})` : "false";
   const card = {
     type: "custom:button-card", name: nameJs ? `[[[ return ${nameJs}; ]]]` : name,
@@ -276,17 +288,17 @@ function luxButton({ name, icon, rgb, tap_action, entity, nameJs, busyJs, desc }
     show_state: false, tap_action, hold_action: entity ? { action: "more-info" } : { action: "none" },
     styles: {
       card: [{ padding: "10px 14px" }, { "border-radius": "18px" }, { height: "100%" },
-        { background: `linear-gradient(135deg, rgba(${rgb},0.28) 0%, rgba(${rgb},0.06) 100%)` },
-        { border: `1px solid rgba(${rgb},0.6)` },
-        { "box-shadow": `0 0 14px rgba(${rgb},0.30)` },
+        { background: "var(--ha-card-background, var(--card-background-color))" },
+        { border: edge ? `1px solid rgba(${edge},0.7)` : "1px solid rgba(255,255,255,0.12)" },
+        { "box-shadow": "none" },
         { animation: busyJs ? `[[[ return ${busy} ? 'chpuls 1.6s ease-in-out infinite' : 'none'; ]]]` : "none" }],
       grid: [{ "grid-template-areas": desc ? "\"i n\" \"i d\"" : "\"i n\"" }, { "grid-template-columns": "28px 1fr" }, { "column-gap": "8px" }],
-      icon: [{ width: "22px" }, { color: `rgb(${rgb})` }, { filter: `drop-shadow(0 0 5px rgba(${rgb},0.9))` },
+      icon: [{ width: "22px" }, { color: `rgb(${rgb})` }, { filter: "none" },
         { animation: busyJs ? `[[[ return ${busy} ? 'rotating 1.2s linear infinite' : 'none'; ]]]` : "none" }],
       name: [{ "justify-self": "start" }, { "font-size": "14px" }, { "font-weight": "600" },
         { "white-space": "normal" }, { "text-align": "left" }, { "line-height": "1.2" }],
     },
-    extra_styles: `@keyframes chpuls { 0%,100% { box-shadow: 0 0 10px rgba(${rgb},0.35); } 50% { box-shadow: 0 0 26px rgba(${rgb},0.95); } }`,
+    extra_styles: `@keyframes chpuls { 0%,100% { opacity: 1; } 50% { opacity: 0.55; } }`,
   };
   if (desc) {
     card.custom_fields = { d: desc };
@@ -317,14 +329,14 @@ function luxAppliance(entity, l) {
     },
     styles: {
       card: [{ padding: "12px 14px" }, { "border-radius": "18px" }, { height: "100%" }, { transition: "all 0.4s ease" },
-        { background: `[[[ if (!(${on})) return 'var(--ha-card-background, var(--card-background-color))'; const c = ${rgb}; return 'linear-gradient(135deg, rgba(' + c + ',0.32) 0%, rgba(' + c + ',0.08) 100%)'; ]]]` },
+        { background: `[[[ if (!(${on})) return 'var(--ha-card-background, var(--card-background-color))'; const c = ${rgb}; return 'var(--ha-card-background, var(--card-background-color))'; ]]]` },
         { border: `[[[ if (!(${on})) return '1px solid rgba(255,255,255,0.06)'; return '1px solid rgba(' + ${rgb} + ',0.75)'; ]]]` },
-        { "box-shadow": `[[[ if (!(${on})) return 'none'; return '0 0 18px rgba(' + ${rgb} + ',0.40)'; ]]]` }],
+        { "box-shadow": "none" }],
       grid: [{ "grid-template-areas": "\"i n\" \"st st\" \"info info\"" }, { "grid-template-columns": "30px 1fr" },
         { "grid-template-rows": "auto 1fr auto" }, { "column-gap": "8px" }],
       icon: [{ width: "26px" },
         { color: `[[[ return (${on}) ? 'rgb(' + ${rgb} + ')' : 'var(--secondary-text-color)'; ]]]` },
-        { filter: `[[[ return (${on}) ? 'drop-shadow(0 0 6px rgba(' + ${rgb} + ',0.9))' : 'none'; ]]]` }],
+        { filter: "none" }],
       name: [{ "justify-self": "start" }, { "font-size": "14px" }, { "font-weight": "600" }, { "white-space": "nowrap" },
         { overflow: "hidden" }, { "text-overflow": "ellipsis" }],
       custom_fields: {
@@ -340,7 +352,7 @@ function luxAppliance(entity, l) {
 const OFF_BG = "var(--ha-card-background, var(--card-background-color))";
 const sized = (card, columns) => ({ ...card, grid_options: { columns, rows: "auto" } });
 
-// A compact glowing tile: three per row on a phone (12-column section grid, 4 each).
+// A compact flat tile: three per row on a phone (12-column section grid, 4 each).
 function luxTile({ entity, name, rgbJs, onJs, stJs, tap, update }) {
   const on = `(entity && (${onJs}))`;
   return sized({
@@ -350,15 +362,15 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, tap, update }) {
     styles: {
       card: [{ padding: "10px 10px 9px" }, { "border-radius": "18px" }, { height: "100%" }, { "min-height": "84px" },
         { transition: "all 0.35s ease" },
-        { background: `[[[ if (!${on}) return '${OFF_BG}'; const c = ${rgbJs}; return 'linear-gradient(135deg, rgba(' + c + ',0.32) 0%, rgba(' + c + ',0.08) 100%)'; ]]]` },
+        { background: `[[[ if (!${on}) return '${OFF_BG}'; const c = ${rgbJs}; return 'var(--ha-card-background, var(--card-background-color))'; ]]]` },
         { border: `[[[ if (!${on}) return '1px solid rgba(255,255,255,0.06)'; return '1px solid rgba(' + (${rgbJs}) + ',0.75)'; ]]]` },
-        { "box-shadow": `[[[ if (!${on}) return 'none'; return '0 0 18px rgba(' + (${rgbJs}) + ',0.40)'; ]]]` }],
+        { "box-shadow": "none" }],
       grid: [{ "grid-template-areas": "\"i\" \"n\" \"st\"" }, { "grid-template-columns": "1fr" },
         { "grid-template-rows": "auto 1fr auto" }, { "row-gap": "4px" }],
       img_cell: [{ "justify-self": "start" }, { width: "24px" }, { height: "24px" }],
       icon: [{ width: "22px" },
         { color: `[[[ return ${on} ? 'rgb(' + (${rgbJs}) + ')' : 'var(--secondary-text-color)'; ]]]` },
-        { filter: `[[[ return ${on} ? 'drop-shadow(0 0 6px rgba(' + (${rgbJs}) + ',0.9))' : 'none'; ]]]` }],
+        { filter: "none" }],
       name: [{ "justify-self": "start" }, { "align-self": "start" }, { "text-align": "left" }, { "font-size": "12px" },
         { "font-weight": "600" }, { "line-height": "1.25" }, { "white-space": "normal" }, { overflow: "hidden" },
         { display: "-webkit-box" }, { "-webkit-line-clamp": "2" }, { "-webkit-box-orient": "vertical" }, { "max-width": "100%" }],
@@ -372,17 +384,17 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, tap, update }) {
   }, 4);
 }
 
-// A glass panel whose border and glow follow a colour; the body is HTML built in a template.
+// A flat panel whose border follows a colour; the body is HTML built in a template.
 function luxPanel({ entity, update, htmlJs, rgbJs, tap }) {
   return {
     type: "custom:button-card", entity, triggers_update: update, show_name: false, show_icon: false, show_state: false,
     tap_action: tap || { action: "none" }, hold_action: { action: "none" },
     custom_fields: { body: `[[[ ${PANEL_JS} ${htmlJs} ]]]` },
     styles: {
-      card: [{ padding: "14px 16px" }, { "border-radius": "20px" },
-        { background: `[[[ ${PANEL_JS} const c = ${rgbJs}; return 'linear-gradient(135deg, rgba(' + c + ',0.16) 0%, rgba(' + c + ',0.03) 100%)'; ]]]` },
+      card: [{ padding: "14px 16px" }, { "border-radius": "18px" },
+        { background: `[[[ ${PANEL_JS} const c = ${rgbJs}; return 'var(--ha-card-background, var(--card-background-color))'; ]]]` },
         { border: `[[[ ${PANEL_JS} return '1px solid rgba(' + (${rgbJs}) + ',0.55)'; ]]]` },
-        { "box-shadow": `[[[ ${PANEL_JS} return '0 0 18px rgba(' + (${rgbJs}) + ',0.25)'; ]]]` }],
+        { "box-shadow": "none" }],
       grid: [{ "grid-template-areas": "\"body\"" }],
       custom_fields: { body: [{ "justify-self": "stretch" }, { "text-align": "left" }, { "font-size": "14px" }, { "line-height": "1.45" },
         { "white-space": "normal" }, { "overflow-wrap": "break-word" }, { "min-width": "0" }] },
@@ -399,7 +411,7 @@ const PANEL_JS = `const escH = ${ESC_JS};
   const short = ${shortApplianceName.toString()};
   const nm = (n) => '<span title="' + escH(loc(n)) + '">' + escH(short(loc(n))) + '</span>';
   const dot = (rgb) => '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;flex:none;' +
-    'background:rgb(' + rgb + ');box-shadow:0 0 6px rgba(' + rgb + ',0.9);margin-top:6px"></span>';
+    'background:rgb(' + rgb + ');margin-top:6px"></span>';
   const line = (rgb, label, value) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:4px 0;' +
     'border-bottom:1px solid rgba(255,255,255,0.06)">' + dot(rgb) +
     '<div style="flex:1;min-width:0;overflow-wrap:anywhere;color:var(--secondary-text-color)">' + label + '</div>' +
@@ -496,7 +508,7 @@ const FLOW_COLORS = ["#ffb300", "#4fc3f7", "#ff7043", "#66bb6a", "#ab47bc", "#26
 const flowColor = (ids, id) => FLOW_COLORS[[...ids].sort().indexOf(id) % FLOW_COLORS.length];
 
 // Today's consumption split into appliances and the rest: a sankey chart when that card is
-// installed, glowing bars otherwise.
+// installed, flat bars otherwise.
 function todayFlow(m, e, l, hass, lux, sankey) {
   if (!e.nilm_today) return [];
   // The period is picked with three small buttons beside the heading (same row: the view gets no longer).
@@ -507,9 +519,9 @@ function todayFlow(m, e, l, hass, lux, sankey) {
     tap_action: { action: "perform-action", perform_action: "select.select_option", target: { entity_id: sel }, data: { option: key } },
     styles: {
       card: [{ padding: "5px 2px" }, { "border-radius": "12px" },
-        { background: `[[[ return states['${sel}'] && states['${sel}'].state === '${key}' ? 'linear-gradient(135deg, rgba(255,213,79,0.38), rgba(255,213,79,0.10))' : 'rgba(255,255,255,0.04)'; ]]]` },
+        { background: `[[[ return states['${sel}'] && states['${sel}'].state === '${key}' ? 'rgba(255,213,79,0.08)' : 'rgba(255,255,255,0.04)'; ]]]` },
         { border: `[[[ return states['${sel}'] && states['${sel}'].state === '${key}' ? '1px solid rgba(255,213,79,0.8)' : '1px solid rgba(255,255,255,0.10)'; ]]]` },
-        { "box-shadow": `[[[ return states['${sel}'] && states['${sel}'].state === '${key}' ? '0 0 12px rgba(255,213,79,0.45)' : 'none'; ]]]` }],
+        { "box-shadow": "none" }],
       name: [{ "font-size": "12px" }, { "font-weight": "600" }, { "white-space": "nowrap" },
         { color: `[[[ return states['${sel}'] && states['${sel}'].state === '${key}' ? '#ffd54f' : 'var(--secondary-text-color)'; ]]]` }],
     } });
@@ -564,10 +576,10 @@ function todayFlow(m, e, l, hass, lux, sankey) {
     if (a.unknown_kwh >= 0.01) parts.push({ name: '${T(l, "flow_unknown")}', kwh: a.unknown_kwh, c: UNK });
     const pct = (v) => Math.max(0, Math.min(100, v / total * 100));
     const bar = '<div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 10px;background:rgba(255,255,255,0.06)">' +
-      parts.map((x) => '<div style="width:' + pct(x.kwh) + '%;background:' + x.c + ';box-shadow:0 0 8px ' + x.c + '"></div>').join('') + '</div>';
+      parts.map((x) => '<div style="width:' + pct(x.kwh) + '%;background:' + x.c + ';' + x.c + '"></div>').join('') + '</div>';
     const row = (x) => '<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.06)">' +
       '<div style="display:flex;justify-content:space-between;gap:10px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
-      '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.c + ';box-shadow:0 0 6px ' + x.c + ';margin-right:8px"></span>' + x.name + '</span>' +
+      '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + x.c + ';' + x.c + ';margin-right:8px"></span>' + x.name + '</span>' +
       '<b style="white-space:nowrap">' + n(x.kwh, 1) + ' kWh' + (x.cost >= 0.005 ? ' · ' + n(x.cost, 2) + ' ' + cur : '') + '</b></div>' +
       '<div style="height:4px;border-radius:2px;margin-top:4px;width:' + Math.max(2, pct(x.kwh)) + '%;background:' + x.c + ';opacity:0.85"></div></div>';
     return '<div style="display:flex;justify-content:space-between;align-items:baseline">' +
@@ -694,7 +706,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
       ask: e.nilm_ask && e.nilm_ask_go ? { entry_id: m.entry_id, entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, fresh: e.nilm_ask_new, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick },
         labels: askLabels(l) } : undefined,
       labels: { kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), started: T(l, "q_started"),
-        for: T(l, "q_for"), min: T(l, "q_min"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
+        for: T(l, "q_for"), min: T(l, "q_min"), changing: T(l, "tell_changing"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
         gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gAll: T(l, "g_all"),
         uMin: T(l, "g_min"), uH1: T(l, "g_h1"), uH: T(l, "g_h"), uD1: T(l, "g_d1"), uD: T(l, "g_d"),
@@ -736,6 +748,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
+    if (m.tell) cards.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
+    if (m.tell && e.nilm_pick) cards.splice(1, 0, { type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });
     return { title: T(l, "teach"), path: "teach", type: "sections", max_columns: 2, sections: [{ type: "grid", column_span: 2, cards }] };
   }
   return { title: T(l, "appliances"), path: "appliances", type: "sections", max_columns: 2, sections };
@@ -743,39 +757,29 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
 
 
 // --- Now: how is the house doing (gauges, last 24 hours, where it went, questions waiting) ----------------
-// One semicircle gauge as a glass panel: all zones dimmed, the lit part in the zone colour with a glow.
-const GAUGE_H = 124;
-// Every hero card has the same fixed height on every width.
-const heroBox = (card) => { card.styles.card.push({ height: GAUGE_H + "px" }, { "min-height": GAUGE_H + "px" }, { "box-sizing": "border-box" }, { padding: "10px 8px" }, { overflow: "hidden" }); return card; };
-const HERO_INNER = `display:flex;flex-direction:column;align-items:center;justify-content:center;height:${GAUGE_H - 20}px;text-align:center;`;
-function luxGauge({ entity, update, valueJs, max, zones, textJs, label }) {
-  const zoneJs = `((v) => { const f = Math.max(0, Math.min(1, v / ${max})); return (${JSON.stringify(zones)}.find((z) => f <= z[0]) || ${JSON.stringify(zones)}.slice(-1)[0])[1]; })`;
-  return sized(heroBox(luxPanel({ entity, update, rgbJs: `${zoneJs}(${valueJs})`, htmlJs: `
-    const v = ${valueJs}; const zone = ${zoneJs};
-    const f = Math.max(0, Math.min(1, v / ${max})); const Z = ${JSON.stringify(zones)};
-    const pt = (g) => { const a = Math.PI * (1 - g); return [60 + 50 * Math.cos(a), 58 - 50 * Math.sin(a)]; };
-    const arc = (g0, g1) => { const A = pt(g0), B = pt(g1); return 'M' + A[0].toFixed(1) + ' ' + A[1].toFixed(1) + 'A50 50 0 0 1 ' + B[0].toFixed(1) + ' ' + B[1].toFixed(1); };
-    let prev = 0, dim = '';
-    Z.forEach((z) => { dim += '<path d="' + arc(prev, z[0]) + '" fill="none" stroke="rgb(' + z[1] + ')" stroke-opacity="0.45" stroke-width="9"/>'; prev = z[0]; });
-    const c = zone(v), K = pt(f);
-    const lit = f > 0.005 ? '<path d="' + arc(0, f) + '" fill="none" stroke="rgb(' + c + ')" stroke-width="9" stroke-linecap="round" style="filter:drop-shadow(0 0 4px rgb(' + c + '))"/>' : '';
-    return '<div style="${HERO_INNER}"><svg viewBox="0 0 120 66" style="width:100%;max-width:104px;height:auto;flex:none">' + dim + lit +
-      '<circle cx="' + K[0].toFixed(1) + '" cy="' + K[1].toFixed(1) + '" r="5.5" fill="rgb(' + c + ')" stroke="#fff" stroke-width="1.5"/></svg>' +
-      '<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">' + ${textJs} + '</div>' + muted('${label}') + '</div>';` })), 4);
-}
+// One semicircle gauge as a glass panel: all zones dimmed, the lit part in the zone colour, no glow.
+const luxGauge = makeLuxGauge({ luxPanel, sized });
+// The top of the power gauge: the main fuse, when the meter reports it (see fuseKw); without a usable fuse the
+// strategy option max_kw stays in force.
+const fuseMaxKw = (hass, meter, phases, fallback) => fuseKw(hass, meter && meter.fuse, phases, fallback);
 
-// The top of the power gauge: the main fuse, when the meter reports it. Assumption: the fuse size is the current
-// each phase may carry at 230 V (the usual phase voltage in the Nordic countries), so a three-phase supply
-// (three power sensors) allows 3 x 230 V x fuse A, a single phase 230 V x fuse A. Without a usable fuse the
-// strategy option max_kw stays in force. A fuse below 10 A is no real main fuse (a Cozify HAN whose fuse size was
-// never set in its own settings reports 1 A), so it is ignored too.
-function fuseMaxKw(hass, meter, phases, fallback) {
-  const st = meter && meter.fuse && hass.states[meter.fuse];
-  const amps = st ? parseFloat(st.state) : NaN;
-  return Number.isFinite(amps) && amps >= 10 && amps <= 630 ? Math.round((amps * 230 * (phases >= 3 ? 3 : 1)) / 100) / 10 : fallback;
-}
+window.__cozifyDevEnergyInternals = { fuseMaxKw, labelOf, priceInfo };
 
-window.__cozifyDevEnergyInternals = { fuseMaxKw, labelOf };
+// The amber line chart of the last 24 hours (Now and the Learning details); the built-in history when apexcharts is not there.
+function powerChart(meter, power, apex, hass, l) {
+  const comma = DEC;
+  const unitW = power.some((id) => String((hass.states[id] || { attributes: {} }).attributes.unit_of_measurement || "").toLowerCase() === "w");
+  return apex ? full({ type: "custom:apexcharts-card", graph_span: "24h", header: { show: false },
+      chart_type: power.length > 1 && !meter.total ? "area" : "line", update_interval: "2min",
+      now: { show: true, color: "#ffd54f", label: "" },
+      apex_config: { chart: { height: 160, stacked: power.length > 1 && !meter.total }, legend: { show: false }, stroke: { width: 1.8 },
+        fill: { type: "gradient", gradient: { opacityFrom: 0.45, opacityTo: 0.02 } }, grid: { borderColor: "rgba(255,255,255,0.08)" } },
+      yaxis: [{ decimals: 1, min: 0, apex_config: { labels: { formatter: "EVAL:function (v) { return v.toFixed(1).replace('.', '" + comma + "'); }" } } }],
+      series: power.map((id, i) => ({ entity: id, name: power.length > 1 && !meter.total ? `L${i + 1}` : T(l, "power_now"),
+        color: ["#ffb300", "#ff7043", "#4fc3f7"][i % 3], extend_to: "now", type: "area",
+        ...(unitW ? { transform: "return x / 1000;" } : {}) })) })
+      : full({ type: "history-graph", hours_to_show: 24, entities: power.map((id, i) => ({ entity: id, ...(power.length > 1 && !meter.total ? { name: `L${i + 1}` } : {}) })) });
+}
 
 function nowView(m, e, l, hass, sankey, apex, cfg) {
   const meter = m.meter || {};
@@ -787,15 +791,15 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   if (power.length) {
     const ids = JSON.stringify(power);
     const kwJs = `(${ids}.reduce((a, id) => { const s = states[id]; if (!s) return a; const n = parseFloat(s.state); if (Number.isNaN(n)) return a; return a + (String(s.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? n : n / 1000); }, 0))`;
-    hero.push(luxGauge({ entity: power[0], update: power, valueJs: kwJs, max: fuseMaxKw(hass, meter, power.length, cfg.max_kw), label: T(l, "power_kw"),
+    hero.push(luxGauge({ entity: power[0], update: power, valueJs: kwJs, max: fuseMaxKw(hass, meter, power.length, cfg.max_kw), label: T(l, "power_now"),
       zones: [[0.5, "102,187,106"], [0.8, "255,179,0"], [1, "239,83,80"]], textJs: `${fmt}(${kwJs}, 1) + ' kW'` }));
   }
   if (price) {
     // cents per kWh; green below price_medium, blue up to price_high, red above (set in the strategy options)
-    const cJs = `((s) => { if (!s) return 0; const n = parseFloat(s.state); if (Number.isNaN(n)) return 0; const u = String(s.attributes.unit_of_measurement || ''); return /€|eur/i.test(u) ? n * 100 : n; })(states['${price}'])`;
+    const info = PRICE_JS(`states['${price}']`), cJs = `((p) => (p ? p.z : 0))(${info})`;
     const pm = cfg.price_medium, ph = cfg.price_high, top = ph * 1.5;
-    hero.push(luxGauge({ entity: price, update: [price], valueJs: cJs, max: top, label: T(l, "price_c"),
-      zones: [[pm / top, "102,187,106"], [ph / top, "79,195,247"], [1, "239,83,80"]], textJs: `${fmt}(${cJs}, 1) + ' c'` }));
+    hero.push(luxGauge({ entity: price, update: [price], valueJs: cJs, max: top, label: T(l, "price_now"),
+      zones: [[pm / top, "102,187,106"], [ph / top, "79,195,247"], [1, "239,83,80"]], textJs: `((p) => (p ? ${fmt}(p.v, p.d) + ' ' + p.unit : '–'))(${info})` }));
   }
   if (e.nilm_today) {
     // What today costs, when the meter has that (a Cozify HAN does), with the kWh as the small line. Without it:
@@ -820,23 +824,13 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   // questions waiting come right under the gauges
   if (e.nilm_unknown && e.nilm_pick) {
     cards.push({ type: "conditional", grid_options: { columns: "full", rows: "auto" }, conditions: [{ condition: "state", entity: e.nilm_pick, state_not: "–" }],
-      card: luxButton({ entity: e.nilm_unknown, icon: "mdi:help-circle-outline", rgb: "255,193,7",
+      card: luxButton({ entity: e.nilm_unknown, icon: "mdi:help-circle-outline", rgb: "255,193,7", edge: "255,193,7",
         nameJs: `'${T(l, "banner_n")}'.replace('{0}', ((entity && entity.attributes.events) || []).length || '')`, desc: T(l, "banner_d"),
         tap_action: { action: "navigate", navigation_path: "__TEACH__" } }) });
   }
   if (power.length) {
     cards.push(heading(T(l, "last24"), "mdi:chart-areaspline"));
-    const unitW = power.some((id) => String((hass.states[id] || { attributes: {} }).attributes.unit_of_measurement || "").toLowerCase() === "w");
-    cards.push(apex ? full({ type: "custom:apexcharts-card", graph_span: "24h", header: { show: false },
-      chart_type: power.length > 1 && !meter.total ? "area" : "line", update_interval: "2min",
-      now: { show: true, color: "#ffd54f", label: "" },
-      apex_config: { chart: { height: 160, stacked: power.length > 1 && !meter.total }, legend: { show: false }, stroke: { width: 1.8 },
-        fill: { type: "gradient", gradient: { opacityFrom: 0.45, opacityTo: 0.02 } }, grid: { borderColor: "rgba(255,255,255,0.08)" } },
-      yaxis: [{ decimals: 1, min: 0, apex_config: { labels: { formatter: "EVAL:function (v) { return v.toFixed(1).replace('.', '" + comma + "'); }" } } }],
-      series: power.map((id, i) => ({ entity: id, name: power.length > 1 && !meter.total ? `L${i + 1}` : T(l, "power_now"),
-        color: ["#ffb300", "#ff7043", "#4fc3f7"][i % 3], extend_to: "now", type: "area",
-        ...(unitW ? { transform: "return x / 1000;" } : {}) })) })
-      : full({ type: "history-graph", hours_to_show: 24, entities: power.map((id, i) => ({ entity: id, ...(power.length > 1 && !meter.total ? { name: `L${i + 1}` } : {}) })) }));
+    cards.push(powerChart(meter, power, apex, hass, l));
   }
   const flow = todayFlow(m, e, l, hass, true, sankey);
   cards.push(...flow);
@@ -905,17 +899,33 @@ function meterPower(m) {
   return meter.total ? [meter.total] : (meter.power || []).filter(Boolean);
 }
 
-// Power now (and the price) of the house meter, with the last 24 hours, in built-in cards.
-function meterCards(m, l) {
+// Power now (and the price) of the house meter, with the last 24 hours as on Now. The price is written as on Now:
+// cents per kWh in the number format of Home Assistant ("3,3 c").
+function meterCards(m, l, lux, hass, apex) {
   const power = meterPower(m);
   const price = (m.meter || {}).price;
   if (!power.length && !price) return [];
   const phases = !(m.meter || {}).total && power.length === 3;
   const rows = [...power.map((id, i) => ({ entity: id, ...(phases ? { name: `L${i + 1}` } : { name: T(l, "power_now") }) })),
-    ...(price ? [{ entity: price, name: T(l, "price_now") }] : [])];
+    ...(price && !lux ? [{ entity: price, name: T(l, "price_now") }] : [])];
+  // the same flat row for each value (Power and Price): icon, name, the value on the right
+  const flatRow = (entity, name, icon, rgb, valueJs) => ({ type: "custom:button-card", entity, name, show_state: false, icon,
+    tap_action: { action: "more-info" }, custom_fields: { v: `[[[ return ${valueJs}; ]]]` },
+    styles: { card: [{ padding: "10px 14px" }, { "border-radius": "18px" }, { background: "var(--ha-card-background, var(--card-background-color))" },
+        { border: "1px solid rgba(255,255,255,0.12)" }, { "box-shadow": "none" }],
+      grid: [{ "grid-template-areas": "\"i n v\"" }, { "grid-template-columns": "28px 1fr auto" }, { "column-gap": "8px" }],
+      icon: [{ width: "22px" }, { color: `rgb(${rgb})` }], name: [{ "justify-self": "start" }, { "font-size": "14px" }, { "font-weight": "600" }],
+      custom_fields: { v: [{ "justify-self": "end" }, { "font-size": "16px" }, { "font-weight": "300" }] } } });
+  const kwJs = `((s) => { if (!s) return '–'; const n = parseFloat(s.state); if (Number.isNaN(n)) return '–'; ` +
+    `return (String(s.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? n : n / 1000).toFixed(1).replace('.', '${DEC}') + ' kW'; })(entity)`;
+  const powerRows = lux ? power.map((id, i) => flatRow(id, phases ? `L${i + 1}` : T(l, "power_now"), "mdi:flash", "255,179,0", kwJs)) : [];
+  const priceJs = `((p) => (p ? p.v.toFixed(p.d).replace('.', '${DEC}') + ' ' + p.unit : '–'))(${PRICE_JS("entity")})`;
+  const priceCard = lux && price ? flatRow(price, T(l, "price_now"), "mdi:cash", "255,179,0", priceJs) : null;
   return [heading(T(l, "meter_h"), "mdi:meter-electric-outline"),
-    { type: "entities", show_header_toggle: false, entities: rows },
-    ...(power.length ? [{ type: "history-graph", hours_to_show: 24, entities: rows.slice(0, power.length) }] : [])];
+    ...(lux ? powerRows : rows.length ? [{ type: "entities", show_header_toggle: false, entities: rows }] : []),
+    ...(priceCard ? [priceCard] : []),
+    ...(power.length ? [lux ? powerChart(m.meter || {}, power, apex, hass, l)
+      : { type: "history-graph", hours_to_show: 24, entities: rows.slice(0, power.length) }] : [])];
 }
 
 function learnAction(m, l) {
@@ -930,7 +940,7 @@ function linkButton(l, lux, key, icon, rgb, path) {
   return lux ? luxButton({ name: T(l, key), desc: T(l, key + "_d"), icon, rgb, tap_action })
     : { type: "button", name: T(l, key), icon, tap_action };
 }
-const reportButton = (l, lux) => linkButton(l, lux, "set_report", "mdi:email-fast-outline", NEUTRAL, integrationPage.navigation_path);
+const reportButton = (l, lux) => linkButton(l, lux, "set_report", "mdi:email-fast-outline", GREEN, integrationPage.navigation_path);
 
 function learningButtons(m, e, l, lux) {
   const s = e.nilm_status;
@@ -946,20 +956,20 @@ function learningButtons(m, e, l, lux) {
 }
 
 // The left column of both variants: buttons, the learning-off note, the report button and the meter.
-function learningLeft(m, e, l, lux) {
+function learningLeft(m, e, l, lux, hass, apex) {
   const left = [heading(T(l, "integration"), "mdi:puzzle"), grid2(learningButtons(m, e, l, lux))];
   if (!m.learning) left.push(heading(T(l, "learning_off"), "mdi:brain"),
     { type: "markdown", content: T(l, "learning_off_text") });
   // Something wrong? The same button as in Settings.
   if (m.report) left.push(reportButton(l, lux));
-  left.push(...meterCards(m, l));
+  left.push(...meterCards(m, l, lux, hass, apex));
   return left;
 }
 
 const DISCLAIMER = (l) => full({ type: "markdown", text_only: true, content: `<font color="gray">${T(l, "disclaimer")}</font>` });
 
-function luxLearningView(m, e, l) {
-  const left = learningLeft(m, e, l, true);
+function luxLearningView(m, e, l, hass, apex) {
+  const left = learningLeft(m, e, l, true, hass, apex);
   const right = [];
   const s = e.nilm_status;
   if (m.learning && s) {
@@ -1016,9 +1026,9 @@ function luxLearningView(m, e, l) {
     sections: [{ type: "grid", cards: left }, { type: "grid", cards: right }] };
 }
 
-function learningView(m, e, l, lux) {
-  if (lux) return luxLearningView(m, e, l);
-  const left = learningLeft(m, e, l, false);
+function learningView(m, e, l, lux, hass, apex) {
+  if (lux) return luxLearningView(m, e, l, hass, apex);
+  const left = learningLeft(m, e, l, false, hass, apex);
   const right = [];
   const s = e.nilm_status;
   if (m.learning && s) {
@@ -1060,18 +1070,21 @@ function learningView(m, e, l, lux) {
 let HIDDEN = [];
 // one neutral look for the rows of Settings; gold is only for the main action
 const NEUTRAL = "176,190,197";
+// the colour of a function, the same as on the Cozify HAN and Hub Settings: switches blue or violet, settings amber,
+// report green, notices red
+const VIOLET_BLUE = "100,181,246", VIOLET = "179,157,219", AMBER = "255,202,40", GREEN = "129,199,132", RED = "239,154,154";
 function hiddenCards(l, lux) {
   const on = T(l, "set_on"), off = T(l, "set_off");
   const cards = [];
-  // one row per meter that is not in use, with both its switches in it (the first carries the meter's name)
+  // per meter that is not in use: its name on a line of its own, its two switches (short texts) below it
   HIDDEN.forEach((h) => {
     const title = String(h.title || "").replace(/[?\s]/g, "") ? h.title : T(l, "set_unnamed");
-    const sw = [["nilm_show_in_dashboard", "set_show", "mdi:view-dashboard-outline"], ["nilm_learning", "set_learn", "mdi:brain"]]
-      .map(([k, label, icon], i) => { const ent = (h.entities || {})[k]; if (!ent) return null;
-        const name = (i === 0 ? title + " · " : "") + T(l, label);
-        return lux ? luxButton({ entity: ent, icon, rgb: NEUTRAL, nameJs: `${JSON.stringify(name + ": ")} + (entity.state === 'on' ? '${on}' : '${off}')`, tap_action: { action: "toggle" } })
-          : { type: "button", entity: ent, name, icon, show_state: true, tap_action: { action: "toggle" } }; }).filter(Boolean);
-    if (sw.length) cards.push({ type: "grid", columns: sw.length, square: false, cards: sw });
+    const sw = [["nilm_show_in_dashboard", "set_show_s", "set_show", "mdi:view-dashboard-outline", VIOLET_BLUE], ["nilm_learning", "set_learn_s", "set_learn", "mdi:brain", VIOLET]]
+      .map(([k, short, full, icon, rgb]) => { const ent = (h.entities || {})[k]; if (!ent) return null;
+        return lux ? luxButton({ entity: ent, icon, rgb, nameJs: `${JSON.stringify(T(l, short) + ": ")} + (entity.state === 'on' ? '${on}' : '${off}')`, tap_action: { action: "toggle" } })
+          : { type: "button", entity: ent, name: T(l, full), icon, show_state: true, tap_action: { action: "toggle" } }; }).filter(Boolean);
+    if (sw.length) cards.push({ type: "heading", heading: title, heading_style: "subtitle", icon: "mdi:meter-electric-outline" },
+      { type: "grid", columns: sw.length, square: false, cards: sw });
   });
   return cards.length ? [heading(T(l, "set_hidden"), "mdi:eye-off-outline"), ...cards] : [];
 }
@@ -1081,8 +1094,8 @@ function settingsView(m, e, l, lux, advanced) {
   const link = (key, icon, rgb, path) => linkButton(l, lux, key, icon, rgb, path);
   const on = T(l, "set_on"), off = T(l, "set_off");
   // The meter's switches: "Name: On/Off", as in the Cozify HAN's Settings.
-  const features = [["nilm_learning", "set_learn", "mdi:brain", NEUTRAL],
-    ["nilm_show_in_dashboard", "set_show", "mdi:view-dashboard-outline", NEUTRAL]].filter(([k]) => e[k]).map(([k, label, icon, rgb]) => {
+  const features = [["nilm_learning", "set_learn", "mdi:brain", VIOLET],
+    ["nilm_show_in_dashboard", "set_show", "mdi:view-dashboard-outline", VIOLET_BLUE]].filter(([k]) => e[k]).map(([k, label, icon, rgb]) => {
     const name = T(l, label), desc = T(l, label + "_d");
     return lux ? luxButton({ entity: e[k], icon, rgb, desc, nameJs: `${JSON.stringify(name + ": ")} + (entity.state === 'on' ? '${on}' : '${off}')`, tap_action: { action: "toggle" } })
       : { type: "button", entity: e[k], name, icon, show_state: true, tap_action: { action: "toggle" } };
@@ -1093,11 +1106,11 @@ function settingsView(m, e, l, lux, advanced) {
     ...(m.ai ? [{ type: `custom:${TYPE}-ai-card`, entry_id: m.entry_id, ai: m.ai, grid_options: { columns: "full", rows: "auto" } },
       ...(m.ai.ask ? [{ type: `custom:${TYPE}-memory-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" } }] : [])] : []),
     heading(T(l, "set_more"), "mdi:cog-outline"),
-    link("set_configure", "mdi:cog", "255,202,40", integration),
-    link("set_rooms", "mdi:floor-plan", NEUTRAL, integration),
+    link("set_configure", "mdi:cog", AMBER, integration),
+    link("set_rooms", "mdi:floor-plan", AMBER, integration),
     ...(m.report ? [reportButton(l, lux)] : []),
-    ...(advanced ? [link("set_learning", "mdi:brain", NEUTRAL, "__LEARNING__")] : []),
-    link("set_repairs", "mdi:wrench-outline", NEUTRAL, "/config/repairs"),
+    ...(advanced ? [link("set_learning", "mdi:brain", VIOLET, "__LEARNING__")] : []),
+    link("set_repairs", "mdi:wrench-outline", RED, "/config/repairs"),
     full({ type: "markdown", text_only: true, content: `<font color="gray">${T(l, "set_note")}</font>` }),
     DISCLAIMER(l)];
   return { title: T(l, "settings"), path: "settings", type: "sections", max_columns: 2,
@@ -1162,10 +1175,10 @@ class CozifyEnergyDashboardStrategy extends HTMLElement {
         views.push(appliancesView(m, e, l, lux, hass, lux && hasSankey, "appliances"));
         const teach = appliancesView(m, e, l, lux, hass, lux && hasSankey, "teach");
         views.push(teach);
-        if (config.advanced) { const lv = learningView(m, e, l, lux); lv.subview = true; views.push(lv); }     // opened from Settings
+        if (config.advanced) { const lv = learningView(m, e, l, lux, hass, hasApex); lv.subview = true; views.push(lv); }     // opened from Settings
       } else {
         views.push(appliancesView(m, e, l, lux, hass, lux && hasSankey));
-        if (config.advanced) views.push(learningView(m, e, l, lux));
+        if (config.advanced) views.push(learningView(m, e, l, lux, hass, hasApex));
       }
       views.push(settingsView(m, e, l, lux, lux && m.learning && config.advanced));                // always last
       tabIcons(views);
@@ -1259,15 +1272,15 @@ class CozifyEnergyStrategyEditor extends HTMLElement {
 // One look for the two frames of the question: an amber frame for "what was it?" and a violet one for the prompt
 const FRAME_CSS = `
   :host { display: block; }
-  .frame { border-radius: 22px; padding: 14px 16px; box-sizing: border-box; }
-  .frame.amber { background: linear-gradient(135deg, rgba(255,202,40,0.14), rgba(255,202,40,0.03)); border: 1px solid rgba(255,202,40,0.5); box-shadow: 0 0 16px rgba(255,202,40,0.18); }
-  .frame.green { background: linear-gradient(135deg, rgba(102,187,106,0.14), rgba(102,187,106,0.03)); border: 1px solid rgba(102,187,106,0.5); box-shadow: 0 0 16px rgba(102,187,106,0.18); }
-  .frame.violet { background: linear-gradient(135deg, rgba(186,104,200,0.12), rgba(186,104,200,0.02)); border: 1px solid rgba(186,104,200,0.5); box-shadow: 0 0 16px rgba(186,104,200,0.18); padding: 12px; }
+  .frame { border-radius: 18px; padding: 14px 16px; box-sizing: border-box; }
+  .frame.amber { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,202,40,0.5);  }
+  .frame.green { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(102,187,106,0.5);  }
+  .frame.violet { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(186,104,200,0.5);  padding: 12px; }
   .muted { color: var(--secondary-text-color); font-size: 12px; }
   .kick { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #ffca28; padding-bottom: 4px; }
   .head { font-size: 16px; line-height: 1.45; } .head b.kw { font-size: 20px; }
-  .opt { width: 100%; margin-top: 8px; border-radius: 16px; padding: 11px 14px; font: inherit; font-weight: 600; text-align: left; cursor: pointer; color: var(--primary-text-color);
-    display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, rgba(77,182,172,0.22), rgba(77,182,172,0.05)); border: 1px solid rgba(77,182,172,0.55); }
+  .opt { width: 100%; margin-top: 8px; border-radius: 12px; padding: 11px 14px; font: inherit; font-weight: 600; text-align: left; cursor: pointer; color: var(--primary-text-color);
+    display: flex; align-items: center; gap: 10px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(77,182,172,0.55); }
   .opt ha-icon { --mdc-icon-size: 20px; color: #4db6ac; flex: none; } .opt:active { transform: scale(.98); }
 `;
 // The amber frame: when and how big it was, what the AI noted, and the tap answers
@@ -1292,15 +1305,15 @@ class CozifyEventCard extends HTMLElement {
       // would drop the keyboard of a phone and the text being typed.
       this._root.innerHTML = `<style>${FRAME_CSS}
         .askrow { width: 100%; box-sizing: border-box; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; margin-top: 10px; text-align: left;
-          color: var(--primary-text-color); background: rgba(179,157,219,0.10); border: 1px solid rgba(179,157,219,0.35); border-radius: 16px; }
+          color: var(--primary-text-color); background: rgba(179,157,219,0.10); border: 1px solid rgba(179,157,219,0.35); border-radius: 18px; }
         .askrow .at { flex: 1; font-weight: 600; } .askrow ha-icon { --mdc-icon-size: 20px; color: rgb(179,157,219); } .askrow:disabled { cursor: default; opacity: 1; }
         .askwrap[hidden], .askhost[hidden] { display: none; } .actionhost { padding-top: 8px; }
         .opt.sm { margin-top: 6px; padding: 8px 12px; font-weight: 500; min-height: 40px; } .more { margin-top: 10px; background: none; border: 0; padding: 8px 0; min-height: 44px; font: inherit; font-size: 13px; font-weight: 600; color: #4db6ac; cursor: pointer; text-align: left; }
         .namehost { padding-top: 12px; } .namehost[hidden] { display: none; } .namehost .row { display: flex; gap: 8px; align-items: stretch; }
-        .namehost input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 8px 14px; font: inherit; font-size: 16px; color: var(--primary-text-color); border-radius: 16px; outline: 0;
-          background: rgba(255,255,255,0.05); border: 1px solid rgba(77,182,172,0.45); } .namehost input:focus { border-color: rgba(77,182,172,0.95); box-shadow: 0 0 10px rgba(77,182,172,0.4); }
-        .namehost button { flex: none; min-width: 48px; min-height: 48px; border-radius: 16px; cursor: pointer; font: inherit; font-weight: 600; padding: 0 14px; color: var(--primary-text-color);
-          background: linear-gradient(135deg, rgba(77,182,172,0.28), rgba(77,182,172,0.08)); border: 1px solid rgba(77,182,172,0.6); } .namehost button:disabled { opacity: .45; cursor: default; }
+        .namehost input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 8px 14px; font: inherit; font-size: 16px; color: var(--primary-text-color); border-radius: 12px; outline: 0;
+          background: rgba(255,255,255,0.05); border: 1px solid rgba(77,182,172,0.45); } .namehost input:focus { border-color: rgba(77,182,172,0.95);  }
+        .namehost button { flex: none; min-width: 48px; min-height: 48px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; padding: 0 14px; color: var(--primary-text-color);
+          background: rgba(255,255,255,0.04); border: 1px solid rgba(77,182,172,0.6); } .namehost button:disabled { opacity: .45; cursor: default; }
         .namehost .hint { padding-bottom: 6px; font-size: 13px; color: var(--secondary-text-color); }
       </style><div class="frame amber"><div class="body"></div><div class="namehost" hidden><div class="hint"></div><div class="row"><input type="text" maxlength="40" enterkeyhint="done" autocomplete="off"><button type="button" disabled></button></div></div><div class="actionhost"></div><div class="askwrap" hidden><button class="askrow" type="button" aria-expanded="false"><ha-icon icon="mdi:creation-outline"></ha-icon><span class="at"></span><ha-icon class="ac" icon="mdi:chevron-down"></ha-icon></button><div class="askhost" hidden></div></div></div>`;
       this._nameHost = this._root.querySelector(".namehost"); this._drafts = {};
@@ -1461,49 +1474,49 @@ class CozifyAskCard extends HTMLElement {
     this._root.innerHTML = `<style>${FRAME_CSS}
       .emb { border-top: 1px solid rgba(186,104,200,0.45); margin-top: 14px; padding-top: 12px; }
       .box { border-radius: 18px; padding: 6px 6px 6px 14px; min-height: 60px; box-sizing: border-box; display: flex; align-items: flex-end; gap: 8px;
-        background: rgba(0,0,0,0.25); border: 1px solid rgba(186,104,200,0.35); transition: box-shadow .2s, border-color .2s; }
-      .box:focus-within { border-color: rgba(186,104,200,0.9); box-shadow: 0 0 14px rgba(186,104,200,0.35); }
+        background: rgba(0,0,0,0.25); border: 1px solid rgba(186,104,200,0.35); transition: border-color .2s; }
+      .box:focus-within { border-color: rgba(186,104,200,0.9);  }
       textarea { flex: 1; min-width: 0; resize: none; border: 0; outline: 0; background: transparent; color: var(--primary-text-color);
         font: inherit; font-size: 16px; line-height: 1.4; padding: 8px 0; min-height: 48px;      /* 16 px: a smaller font makes iOS zoom the page when the box is focused */
          max-height: 160px; overflow-y: auto; box-sizing: border-box; }
       textarea::placeholder { color: var(--secondary-text-color); opacity: .8; }
       button.send { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer; color: #fff;
-        background: linear-gradient(135deg, #ba68c8, #7e57c2); box-shadow: 0 0 12px rgba(186,104,200,0.5); display: grid; place-items: center; }
+        background: rgb(126,87,194);  display: grid; place-items: center; }
       button.send:disabled { opacity: .35; cursor: default; box-shadow: none; }
       button.send ha-icon { --mdc-icon-size: 22px; }
       .who { padding: 0 2px 10px; } .who .ai { display: flex; align-items: center; gap: 6px; font-weight: 600; color: #ce93d8; font-size: 14px; }
       .who .ai ha-icon { --mdc-icon-size: 18px; } .who .ev { font-size: 15px; padding-top: 3px; } .who .sc { padding-top: 3px; line-height: 1.35; }
       .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 2px 0; } .chips { display: inline-flex; flex-wrap: wrap; gap: 8px; }
-      .chip { border: 1px solid rgba(186,104,200,0.5); background: rgba(186,104,200,0.1); color: var(--primary-text-color); border-radius: 16px;
+      .chip { border: 1px solid rgba(186,104,200,0.5); background: rgba(186,104,200,0.1); color: var(--primary-text-color); border-radius: 12px;
         padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
       .chip ha-icon { --mdc-icon-size: 16px; color: #ba68c8; }
       .chip:active { transform: scale(.97); }
       .uses { margin-left: auto; font-size: 12px; color: var(--secondary-text-color); display: inline-flex; align-items: center; gap: 4px; }
       .uses ha-icon { --mdc-icon-size: 14px; color: #ba68c8; }
-      .bubble { margin-top: 10px; border-radius: 20px; padding: 12px 16px; font-size: 14px; line-height: 1.45; white-space: normal;
+      .bubble { margin-top: 10px; border-radius: 18px; padding: 12px 16px; font-size: 14px; line-height: 1.45; white-space: normal;
         overflow-wrap: break-word; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.14); }
-      .bubble.proposal { background: linear-gradient(135deg, rgba(255,202,40,0.16), rgba(255,202,40,0.03)); border-color: rgba(255,202,40,0.55); box-shadow: 0 0 14px rgba(255,202,40,0.2); }
+      .bubble.proposal { background: var(--ha-card-background, var(--card-background-color)); border-color: rgba(255,202,40,0.55);  }
       .bubble.failed { border-color: rgba(239,83,80,0.6); }
       .bubble .note { padding-top: 6px; color: var(--secondary-text-color); }
       .dots span { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #ba68c8; animation: b 1.2s infinite ease-in-out; }
       .dots span:nth-child(2) { animation-delay: .2s; } .dots span:nth-child(3) { animation-delay: .4s; }
       @keyframes b { 0%, 80%, 100% { opacity: .25; transform: scale(.7); } 40% { opacity: 1; transform: scale(1); } }
-      button.do { margin-top: 10px; width: 100%; border-radius: 20px; padding: 12px; font: inherit; font-weight: 600; cursor: pointer; color: var(--primary-text-color);
-        background: linear-gradient(135deg, rgba(102,187,106,0.3), rgba(102,187,106,0.06)); border: 1px solid rgba(102,187,106,0.6); box-shadow: 0 0 14px rgba(102,187,106,0.25); }
+      button.do { margin-top: 10px; width: 100%; border-radius: 12px; padding: 12px; font: inherit; font-weight: 600; cursor: pointer; color: var(--primary-text-color);
+        background: rgba(255,255,255,0.04); border: 1px solid rgba(102,187,106,0.6);  }
       button.do:active, button.send:active { transform: scale(.97); }
       .log { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 10px; }
       .log:empty { display: none; }
       .log .m { max-width: 88%; border-radius: 18px; padding: 9px 14px; font-size: 14px; line-height: 1.45; overflow-wrap: break-word; }
       .log .me { align-self: flex-end; background: rgba(100,181,246,0.16); border: 1px solid rgba(100,181,246,0.45); border-bottom-right-radius: 6px; }
       .log .ai { align-self: flex-start; background: rgba(186,104,200,0.10); border: 1px solid rgba(186,104,200,0.40); border-bottom-left-radius: 6px; }
-      .log .ai.proposal { border-color: rgba(255,202,40,0.55); background: linear-gradient(135deg, rgba(255,202,40,0.14), rgba(255,202,40,0.03)); }
+      .log .ai.proposal { border-color: rgba(255,202,40,0.55); background: var(--ha-card-background, var(--card-background-color)); }
       .log .ai.failed { border-color: rgba(239,83,80,0.6); }
       .log .ai.done { border-color: rgba(102,187,106,0.6); }
       .log .m .note { padding-top: 5px; color: var(--secondary-text-color); font-size: 13px; }
       .chip.fresh { margin-left: auto; }
-      .consent { margin-top: 10px; border-radius: 16px; padding: 12px 14px; font-size: 14px; line-height: 1.45; background: rgba(100,181,246,0.10); border: 1px solid rgba(100,181,246,0.45); }
+      .consent { margin-top: 10px; border-radius: 18px; padding: 12px 14px; font-size: 14px; line-height: 1.45; background: rgba(100,181,246,0.10); border: 1px solid rgba(100,181,246,0.45); }
       .consent[hidden] { display: none; } .consent .btns { display: flex; gap: 8px; margin-top: 10px; }
-      .consent button { font: inherit; font-size: 14px; min-height: 40px; padding: 8px 18px; border-radius: 999px; cursor: pointer; color: var(--primary-text-color);
+      .consent button { font: inherit; font-size: 14px; min-height: 40px; padding: 8px 18px; border-radius: 12px; cursor: pointer; color: var(--primary-text-color);
         background: rgba(100,181,246,0.16); border: 1px solid rgba(100,181,246,0.6); } .consent button.no { background: transparent; border-color: rgba(255,255,255,0.25); }
     </style>
     <div class="${emb ? "emb" : "frame violet"}"><div class="who"><div class="ai"><ha-icon icon="mdi:creation"></ha-icon><span class="t"></span></div><div class="ev" ${emb ? "hidden" : ""}></div><div class="muted sc"></div></div><div class="log"></div><div class="box"><textarea rows="2"></textarea><button class="send" type="button"><ha-icon icon="mdi:arrow-up"></ha-icon></button></div>
@@ -1742,8 +1755,8 @@ class CozifyHouseholdCard extends HTMLElement {
     const l = this._l(), c = this._config, s = this._s, ch = c.choices || {};
     const rgb = "255,202,40";
     const chip = (on, attr, label) => `<div role="button" tabindex="0" ${attr} style="cursor:pointer;padding:9px 14px;border-radius:18px;font-size:14px;` +
-      `border:1px solid rgba(${rgb},${on ? 0.9 : 0.25});background:${on ? `linear-gradient(135deg,rgba(${rgb},0.30),rgba(${rgb},0.08))` : "rgba(255,255,255,0.03)"};` +
-      `box-shadow:${on ? `0 0 12px rgba(${rgb},0.35)` : "none"};color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+      `border:1px solid rgba(${rgb},${on ? 0.9 : 0.25});background:${on ? `rgba(255,255,255,0.04)` : "rgba(255,255,255,0.03)"};` +
+      `color:var(--primary-text-color)">${hhEsc(label)}</div>`;
     const heat = (ch.heating || []).map((k) => chip(s.heating === k, `data-heat="${hhEsc(k)}"`, T(l, "heat_" + k))).join("");
     const kinds = (ch.kinds || []).map((k) => chip(s.have.has(k), `data-kind="${hhEsc(k)}"`, T(l, "kind_" + k))).join("");
     const models = (ch.kinds || []).filter((k) => s.have.has(k)).map((k) =>
@@ -1751,7 +1764,7 @@ class CozifyHouseholdCard extends HTMLElement {
       `<input data-model="${hhEsc(k)}" maxlength="80" value="${hhEsc(s.models[k] || "")}" style="display:block;box-sizing:border-box;width:100%;margin-top:4px;` +
       `padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.3);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font-size:16px"></label>`).join("");
     const head = `<div data-toggle role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;cursor:${c.collapsed ? "pointer" : "default"}">` +
-      `<ha-icon icon="mdi:home-heart" style="color:rgb(${rgb});filter:drop-shadow(0 0 6px rgba(${rgb},0.6))"></ha-icon>` +
+      `<ha-icon icon="mdi:home-heart" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "hh_title"))}</div>` +
       `<div style="font-size:13px;opacity:.7">${hhEsc(T(l, "hh_sub"))}</div></div>` +
       (c.collapsed ? `<ha-icon icon="mdi:chevron-${s.open ? "up" : "down"}"></ha-icon>` : "") + `</div>`;
@@ -1759,11 +1772,11 @@ class CozifyHouseholdCard extends HTMLElement {
       `<div style="display:flex;flex-wrap:wrap;gap:8px">${heat}</div>` +
       `<div style="font-size:14px;font-weight:500;margin:16px 0 8px">${hhEsc(T(l, "hh_have"))}</div>` +
       `<div style="display:flex;flex-wrap:wrap;gap:8px">${kinds}</div>${models}` +
-      `<div style="display:flex;align-items:center;gap:12px;margin-top:18px"><div data-save role="button" tabindex="0" style="cursor:pointer;padding:11px 26px;border-radius:20px;font-weight:500;` +
-      `background:linear-gradient(135deg,rgba(${rgb},0.55),rgba(${rgb},0.2));border:1px solid rgba(${rgb},0.9);box-shadow:0 0 14px rgba(${rgb},0.4);color:var(--primary-text-color)">${hhEsc(T(l, "hh_save"))}</div>` +
+      `<div style="display:flex;align-items:center;gap:12px;margin-top:18px"><div data-save role="button" tabindex="0" style="cursor:pointer;padding:11px 26px;border-radius:12px;font-weight:500;` +
+      `background:rgba(255,255,255,0.04);border:1px solid rgba(${rgb},0.9);color:var(--primary-text-color)">${hhEsc(T(l, "hh_save"))}</div>` +
       `<div style="font-size:13px;opacity:.85">${hhEsc(s.msg)}</div></div></div>` : "";
     this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);` +
-      `background:linear-gradient(135deg,rgba(${rgb},0.10),rgba(255,255,255,0.02));box-shadow:0 0 18px rgba(${rgb},0.12)">${head}${body}</ha-card>`;
+      `background:var(--ha-card-background, var(--card-background-color));">${head}${body}</ha-card>`;
     this._wire();
   }
   _wire() {
@@ -1829,11 +1842,11 @@ class CozifyAiCard extends HTMLElement {
     if (!this._config) return;
     const l = this._l(), s = this._s, rgb = "179,157,219";
     const chip = (on, attr, label, wide) => `<div role="button" tabindex="0" ${attr} style="cursor:pointer;padding:9px 14px;border-radius:18px;font-size:14px;` +
-      `${wide ? "display:block;" : ""}border:1px solid rgba(${rgb},${on ? 0.9 : 0.25});background:${on ? `linear-gradient(135deg,rgba(${rgb},0.30),rgba(${rgb},0.08))` : "rgba(255,255,255,0.03)"};` +
-      `box-shadow:${on ? `0 0 12px rgba(${rgb},0.35)` : "none"};color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+      `${wide ? "display:block;" : ""}border:1px solid rgba(${rgb},${on ? 0.9 : 0.25});background:${on ? `rgba(255,255,255,0.04)` : "rgba(255,255,255,0.03)"};` +
+      `color:var(--primary-text-color)">${hhEsc(label)}</div>`;
     const sw = (on, attr, label) => `<div role="switch" aria-checked="${on}" tabindex="0" ${attr} style="cursor:pointer;display:flex;align-items:center;gap:12px;margin-top:10px">` +
       `<div style="flex:0 0 auto;width:42px;height:24px;border-radius:12px;position:relative;border:1px solid rgba(${rgb},${on ? 0.9 : 0.3});` +
-      `background:${on ? `linear-gradient(135deg,rgba(${rgb},0.6),rgba(${rgb},0.25))` : "rgba(255,255,255,0.05)"};box-shadow:${on ? `0 0 10px rgba(${rgb},0.4)` : "none"}">` +
+      `background:${on ? `rgba(255,255,255,0.04)` : "rgba(255,255,255,0.05)"};">` +
       `<div style="position:absolute;top:2px;${on ? "right:2px" : "left:2px"};width:18px;height:18px;border-radius:50%;background:${on ? `rgb(${rgb})` : "var(--secondary-text-color)"}"></div></div>` +
       `<div style="flex:1;font-size:14px">${hhEsc(label)}</div></div>`;
     const list = this._services();
@@ -1850,7 +1863,7 @@ class CozifyAiCard extends HTMLElement {
       return `<div style="margin-top:14px"><div style="font-size:14px;font-weight:500">${hhEsc(title)}</div><div style="font-size:12px;opacity:.7;margin:2px 0 8px">${hhEsc(desc)}</div>` +
         `<div style="display:flex;flex-direction:column;gap:6px">${chips.join("")}</div></div>`;
     };
-    const advanced = (inner) => `<div style="margin-top:14px"><div data-adv role="button" tabindex="0" aria-expanded="${!!s.adv}" style="cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:14px;` +
+    const advanced = (inner) => `<div style="margin-top:14px"><div data-adv role="button" tabindex="0" aria-expanded="${!!s.adv}" style="cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:12px;` +
       `border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04)"><span style="flex:1;font-size:14px;font-weight:500">${hhEsc(T(l, "ai_advanced"))}</span>` +
       `<ha-icon icon="mdi:chevron-${s.adv ? "up" : "down"}" style="--mdc-icon-size:20px;opacity:.7"></ha-icon></div>${s.adv ? inner : ""}</div>`;
     const jobs = list.length > 1 ? advanced(picker("chat", T(l, "ai_chat"), T(l, "ai_chat_d"), "large") + picker("quick", T(l, "ai_quick"), T(l, "ai_quick_d"), "small"))
@@ -1866,14 +1879,14 @@ class CozifyAiCard extends HTMLElement {
       sw(s.decide, "data-decide", T(l, "ai_decide")) + sw(s.ask, "data-ask", T(l, "ai_ask")) +
       (s.ask ? `<div style="font-size:12px;opacity:.7;margin:4px 0 0 54px">${hhEsc(T(l, "ai_home_d"))}</div>` + homeLine : "") + jobs + `</div>` : "";
     this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);` +
-      `background:linear-gradient(135deg,rgba(${rgb},0.10),rgba(255,255,255,0.02));box-shadow:0 0 18px rgba(${rgb},0.12)">` +
-      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:creation-outline" style="color:rgb(${rgb});filter:drop-shadow(0 0 6px rgba(${rgb},0.6))"></ha-icon>` +
+      `background:rgba(255,255,255,0.04);">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:creation-outline" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "ai_title"))}</div>` +
       `<div style="font-size:13px;opacity:.7">${hhEsc(T(l, "ai_sub"))}</div></div></div>` +
       sw(s.on, "data-on", `${T(l, "ai_switch")}: ${T(l, s.on ? "set_on" : "set_off")}`) + body +
       `<div style="font-size:12px;opacity:.65;margin-top:12px">${hhEsc(T(l, "ai_privacy"))}</div>` +
-      `<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><div data-save role="button" tabindex="0" style="cursor:pointer;padding:11px 26px;border-radius:20px;font-weight:500;` +
-      `background:linear-gradient(135deg,rgba(${rgb},0.55),rgba(${rgb},0.2));border:1px solid rgba(${rgb},0.9);box-shadow:0 0 14px rgba(${rgb},0.4);color:var(--primary-text-color)">${hhEsc(T(l, "ai_save"))}</div>` +
+      `<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><div data-save role="button" tabindex="0" style="cursor:pointer;padding:11px 26px;border-radius:12px;font-weight:500;` +
+      `background:rgba(255,255,255,0.04);border:1px solid rgba(${rgb},0.9);color:var(--primary-text-color)">${hhEsc(T(l, "ai_save"))}</div>` +
       `<div style="font-size:13px;opacity:.85">${hhEsc(s.msg)}</div></div></ha-card>`;
     this._wire();
   }
@@ -1933,8 +1946,8 @@ class CozifyMemoryCard extends HTMLElement {
   _render() {
     if (!this._config) return;
     const l = this._l(), s = this._s, rgb = "255,202,40";
-    const btn = (attr, label, strong) => `<div role="button" tabindex="0" ${attr} style="cursor:pointer;padding:8px 14px;border-radius:16px;font-size:13px;min-height:20px;` +
-      `border:1px solid rgba(${rgb},${strong ? 0.9 : 0.3});background:${strong ? `linear-gradient(135deg,rgba(${rgb},0.4),rgba(${rgb},0.1))` : "rgba(255,255,255,0.03)"};color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+    const btn = (attr, label, strong) => `<div role="button" tabindex="0" ${attr} style="cursor:pointer;padding:8px 14px;border-radius:12px;font-size:13px;min-height:20px;` +
+      `border:1px solid rgba(${rgb},${strong ? 0.9 : 0.3});background:${strong ? `rgba(255,255,255,0.04)` : "rgba(255,255,255,0.03)"};color:var(--primary-text-color)">${hhEsc(label)}</div>`;
     const row = (f) => s.editing === f.id
       ? `<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.08)"><textarea data-text rows="2" maxlength="240" style="display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;` +
         `border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;resize:vertical">${hhEsc(f.text)}</textarea>` +
@@ -1944,8 +1957,8 @@ class CozifyMemoryCard extends HTMLElement {
         `<div style="display:flex;gap:6px;flex:none">${btn(`data-edit="${f.id}"`, T(l, "mem_edit"))}${btn(`data-del="${f.id}"`, T(l, "mem_delete"))}</div></div>`;
     const facts = s.facts;
     const body = facts === null ? "" : facts.length ? facts.map(row).join("") : `<div style="font-size:13px;opacity:.75;padding-top:12px">${hhEsc(T(l, "mem_empty"))}</div>`;
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);background:linear-gradient(135deg,rgba(${rgb},0.08),rgba(255,255,255,0.02));box-shadow:0 0 18px rgba(${rgb},0.10)">` +
-      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:brain" style="color:rgb(${rgb});filter:drop-shadow(0 0 6px rgba(${rgb},0.6))"></ha-icon>` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:brain" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "mem_title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "mem_sub"))}</div></div></div>` +
       `<div style="margin-top:8px">${body}</div>` + (s.msg ? `<div style="font-size:13px;margin-top:8px">${hhEsc(s.msg)}</div>` : "") + `</ha-card>`;
     const q = (sel) => this.querySelectorAll(sel);
@@ -1957,6 +1970,170 @@ class CozifyMemoryCard extends HTMLElement {
   }
 }
 if (!customElements.get(`${TYPE}-memory-card`)) customElements.define(`${TYPE}-memory-card`, CozifyMemoryCard);
+
+// --- Tell: say what an appliance is, also when nothing needs a name ---------------------------------------------
+// One button at the top of Teach. "It is on now" lists the loads that are on and were not recognised, "I just used it" and "Earlier"
+// the events around that time. Nothing technical is asked; a new appliance is saved without reloading the entry.
+const TELL_WS = `${DOMAIN}/energy_tell`;
+class CozifyTellCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._s = this._s || { open: false, st: null, when: "now", name: "", brand: "", model: "", text: "", time: "", load: null, events: [], msg: "", busy: false, cands: null }; this._render(); }
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._load(); }
+  getCardSize() { return 2; }
+  _l() { return lang(this._hass); }
+  async _call(extra) {
+    return this._hass.callWS({ type: TELL_WS, entry_id: this._config.entry_id, ...extra });
+  }
+  async _load() {
+    try { this._s.st = await this._call({ op: "state" }); } catch (err) { this._s.st = this._s.st || { loads: [], names: [], statements: [] }; }
+    this._render();
+  }
+  _say(res) {
+    const l = this._l(), s = this._s, n = (res.statements || []).length;
+    const m = { pending: () => T(l, "tell_r_pending", s.name), unseen: () => T(l, "tell_r_unseen"), added: () => T(l, "tell_r_added", s.name), labelled: () => T(l, res.events === 1 ? "tell_r_labelled1" : "tell_r_labelled", res.events, s.name) + (res.changing ? " " + T(l, "tell_r_changes") : ""),
+      unclear: () => T(l, "tell_r_unclear"), gone: () => T(l, "tell_r_gone"), undone: () => T(l, "tell_r_undone") }[res.status];
+    return m ? m() : (n ? "" : "");
+  }
+  async _submit(extra) {
+    const l = this._l(), s = this._s;
+    if (!s.name.trim()) { s.msg = T(l, "tell_need_name"); this._render(); return; }
+    s.busy = true; this._render();
+    try {
+      const res = await this._call({ op: "submit", name: s.name.trim(), brand: s.brand.trim(), model: s.model.trim(), text: s.text.trim(), when: s.when, ...extra });
+      if (res.status === "candidates") { s.cands = res.events || []; s.msg = ""; s.events = []; }
+      else { s.st = { loads: res.loads || [], names: res.names || [], statements: res.statements || [], now: res.now }; s.msg = this._say(res); s.cands = null; if (res.status !== "gone") { s.open = false; s.name = s.brand = s.model = s.text = s.time = ""; s.load = null; s.events = []; } }
+    } catch (err) { s.msg = T(l, "tell_fail"); }
+    s.busy = false; this._render();
+  }
+  async _undo(sid) {
+    try { const res = await this._call({ op: "undo", statement: sid }); this._s.st = { loads: res.loads || [], names: res.names || [], statements: res.statements || [], now: res.now }; this._s.msg = this._say(res); } catch (err) { this._s.msg = T(this._l(), "tell_fail"); }
+    this._render();
+  }
+  _render() {
+    if (!this._config) return;
+    const l = this._l(), s = this._s, rgb = "255,202,40", st = s.st || { loads: [], names: [], statements: [] };
+    const clock = (t) => { const d = new Date(t * 1000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    const kw = (w) => (w / 1000).toFixed(1).replace(".", this._config.dec || ".");
+    const chip = (attr, label, on, wide) => `<div role="button" tabindex="0" ${attr} aria-pressed="${on ? "true" : "false"}" style="cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;min-height:22px;${wide ? "width:100%;box-sizing:border-box;" : ""}` +
+      `border:1px solid rgba(${rgb},${on ? 0.95 : 0.3});background:${on ? `rgba(255,255,255,0.04)` : "rgba(255,255,255,0.03)"};${on ? `` : ""}color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+    const field = (key, label, ph, area) => `<label style="display:block;margin-top:12px"><span style="display:block;font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(label)}</span>` +
+      `<${area ? "textarea rows=\"2\"" : "input"} data-f="${key}" ${area ? "" : `value="${hhEsc(s[key])}"`} maxlength="${area ? 300 : 60}" placeholder="${hhEsc(ph || "")}" style="display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;` +
+      `border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;resize:vertical">${area ? hhEsc(s[key]) : ""}</${area ? "textarea" : "input"}></label>`;
+    const known = (st.names || []).filter((n) => n !== s.name).slice(0, 12);
+    const whens = [["now", "tell_now"], ["used", "tell_used"], ["earlier", "tell_earlier"], ["add", "tell_add"]];
+    let pick = "";
+    if (s.when === "now") {
+      pick = st.loads.length
+        ? `<div style="font-size:12px;opacity:.7;margin:12px 0 6px">${hhEsc(T(l, "tell_which_on"))}</div><div style="display:flex;flex-direction:column;gap:6px">` +
+          st.loads.map((x) => chip(`data-load="${hhEsc(x.id)}"`, T(l, "tell_kw_since", kw(x.power_w), clock(x.since)) + (x.unclear ? " · " + T(l, "tell_unclear_load") : ""), s.load === x.id, true)).join("") + `</div>`
+        : `<div style="font-size:13px;opacity:.75;margin-top:12px">${hhEsc(T(l, "tell_none_on"))}</div>`;
+      pick += `<div style="margin-top:6px">${chip("data-noload", T(l, "tell_dont_see"), s.load === "", true)}</div>`;
+    } else if (s.when === "used" || s.when === "earlier") {
+      if (s.when === "earlier") pick += `<label style="display:block;margin-top:12px"><span style="display:block;font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(T(l, "tell_time"))}</span>` +
+        `<input type="datetime-local" data-f="time" value="${hhEsc(s.time)}" style="display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px"></label>`;
+      if (s.cands) pick += (s.cands.length
+        ? `<div style="font-size:12px;opacity:.7;margin:12px 0 6px">${hhEsc(T(l, "tell_which_ev"))}</div><div style="display:flex;flex-direction:column;gap:6px">` +
+          s.cands.map((c) => chip(`data-ev="${c.id}"`, T(l, "tell_ev_line", new Date(c.start * 1000).toLocaleDateString(l, { day: "numeric", month: "numeric" }), clock(c.start), kw(c.power_w), c.minutes) + (c.changing ? " · " + T(l, "tell_changing") : "") + (c.label ? " · " + T(l, "tell_guessed", c.label) : ""), s.events.includes(c.id), true)).join("") + `</div>`
+        : `<div style="font-size:13px;opacity:.75;margin-top:12px">${hhEsc(T(l, "tell_none_ev"))}</div>`) +
+        `<div style="margin-top:6px">${chip("data-noev", T(l, "tell_dont_see"), s.unseen === true, true)}</div>`;
+    }
+    const form = !s.open ? "" :
+      `<div style="margin-top:6px">` + field("name", T(l, "tell_name"), "") +
+      (known.length ? `<div style="font-size:12px;opacity:.7;margin:10px 0 6px">${hhEsc(T(l, "tell_known"))}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${known.map((n) => chip(`data-known="${hhEsc(n)}"`, n, false)).join("")}</div>` : "") +
+      field("brand", T(l, "tell_brand")) + field("model", T(l, "tell_model")) + field("text", T(l, "tell_text"), "", true) +
+      `<div style="font-size:12px;opacity:.7;margin:14px 0 6px">${hhEsc(T(l, "tell_when"))}</div><div style="display:flex;flex-wrap:wrap;gap:6px">${whens.map(([k, key]) => chip(`data-when="${k}"`, T(l, key), s.when === k)).join("")}</div>` + pick +
+      `<div style="display:flex;gap:8px;margin-top:16px">${chip("data-save", T(l, "tell_save"), true)}${chip("data-cancel", T(l, "tell_cancel"), false)}</div></div>`;
+    const said = (st.statements || []).filter((x) => x.state !== "undone").slice(0, 4);
+    const list = said.length ? `<div style="margin-top:12px;border-top:1px solid rgba(255,255,255,0.08);padding-top:8px"><div style="font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(T(l, "tell_said"))}</div>` +
+      said.map((x) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><div style="flex:1;min-width:0;font-size:14px">${hhEsc(x.name)} <span style="opacity:.6;font-size:12px">· ${hhEsc(T(l, "tell_s_" + x.state))}</span></div>` +
+        (x.state === "pending" || x.state === "applied" ? chip(`data-undo="${x.id}"`, T(l, "tell_undo"), false) : "") + `</div>`).join("") + `</div>` : "";
+    const keep = this.querySelector("[data-f]") && this.contains(document.activeElement) ? document.activeElement.getAttribute("data-f") : null;
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div data-toggle role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px"><ha-icon icon="mdi:plus-circle-outline" style="color:rgb(${rgb});"></ha-icon>` +
+      `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "tell_btn"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "tell_sub"))}</div></div></div>` +
+      form + (s.msg ? `<div style="font-size:13px;margin-top:10px;line-height:1.4">${hhEsc(s.msg)}</div>` : "") + list + `</ha-card>`;
+    const q = (sel) => this.querySelectorAll(sel);
+    const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    q("[data-f]").forEach((el) => el.addEventListener("input", () => { s[el.getAttribute("data-f")] = el.value; }));
+    q("[data-toggle]").forEach((el) => act(el, () => { s.open = !s.open; s.msg = ""; if (s.open) this._load(); else this._render(); }));
+    q("[data-known]").forEach((el) => act(el, () => { s.name = el.getAttribute("data-known"); this._render(); }));
+    q("[data-when]").forEach((el) => act(el, () => { s.when = el.getAttribute("data-when"); s.load = null; s.events = []; s.cands = null; s.unseen = false; s.msg = ""; this._render(); }));
+    q("[data-load]").forEach((el) => act(el, () => { s.load = el.getAttribute("data-load"); this._render(); }));
+    q("[data-noload]").forEach((el) => act(el, () => { s.load = ""; this._render(); }));
+    q("[data-ev]").forEach((el) => act(el, () => { const id = Number(el.getAttribute("data-ev")); s.events = s.events.includes(id) ? s.events.filter((x) => x !== id) : [...s.events, id]; s.unseen = false; this._render(); }));
+    q("[data-noev]").forEach((el) => act(el, () => { s.unseen = !s.unseen; s.events = []; this._render(); }));
+    q("[data-cancel]").forEach((el) => act(el, () => { s.open = false; s.msg = ""; this._render(); }));
+    q("[data-undo]").forEach((el) => act(el, () => this._undo(Number(el.getAttribute("data-undo")))));
+    q("[data-save]").forEach((el) => act(el, () => {
+      if (s.when === "now") this._submit({ load: s.load || null });
+      else if (s.when === "add") this._submit({});
+      else {
+        const t = s.when === "earlier" ? Date.parse(s.time) / 1000 : null;
+        if (s.when === "earlier" && !t) { s.msg = T(l, "tell_none_ev"); this._render(); return; }
+        if (s.cands && (s.events.length || s.unseen)) this._submit({ events: s.events, unseen: !!s.unseen, time: t });
+        else this._submit({ time: t });      // the first Save looks for the events around that time
+      }
+    }));
+    if (keep) { const el = this.querySelector(`[data-f="${keep}"]`); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* a date field has no caret */ } } }
+  }
+}
+if (!customElements.get(`${TYPE}-tell-card`)) customElements.define(`${TYPE}-tell-card`, CozifyTellCard);
+
+// --- Report this to Cozify: a fault the chat saw, as a draft the user reads, changes and sends from their own mail app ----------
+const REPORT_WS = `${DOMAIN}/energy_report`;
+class CozifyReportCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._s = this._s || { open: false, own: null, draft: null, out: null, msg: "", busy: false, key: "" }; this._render(); }
+  set hass(hass) { this._hass = hass; this._render(); }
+  getCardSize() { return 2; }
+  _l() { return lang(this._hass); }
+  _offer() {
+    const h = this._hass, pick = h && h.states[(this._config.entities || {}).pick];
+    return (pick && pick.attributes && pick.attributes.ask && pick.attributes.ask.report) || null;
+  }
+  _draftText(o) {
+    const l = this._l();
+    return [o.happened && `${T(l, "rep_happened")}: ${o.happened}`, o.expected && `${T(l, "rep_expected")}: ${o.expected}`, o.suggestion && `${T(l, "rep_suggest")}: ${o.suggestion}`].filter(Boolean).join("\n");
+  }
+  async _prepare() {
+    const s = this._s, l = this._l();
+    s.busy = true; s.msg = ""; this._render();
+    try {
+      s.out = await this._hass.callWS({ type: REPORT_WS, entry_id: this._config.entry_id, area: "other", own: s.own || "", draft: s.draft || "", names: false });
+    } catch (err) { s.msg = T(l, "rep_fail"); s.out = null; }
+    s.busy = false; this._render();
+  }
+  _render() {
+    if (!this._config) return;
+    const o = this._offer(), s = this._s, l = this._l();
+    if (!o) { this.style.display = "none"; s.key = ""; s.open = false; s.out = null; return; }
+    this.style.display = "";
+    const key = o.happened + "|" + o.said;
+    if (s.key !== key) { s.key = key; s.own = o.said || ""; s.draft = this._draftText(o); s.open = false; s.out = null; s.msg = ""; }
+    const rgb = "255,138,101";
+    const chip = (attr, label, strong) => `<div role="button" tabindex="0" ${attr} style="cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;min-height:22px;border:1px solid rgba(${rgb},${strong ? 0.95 : 0.3});` +
+      `background:${strong ? `rgba(255,255,255,0.04)` : "rgba(255,255,255,0.03)"};color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+    const area = (key2, label, val, rows) => `<label style="display:block;margin-top:12px"><span style="display:block;font-size:12px;opacity:.7;margin-bottom:4px">${hhEsc(label)}</span>` +
+      `<textarea data-f="${key2}" rows="${rows}" maxlength="1200" style="display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;resize:vertical">${hhEsc(val)}</textarea></label>`;
+    const out = s.out ? `<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px"><a href="${hhEsc(s.out.mailto)}" style="text-decoration:none">${chip("", T(l, "rep_open"), true)}</a>` +
+      (s.out.file_url ? `<a href="${hhEsc(s.out.file_url)}" target="_blank" rel="noopener" style="text-decoration:none;font-size:13px;color:var(--primary-text-color);opacity:.8">${hhEsc(T(l, "rep_file"))}</a>` : "") + `</div>` : "";
+    const keep = this.contains(document.activeElement) && document.activeElement.getAttribute ? document.activeElement.getAttribute("data-f") : null;
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:bug-outline" style="color:rgb(${rgb});"></ha-icon>` +
+      `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "rep_title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "rep_sub"))}</div></div></div>` +
+      (s.open ? area("own", T(l, "rep_own"), s.own, 3) + area("draft", T(l, "rep_draft"), s.draft, 5) +
+        `<div style="display:flex;gap:8px;margin-top:14px">${chip("data-prepare", T(l, "rep_prepare"), true)}${chip("data-close", T(l, "rep_cancel"), false)}</div>` +
+        `<div style="font-size:12px;opacity:.7;margin-top:10px">${hhEsc(T(l, "rep_nosend"))}</div>` + out
+        : `<div style="margin-top:12px">${chip("data-open", T(l, "rep_btn"), true)}</div>`) +
+      (s.msg ? `<div style="font-size:13px;margin-top:10px">${hhEsc(s.msg)}</div>` : "") + `</ha-card>`;
+    const q = (sel) => this.querySelectorAll(sel);
+    const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    q("[data-f]").forEach((el) => el.addEventListener("input", () => { s[el.getAttribute("data-f")] = el.value; s.out = null; }));
+    q("[data-open]").forEach((el) => act(el, () => { s.open = true; this._render(); }));
+    q("[data-close]").forEach((el) => act(el, () => { s.open = false; this._render(); }));
+    q("[data-prepare]").forEach((el) => act(el, () => this._prepare()));
+    if (keep) { const el = this.querySelector(`[data-f="${keep}"]`); if (el) { el.focus(); try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* no caret */ } } }
+  }
+}
+if (!customElements.get(`${TYPE}-report-card`)) customElements.define(`${TYPE}-report-card`, CozifyReportCard);
 
 // --- the appliance tiles: equal height, the period picked here and on Now, filters, a share bar on each tile ---------
 class CozifyTilesCard extends HTMLElement {
@@ -1970,19 +2147,19 @@ class CozifyTilesCard extends HTMLElement {
       .grp { display: inline-flex; gap: 6px; }
       .pill { font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; border-radius: 12px; padding: 6px 12px; min-height: 32px; color: var(--secondary-text-color);
         background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.10); }
-      .pill.on { color: #ffd54f; border-color: rgba(255,213,79,0.8); background: linear-gradient(135deg, rgba(255,213,79,0.38), rgba(255,213,79,0.10)); box-shadow: 0 0 12px rgba(255,213,79,0.45); }
+      .pill.on { color: #ffd54f; border-color: rgba(255,213,79,0.8); background: rgba(255,255,255,0.04);  }
       .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       @media (min-width: 700px) { .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
       .tile { box-sizing: border-box; min-height: 132px; border-radius: 18px; padding: 10px 8px 9px; display: flex; flex-direction: column; gap: 3px; text-align: left; cursor: pointer;
         font: inherit; color: var(--primary-text-color); background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.12); transition: all .3s ease; }
-      .tile.on { background: linear-gradient(135deg, rgba(255,179,0,0.32), rgba(255,179,0,0.08)); border-color: rgba(255,179,0,0.7); box-shadow: 0 0 14px rgba(255,179,0,0.3); }
-      .tile.sel { outline: 2px solid rgba(100,181,246,0.95); box-shadow: 0 0 16px rgba(100,181,246,0.6); }
+      .tile.on { background: var(--ha-card-background, var(--card-background-color)); border-color: rgba(255,179,0,0.7);  }
+      .tile.sel { outline: 2px solid rgba(100,181,246,0.95);  }
       .tile ha-icon { --mdc-icon-size: 22px; flex: none; } .tile.on ha-icon { color: #ffb300; }
       .nm { font-size: clamp(10.5px, 3.1vw, 13px); font-weight: 600; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; overflow-wrap: break-word; } .sb { font-weight: 400; font-size: 11px; color: var(--secondary-text-color); }
       .v { font-size: 15px; font-weight: 500; } .s { font-size: 12px; color: var(--secondary-text-color); line-height: 1.3; }
       .share { margin-top: auto; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); overflow: hidden; } .share i { display: block; height: 100%; background: #ffb300; }
       .empty { color: var(--secondary-text-color); padding: 8px 2px; }
-      .fold { grid-column: 1 / -1; font: inherit; font-size: 13px; cursor: pointer; text-align: left; border-radius: 14px; padding: 9px 12px; min-height: 40px; color: var(--secondary-text-color);
+      .fold { grid-column: 1 / -1; font: inherit; font-size: 13px; cursor: pointer; text-align: left; border-radius: 12px; padding: 9px 12px; min-height: 40px; color: var(--secondary-text-color);
         background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); display: flex; justify-content: space-between; align-items: center; }
       .fold ha-icon { --mdc-icon-size: 18px; }
     </style><div class="bar"><span class="grp per"></span><span class="grp flt"></span></div><div class="grid"></div><div class="empty" hidden></div>`;
@@ -2067,18 +2244,18 @@ class CozifyTeachCard extends HTMLElement {
   setConfig(config) { this._c = config; if (!this._root) { this._root = this.attachShadow({ mode: "open" }); this._root.innerHTML = `<style>${FRAME_CSS}
     .rows { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
     .undo { margin: 0 0 8px; } .undo[hidden] { display: none; }
-    .undo button { font: inherit; font-size: 13px; color: var(--primary-text-color); cursor: pointer; border-radius: 999px; padding: 7px 14px; min-height: 36px; display: inline-flex; align-items: center; gap: 6px;
+    .undo button { font: inherit; font-size: 13px; color: var(--primary-text-color); cursor: pointer; border-radius: 12px; padding: 7px 14px; min-height: 36px; display: inline-flex; align-items: center; gap: 6px;
       background: rgba(100,181,246,0.14); border: 1px solid rgba(100,181,246,0.55); } .undo ha-icon { --mdc-icon-size: 16px; }
-    .row { width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: var(--primary-text-color); cursor: pointer; border-radius: 16px; padding: 11px 14px; min-height: 48px;
-      display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.16); }
+    .row { width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: var(--primary-text-color); cursor: pointer; border-radius: 18px; padding: 11px 14px; min-height: 48px;
+      display: flex; align-items: center; gap: 10px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.16); }
     .row .t { display: flex; flex-direction: column; min-width: 0; flex: 1; } .rw { display: flex; gap: 6px; align-items: stretch; } .rw.sub { margin-left: 22px; } .rw .row { flex: 1; min-width: 0; width: auto; } .rw.sub .row { min-height: 40px; }
-    .chev { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 16px; cursor: pointer; color: var(--primary-text-color); display: flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, rgba(255,255,255,0.05), rgba(255,255,255,0.01)); border: 1px solid rgba(255,255,255,0.16); } .chev ha-icon { --mdc-icon-size: 24px; color: #ffca28; } .chev:active { transform: scale(.94); }
+    .chev { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 12px; cursor: pointer; color: var(--primary-text-color); display: flex; align-items: center; justify-content: center;
+      background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.16); } .chev ha-icon { --mdc-icon-size: 24px; color: #ffca28; } .chev:active { transform: scale(.94); }
     .row .n { font-size: 12px; font-weight: 700; color: #ffca28; flex: none; }
-    .row.sel { border-color: rgba(100,181,246,0.95); box-shadow: 0 0 14px rgba(100,181,246,0.5); background: linear-gradient(135deg, rgba(100,181,246,0.18), rgba(100,181,246,0.03)); }
+    .row.sel { border-color: rgba(100,181,246,0.95);  background: var(--ha-card-background, var(--card-background-color)); }
     .row ha-icon { --mdc-icon-size: 20px; color: #ffca28; flex: none; } .row .when { font-weight: 600; } .row .what { color: var(--secondary-text-color); font-size: 13px; }
     .row:active { transform: scale(.98); }
-    .more { font: inherit; font-size: 13px; cursor: pointer; min-height: 40px; border-radius: 14px; color: var(--secondary-text-color); background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); }
+    .more { font: inherit; font-size: 13px; cursor: pointer; min-height: 40px; border-radius: 12px; color: var(--secondary-text-color); background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); }
     .wrap { display: block; max-width: 1100px; } .detail { margin: 8px 0 4px; } .detail[hidden] { display: none; }
     @media (min-width: 900px) { .wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; } .detail { margin: 0; } }
   </style><div class="undo" hidden><button type="button"><ha-icon icon="mdi:undo"></ha-icon><span></span></button></div><div class="wrap"><div class="frame amber"><div class="kick"></div><div class="rows"></div></div><div class="side"><div class="detail" hidden></div></div></div>`; this._detail = this._root.querySelector(".detail"); this._side = this._root.querySelector(".side"); } }
@@ -2103,7 +2280,7 @@ class CozifyTeachCard extends HTMLElement {
       const d = new Date(ev.start * 1000);
       const opt = options.find((o) => String(o).startsWith("#" + ev.id + " "));
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
-      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW · ${mins} ${L.min}` };
+      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${(ev.power_w / 1000).toFixed(1).replace(".", dec)} kW · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") };
     };
     this._open = this._open || {};
     const rows = [];
@@ -2243,7 +2420,7 @@ class CozifyFoldCard extends HTMLElement {
     this._root = this.attachShadow({ mode: "open" });
     this._root.innerHTML = `<style>${FRAME_CSS}
       .head { width: 100%; box-sizing: border-box; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; text-align: left;
-        color: var(--primary-text-color); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; }
+        color: var(--primary-text-color); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; }
       .head ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); } .head .t { flex: 1; font-weight: 600; } .head .c { transition: transform .2s ease; }
       .head[aria-expanded="true"] .c { transform: rotate(180deg); }
       .body { padding-top: 8px; } .body[hidden] { display: none; }

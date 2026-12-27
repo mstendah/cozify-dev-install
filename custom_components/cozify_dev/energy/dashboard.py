@@ -15,6 +15,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 
 from ..web import async_serve
@@ -33,6 +34,8 @@ WS_SAVE = f"{DOMAIN}/energy_settings_save"
 WS_CHAT = f"{DOMAIN}/energy_chat"
 WS_MEMORY = f"{DOMAIN}/energy_memory"
 WS_AI_HOME = f"{DOMAIN}/energy_ai_home"
+WS_TELL = f"{DOMAIN}/energy_tell"
+WS_REPORT = f"{DOMAIN}/energy_report"
 _DONE = f"{DOMAIN}_energy_dashboard_ready"
 
 
@@ -46,6 +49,8 @@ async def async_setup_dashboard(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_chat)
     websocket_api.async_register_command(hass, ws_memory)
     websocket_api.async_register_command(hass, ws_ai_home)
+    websocket_api.async_register_command(hass, ws_tell)
+    websocket_api.async_register_command(hass, ws_report)
     await hass.async_add_executor_job(_seed_names)      # read the file off the event loop
     await hass.async_add_executor_job(model_hints)      # (the model families of the suggestion in Settings are read once)
     await async_serve(hass, JS_FILE)
@@ -159,6 +164,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
             "source": entry.data.get(SOURCE),
             "loaded": entry.state is ConfigEntryState.LOADED,
             "learning": runtime_of(entry) is not None,
+            "tell": runtime_of(entry) is not None,       # the Tell panel on Teach (needs the learning)
             "role": getattr(data, "role", None),
             "test": bool(options.get("test_device")),
             "report": PROBLEM_REPORT,
@@ -305,3 +311,66 @@ async def ws_ai_home(hass, connection, msg) -> None:
         return
     await rt.async_set_home_consent(msg["answer"])
     connection.send_result(msg["id"], {"home": rt.ai_home_state})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TELL,
+    vol.Required("entry_id"): str,
+    vol.Optional("op", default="state"): vol.In(["state", "submit", "undo"]),
+    vol.Optional("name"): vol.All(str, vol.Length(max=60)),
+    vol.Optional("brand"): vol.All(str, vol.Length(max=60)),
+    vol.Optional("model"): vol.All(str, vol.Length(max=60)),
+    vol.Optional("text"): vol.All(str, vol.Length(max=400)),
+    vol.Optional("when"): vol.In(["now", "used", "earlier", "add"]),
+    vol.Optional("load"): vol.Any(None, str),
+    vol.Optional("time"): vol.Any(None, vol.Coerce(float)),
+    vol.Optional("events"): [int],
+    vol.Optional("unseen"): bool,
+    vol.Optional("statement"): int,
+})
+@websocket_api.async_response
+async def ws_tell(hass, connection, msg) -> None:
+    """The Tell panel on Teach: what is on now and what was said (state), a statement about an appliance (submit), or
+    taking one back (undo). Nothing technical is asked; the appliance is saved without reloading the entry."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    try:
+        if msg["op"] == "submit":
+            data = {k: msg[k] for k in ("name", "brand", "model", "text", "when", "load", "time", "events", "unseen") if k in msg}
+            result = await rt.async_tell_appliance(data)
+        elif msg["op"] == "undo" and "statement" in msg:
+            result = await rt.async_tell_undo(msg["statement"])
+        else:
+            result = rt.tell_state()
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_REPORT,
+    vol.Required("entry_id"): str,
+    vol.Optional("area", default="other"): vol.In(["appliances", "values", "price", "meter", "dashboard", "other"]),
+    vol.Required("own"): vol.All(str, vol.Length(max=1500)),
+    vol.Optional("draft", default=""): vol.All(str, vol.Length(max=1200)),
+    vol.Optional("names", default=False): bool,
+})
+@websocket_api.async_response
+async def ws_report(hass, connection, msg) -> None:
+    """A problem report from the chat: the user's own words as they wrote them, then the AI's draft labelled as written by
+    the AI, both as the user edited them. The same report as Configure > Report a problem (docs/PROBLEM_REPORT_STANDARD.md):
+    plain text, a mail link under 6000 characters and a report file; nothing is sent by the integration."""
+    from .learning import get
+    from .report import async_build, compose_text
+
+    learning = get(hass, msg["entry_id"])
+    if learning is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    built = await async_build(hass, learning, msg["area"], "day", compose_text(msg["own"], msg["draft"]), msg["names"])
+    connection.send_result(msg["id"], {k: built[k] for k in ("subject", "body", "mailto", "file_url", "fits")})

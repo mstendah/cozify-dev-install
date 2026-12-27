@@ -110,6 +110,11 @@ def guessed_type(name: str, text: str) -> str:
     return "other"
 
 
+def guessed_item(name: str, brand: str = "", model: str = "", text: str = "") -> dict:
+    """An item for an appliance the user told about by name (brand, model and a free text are optional)."""
+    return _item(guessed_type(name, text), name, brand, model, text)
+
+
 def household_item(kind: str, text: str = "") -> dict:
     """The item of one of the household questions, from what was typed under it."""
     type_, name = _HOUSEHOLD.get(kind, ("other", kind))

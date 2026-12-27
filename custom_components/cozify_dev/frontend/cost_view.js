@@ -59,46 +59,15 @@ export const SPANS = {
   },
 };
 
-// 1. The period selector: five glowing buttons in a row.
-// periodEntity is a select or input_select with the options in PERIODS.
+// 1. The period selector: small flat chips, left aligned (the same look as the period chips of the Energy dashboard).
+// periodEntity is a select or input_select with the options in PERIODS. texts.chipsType is the card type of the chips
+// (a custom element of the dashboard: it marks the current option and calls select_option).
 export function periodSelector(periodEntity, texts = {}) {
-  const domain = periodEntity.split(".")[0]; // "select" or "input_select"
   return {
-    type: "grid",
-    columns: 5,
-    square: false,
-    cards: PERIODS.map((option) => ({
-      type: "custom:button-card",
-      entity: periodEntity,
-      name: (texts.options || {})[option] || option,
-      show_icon: false,
-      show_state: false,
-      tap_action: {
-        action: "call-service",
-        service: `${domain}.select_option`,
-        data: { entity_id: periodEntity, option },
-      },
-      state: [{
-        operator: "template",
-        value: `[[[ return entity.state === '${option}'; ]]]`,
-        styles: { card: [
-          { background: "linear-gradient(135deg,#ffd54f,#ff9800)" },
-          { border: "1px solid rgba(255,224,130,0.95)" },
-          { "box-shadow": "0 0 18px rgba(255,167,38,0.55)" },
-          { color: "#1b1b1b" },
-        ] },
-      }],
-      styles: {
-        card: [
-          { height: "48px" },
-          { "border-radius": "16px" },
-          { background: "linear-gradient(135deg,rgba(255,255,255,0.07),rgba(255,255,255,0.02))" },
-          { border: "1px solid rgba(255,255,255,0.14)" },
-          { color: "rgba(255,255,255,0.75)" },
-        ],
-        name: [{ "font-size": "15px" }, { "font-weight": "700" }, { "letter-spacing": "0.5px" }, { "white-space": "nowrap" }],
-      },
-    })),
+    type: texts.chipsType,
+    entity: periodEntity,
+    items: PERIODS.map((option) => ({ label: (texts.options || {})[option] || option, option })),
+    grid_options: { columns: "full", rows: "auto" },
   };
 }
 
@@ -113,6 +82,8 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
   const s = JSON.stringify(subs || {});
   const t = JSON.stringify({ ...PERIOD_TITLES, ...(texts.titles || {}) });
   const comma = texts.comma || ",";
+  // texts.fmtJs: a JavaScript expression (value, digits) => text in the user's number format; without it a plain format
+  const N = texts.fmtJs || `((v, d) => Number(v).toFixed(d).replace('.', '${comma}'))`;
   const collecting = texts.collecting || "collecting history";
   return {
     type: "custom:button-card",
@@ -123,10 +94,10 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
     tap_action: { action: "none" },
     triggers_update: [periodEntity, ...Object.values(values), ...Object.values(subs || {})],
     name: `[[[ const t=${t}; return '${title} · '+t[entity.state]; ]]]`,
-    label: `[[[ const e=${v}[entity.state]; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'–':x.toFixed(2).replace('.','${comma}')+' ${unit}'; ]]]`,
+    label: `[[[ const e=${v}[entity.state]; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'–':${N}(x,2)+' ${unit}'; ]]]`,
     custom_fields: {
       // A sensor can have the attribute partial: true (its window is not full yet); the line under says so.
-      sub: `[[[ const e=${s}[entity.state]; const c=${v}[entity.state]; const part=((states[c]||{}).attributes||{}).partial||((states[e]||{}).attributes||{}).partial; if(!e) return part?'${collecting}':''; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'${collecting}':x.toFixed(1).replace('.','${comma}')+' ${subUnit}'+(part?' · ${collecting}':''); ]]]`,
+      sub: `[[[ const e=${s}[entity.state]; const c=${v}[entity.state]; const part=((states[c]||{}).attributes||{}).partial||((states[e]||{}).attributes||{}).partial; if(!e) return part?'${collecting}':''; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'${collecting}':${N}(x,1)+' ${subUnit}'+(part?' · ${collecting}':''); ]]]`,
     },
     styles: {
       grid: [
@@ -137,13 +108,12 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
       ],
       card: [
         { padding: "14px 12px" },
-        { "border-radius": "20px" },
-        { background: "linear-gradient(135deg,rgba(255,213,79,0.16),rgba(255,152,0,0.06))" },
+        { "border-radius": "18px" },
+        { background: "var(--ha-card-background, var(--card-background-color))" },
         { border: "1px solid rgba(255,213,79,0.55)" },
-        { "box-shadow": "0 0 22px rgba(255,167,38,0.25)" },
       ],
-      name: [{ "font-size": "12px" }, { "font-weight": "700" }, { "letter-spacing": "1.5px" }, { color: "#ffd54f" }],
-      label: [{ "font-size": "34px" }, { "font-weight": "800" }, { color: "#ffffff" }, { "text-shadow": "0 0 14px rgba(255,193,7,0.55)" }],
+      name: [{ "font-size": "12px" }, { "font-weight": "700" }, { "letter-spacing": "1.5px" }, { color: "var(--secondary-text-color)" }],
+      label: [{ "font-size": "34px" }, { "font-weight": "700" }, { color: "#ffd54f" }],
       custom_fields: { sub: [{ "font-size": "12px" }, { color: "rgba(255,255,255,0.7)" }, { "text-align": "center" }] },
     },
   };

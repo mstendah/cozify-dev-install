@@ -115,6 +115,22 @@ const T = (l, key, ...args) => {
 };
 const dc = (l) => (l === "en" ? "." : ",");
 
+// One number format: fixed decimals in the number format chosen in Home Assistant (hass.locale.number_format and the
+// language). Pure and self-contained, as it is pasted into the button-card templates.
+function fmtNum(value, digits, language, nf) {
+  const v = typeof value === "number" ? value : parseFloat(value);
+  if (!Number.isFinite(v)) return "–";
+  let loc = language || "en", grouping = true;
+  if (nf === "system") loc = undefined;
+  else if (nf === "comma_decimal") loc = "en-US";
+  else if (nf === "decimal_comma") loc = "de-DE";
+  else if (nf === "space_comma") loc = "fr-FR";
+  else if (nf === "none") { loc = "en-US"; grouping = false; }
+  return new Intl.NumberFormat(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: grouping }).format(v);
+}
+// (v, digits) => text, at the time the template runs; the dashboard's language when the template has no hass
+const fmtJs = (l) => `((v, d) => { const loc = (typeof hass !== 'undefined' && hass && hass.locale) || {}; return (${fmtNum.toString()})(v, d, loc.language || '${l}', loc.number_format); })`;
+
 // What an entity role means. The websocket command sends each entity under its role: the key of its unique
 // id (hub_<device id>_<key>), or the platform for the entity that has none (hub_<device id>).
 const CONTROL_KEYS = ["light", "switch", "climate", "cover", "fan", "valve"];
@@ -247,7 +263,7 @@ const words = (l) => JSON.stringify(Object.fromEntries(
 function controlTile(key, entity, name, l, readOnly) {
   const w = `(${words(l)})`;
   const toggle = readOnly ? { action: "more-info" } : { action: "toggle" };
-  const num = (expr, digits) => `(Number(${expr}).toFixed(${digits}).replace('.', '${dc(l)}'))`;
+  const num = (expr, digits) => `${fmtJs(l)}(${expr}, ${digits})`;
   const unavailable = `entity.state === 'unavailable' ? ${w}.unavailable : `;
   switch (key) {
     case "light":
@@ -312,7 +328,7 @@ function sensorTile(key, entity, name, l) {
   const digits = ["temperature", "pressure"].includes(key) ? 1 : 0;
   return luxStat({ entity, name, icon: ICONS[key],
     valueJs: "parseFloat(entity.state) || 0",
-    textJs: `(isNaN(parseFloat(entity.state)) ? '–' : parseFloat(entity.state).toFixed(${digits}).replace('.', '${dc(l)}')) + ' ' + (entity.attributes.unit_of_measurement || '')`,
+    textJs: `(isNaN(parseFloat(entity.state)) ? '–' : ${fmtJs(l)}(parseFloat(entity.state), ${digits})) + ' ' + (entity.attributes.unit_of_measurement || '')`,
     zones });
 }
 
@@ -460,7 +476,7 @@ function homeView(h, l, lux, hass, advanced) {
     if (power.length) {
       const w = `${JSON.stringify(power)}.reduce((s, id) => s + (parseFloat((states[id] || {}).state) || 0), 0)`;
       hero.push(luxStat({ entity: power[0], name: T(l, "power_now"), icon: "mdi:flash", update: power,
-        valueJs: w, textJs: `(${w} >= 1000 ? (${w} / 1000).toFixed(2).replace('.', '${dc(l)}') + ' kW' : Math.round(${w}) + ' W')`,
+        valueJs: w, textJs: `(${w} >= 1000 ? ${fmtJs(l)}(${w} / 1000, 2) + ' kW' : Math.round(${w}) + ' W')`,
         subJs: meters.length ? `'${T(l, "from_meter")}'` : `'${power.length} ${T(l, "sockets")}'`,
         zones: [[1500, "102,187,106"], [5000, "255,179,0"], [1e12, "239,83,80"]] }));
     }
@@ -510,7 +526,7 @@ function deviceSensorTile(d, keys, l) {
     `let u = s ? (s.attributes.unit_of_measurement || '') : ''; let d = ${digits}; ` +
     `if (Number.isNaN(v)) return '${dash ? "–" : ""}'; if (u === 'W' && Math.abs(v) >= 1000) { v = v / 1000; u = 'kW'; d = 2; } ` +
     `if (u === 'Pa') { v = v / 100; u = 'hPa'; } if (u === 'hPa') d = 0; ` +
-    `return v.toFixed(d).replace('.', '${dc(l)}') + (u ? ' ' + u : ''); })()`;
+    `return ${fmtJs(l)}(v, d) + (u ? ' ' + u : ''); })()`;
   const digits = (k) => (["temperature", "pressure"].includes(k) ? 1 : 0);
   return luxStat({
     entity: d.entities[primary], name: d.name, icon: ICONS[primary], update: ids,

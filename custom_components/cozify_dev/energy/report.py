@@ -208,6 +208,17 @@ async def async_build(hass: HomeAssistant, entry, area: str, when: str, text: st
             "file_url": file_url, "report": full}
 
 
+AI_DRAFT_LABEL = "Draft written by the AI from the chat (the owner could change it before sending):"
+
+
+def compose_text(own: str, draft: str) -> str:
+    """What the user wrote, unchanged, and below it the AI's draft under a label that says who wrote it."""
+    own, draft = own.strip(), draft.strip()
+    if not draft:
+        return own
+    return (own + "\n\n" if own else "") + AI_DRAFT_LABEL + "\n" + draft
+
+
 def summary(report: dict) -> str:
     """The main things in the report as text anyone can read: the user before sending, support in the ticket."""
     d = report.get("data") or {}

@@ -88,6 +88,12 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
                   "required": False, "selector": text},
         "end": {"description": "tell: local end as YYYY-MM-DDTHH:MM; leave out when not said.", "required": False,
                 "selector": text},
+        "fault": {"description": (
+            "Only when the owner describes a clear fault of this app itself (a number that is plainly wrong, something that "
+            "does not work, a message that is wrong): 'WHAT IS WRONG | WHAT WAS EXPECTED | A POSSIBLE FIX', each one plain "
+            "sentence, the last two only when you can say them. Leave out for a question, a wish, a wrong guess of an "
+            "appliance (naming it fixes that) and anything you can answer or fix in this chat."),
+            "required": False, "selector": text},
     }
     if can_look:
         out["lookups"] = {"description": (
@@ -160,6 +166,9 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "- A fact below marked 'time not clear' needs its period: ask one short question about when it applied, unless the "
         "message already says.\n"
         "- If something essential is unclear, ask ONE short question instead of guessing.\n"
+        "- If the owner describes a clear fault of the app itself (not a wrong appliance guess, which naming fixes), say so "
+        "plainly in `answer`, and fill `fault`. The owner may "
+        "then send a report to the maker; it is theirs to read, change and send.\n"
         "HOW TO ANSWER\n"
         "- Write `answer` and `remember` in the language of the owner's message (Swedish message, Swedish answer), even when "
         "the earlier turns, names and this text are in another language.\n"
@@ -276,7 +285,22 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
         got.update({k: v for k, v in extras.items() if v})
         if data.get("says") in SAYS:
             got["says"] = data["says"]
+        fault = fault_of(data)
+        if fault and got["kind"] in ("answer", "lookup"):       # never where naming or correcting in the chat puts it right
+            got["fault"] = fault
     return got
+
+
+def fault_of(data: dict) -> dict | None:
+    """A clear fault of the app the owner described: {happened, expected, suggestion} in plain short text, or None.
+    The AI writes it as 'what is wrong | what was expected | a possible fix'."""
+    raw = data.get("fault")
+    if not isinstance(raw, str):
+        return None
+    parts = [_plain(x, 300) for x in raw.split("|")[:3]] + ["", ""]
+    if not parts[0]:
+        return None
+    return {"happened": parts[0], "expected": parts[1], "suggestion": parts[2]}
 
 
 def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices: dict | None) -> dict | None:

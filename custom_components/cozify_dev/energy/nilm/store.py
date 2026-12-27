@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS usage (
   day TEXT, name TEXT, kwh REAL, cost REAL, PRIMARY KEY (day, name)
 );
 CREATE TABLE IF NOT EXISTS usage_cur (day TEXT PRIMARY KEY, cur TEXT);
+CREATE TABLE IF NOT EXISTS statements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, kind TEXT, state TEXT, created REAL, at REAL,
+  tracked TEXT, power_w REAL, cycle_ids TEXT, note TEXT
+);
 CREATE TABLE IF NOT EXISTS cost_backup_usage (
   stamp TEXT, day TEXT, name TEXT, cost REAL, cur TEXT, had_cur INTEGER, PRIMARY KEY (stamp, day, name)
 );
@@ -94,6 +98,9 @@ class Store:
         self.db = sqlite3.connect(self.path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        for col, kind in (("mean_w", "REAL"), ("varied", "INTEGER")):     # a load that changed level: its own mean power
+            if col not in {r["name"] for r in self.db.execute("PRAGMA table_info(cycles)")}:
+                self.db.execute(f"ALTER TABLE cycles ADD COLUMN {col} {kind}")
         have = {r["name"] for r in self.db.execute("PRAGMA table_info(personal)")}
         for col in ("rise", "q_ratio", "s1", "s2", "s3"):
             if col not in have:
@@ -114,11 +121,12 @@ class Store:
 
     # --- cycles -------------------------------------------------------
     @_locked
-    def add_cycle(self, c: Cycle, sig_id=None, score=None, label=None, label_src=None, status="new") -> int:
+    def add_cycle(self, c: Cycle, sig_id=None, score=None, label=None, label_src=None, status="new",
+                  mean_w: float | None = None, varied: bool = False) -> int:
         cur = self.db.execute(
-            "INSERT INTO cycles(start,end,dp1,dp2,dp3,dq1,dq2,dq3,rise,sig_id,score,label,label_src,status)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (c.start, c.end, *c.dp, *c.dq, c.rise_s, sig_id, score, label, label_src, status))
+            "INSERT INTO cycles(start,end,dp1,dp2,dp3,dq1,dq2,dq3,rise,sig_id,score,label,label_src,status,mean_w,varied)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (c.start, c.end, *c.dp, *c.dq, c.rise_s, sig_id, score, label, label_src, status, mean_w, 1 if varied else 0))
         self.db.commit()
         return cur.lastrowid
 
@@ -206,9 +214,10 @@ class Store:
         """The finished events that started in a period, the newest first: when, how big, how long and the name if any
         (a read for the chat's look-ups)."""
         rows = self.db.execute(
-            "SELECT start, end, dp1, dp2, dp3, label FROM cycles WHERE end IS NOT NULL AND start>=? AND start<=?"
-            " ORDER BY start DESC LIMIT ?", (lo, hi, limit)).fetchall()
-        return [{"start": r["start"], "power_w": abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"]),
+            "SELECT start, end, dp1, dp2, dp3, label, mean_w, varied FROM cycles WHERE end IS NOT NULL AND start>=?"
+            " AND start<=? ORDER BY start DESC LIMIT ?", (lo, hi, limit)).fetchall()
+        return [{"start": r["start"], "power_w": r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"]),
+                 "changing": bool(r["mean_w"] and r["varied"]),
                  "minutes": (r["end"] - r["start"]) / 60, "label": r["label"]} for r in rows]
 
     @_locked
@@ -468,11 +477,29 @@ class Store:
     @_locked
     def cycle_spans(self, since: float) -> list[tuple[str, float, float, float]]:
         """(label, start, end, rough Wh) of the named cycles since a time, oldest first."""
-        return [(r["label"], r["start"], r["end"],
-                 (abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])) * (r["end"] - r["start"]) / 3600.0)
+        return [(r["label"], r["start"], r["end"], self._wh(r))
                 for r in self.db.execute(
-                    "SELECT label, dp1, dp2, dp3, start, end FROM cycles WHERE label IS NOT NULL"
+                    "SELECT label, dp1, dp2, dp3, start, end, mean_w FROM cycles WHERE label IS NOT NULL"
                     " AND status IN ('auto','labelled') AND end IS NOT NULL AND start>=? ORDER BY start", (since,))]
+
+    @staticmethod
+    def _wh(r) -> float:
+        """Rough Wh of a cycle: its step times its time, or for a load that changed level its own mean power."""
+        power = r["mean_w"] if r["mean_w"] else abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])
+        return power * (r["end"] - r["start"]) / 3600.0
+
+    @_locked
+    def wh_inside(self, t0: float, t1: float) -> float:
+        """Rough Wh of the finished events that lie inside a period (the paired ones a long load's energy has to leave out)."""
+        return sum(self._wh(r) for r in self.db.execute(
+            "SELECT dp1, dp2, dp3, start, end, mean_w FROM cycles WHERE end IS NOT NULL AND start>=? AND end<=?"
+            " AND status!='ignored'", (t0 - 1, t1 + 1)))
+
+    @_locked
+    def has_masked_between(self, t0: float, t1: float) -> bool:
+        """True when an event the learning masked (a known load such as a car) overlaps a period."""
+        return self.db.execute("SELECT 1 FROM cycles WHERE status='masked' AND start<=? AND COALESCE(end,start)>=? LIMIT 1",
+                               (t1, t0)).fetchone() is not None
 
     # --- series: a temperature that follows one kind of run -----------------------
     @_locked
@@ -592,6 +619,55 @@ class Store:
                 n += self.db.execute("UPDATE charges SET cost=? WHERE charger=? AND start=?",
                                      (r["cost"], r["charger"], r["start"])).rowcount
         return n
+
+    # --- what the user said about an appliance (see statement.py) ---------------------------------------
+    @_locked
+    def add_statement(self, name: str, kind: str, state: str, at: float, tracked: list | None = None,
+                      power_w: float | None = None, note: str = "") -> int:
+        import json
+        import time as _time
+        cur = self.db.execute(
+            "INSERT INTO statements(name, kind, state, created, at, tracked, power_w, cycle_ids, note)"
+            " VALUES (?,?,?,?,?,?,?,?,?)",
+            (name, kind, state, _time.time(), at, json.dumps(tracked or []), power_w, "[]", note))
+        self.db.commit()
+        return cur.lastrowid
+
+    @_locked
+    def statements(self, states: tuple[str, ...] | None = None, limit: int = 30) -> list[dict]:
+        import json
+        marks = ",".join("?" * len(states)) if states else ""
+        rows = self.db.execute(
+            "SELECT * FROM statements" + (f" WHERE state IN ({marks})" if states else "") + " ORDER BY id DESC LIMIT ?",
+            (*(states or ()), limit)).fetchall()
+        out = []
+        for r in rows:
+            d = dict(r)
+            d["tracked"], d["cycle_ids"] = json.loads(d["tracked"] or "[]"), json.loads(d["cycle_ids"] or "[]")
+            out.append(d)
+        return out
+
+    @_locked
+    def update_statement(self, sid: int, **fields) -> None:
+        import json
+        cols = {"state", "tracked", "cycle_ids", "note", "power_w"}
+        sets, args = [], []
+        for k, v in fields.items():
+            if k not in cols:
+                raise KeyError(k)
+            sets.append(f"{k}=?")
+            args.append(json.dumps(v) if k in ("tracked", "cycle_ids") else v)
+        if sets:
+            self.db.execute(f"UPDATE statements SET {', '.join(sets)} WHERE id=?", (*args, sid))
+            self.db.commit()
+
+    @_locked
+    def events_between(self, t0: float, t1: float) -> list[sqlite3.Row]:
+        """Finished events that started in a window, with the ones guessed as something else, but not those the user
+        named, a measured device or a charger explains, or the learning masked."""
+        return self.db.execute(
+            "SELECT * FROM cycles WHERE end IS NOT NULL AND start BETWEEN ? AND ? AND status IN ('new','auto')"
+            " AND COALESCE(label_src,'') NOT IN ('user','group','metered','mask') ORDER BY start", (t0, t1)).fetchall()
 
     @_locked
     def usage_days(self) -> set[str]:

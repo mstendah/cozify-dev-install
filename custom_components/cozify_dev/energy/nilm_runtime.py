@@ -29,7 +29,8 @@ from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, category_of_type, guess_type
 from . import appliance_list
 from .nilm.categories import guess_category
-from .nilm.engine import BIG_W, far_below
+from .nilm.engine import BIG_W, Result, far_below
+from .nilm.signatures import Cycle
 from . import changes, chat as chat_mod, describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
 from .nilm import groups as groups_mod
@@ -39,7 +40,7 @@ from .nilm.signatures import BUILT_IN_GUESSES, bucket_of, name_fits
 from .nilm.store import signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
-from . import tell
+from . import statement, tell
 from .ai import AI_ASK, AI_CHAT, AI_ENTITY, AI_QUICK, async_explain, async_suggest, event_facts, when_text
 from .homecontext import HomeContext
 from .contribute import async_export
@@ -267,6 +268,8 @@ class NilmRuntime:
         self._ai_used = ""                                      # the AI Task that answered last
         self.ai_notice = ""                                     # said once: the chosen AI Task failed or is gone, the main one answered
         self._ask_for = None                                    # the event the answer on screen was given for
+        self._report_offer: dict | None = None                  # a clear fault the chat saw: offered once, never sent by itself
+        self._faults_offered: set[str] = set()
         self._undo_event = None                                 # the last naming or ignoring, to take back
         self._meter_sums = store.load_meters()
         self._daily = store.load_daily(dt_util.now().date().isoformat())   # metered energy so far today
@@ -351,6 +354,10 @@ class NilmRuntime:
         self.ai_state = "idle"                  # idle, asking, failed (done = an answer exists for the picked event)
         self.tell_text = ""                     # the sentence typed under "Tell what happened"
         self.tell = {"state": "idle", "assign": [], "names": [], "advice": ""}   # see tell.py
+        # what the user said about a load that is on (statement.py): kept in the database, so a restart does not lose it
+        self._pending = store.statements((statement.STATE_PENDING,), 50)
+        self._statements_recent: list[dict] = []
+        self._statement_named = False
         self._tell_timer = None
         self.fix_text = ""                      # the sentence typed under "Correct something" (fix.py)
         self.fix = {"state": "idle", "action": None}
@@ -614,7 +621,16 @@ class NilmRuntime:
         residual = self.meters.residual(p)
         self._note_big_step(ts, p, residual)
         results = self.engine.feed(ts, residual, q)
-        self.engine.drop_gone(ts, p)        # an on-step that the house power says is over (its off-step was missed)
+        gone = self.engine.drop_gone(ts, p)     # an on-step that the house power says is over (its off-step was missed)
+        if gone:                                # a load that changed level and never paired its off-step: one event
+            kept = self.engine.keep_varying(gone, ts)
+            if kept is not None:
+                cyc, mean, varied = kept
+                results = results + [Result(self.store.add_cycle(cyc, mean_w=mean, varied=varied), cyc, None, 0.0, None, [],
+                                            "new", None, varied=True)]
+            elif self._pending:                 # ... or one the user said was on, even when it is not so clear
+                results = results + self._kept_gone_steps(gone, ts)
+        self._apply_statements(results)     # a load the user said was on becomes the appliance they named
         for res in results:
             if res.cycle.total_w >= BIG_STEP_W:        # an event this big: what the last readings were
                 self.big_steps.append({"event_w": round(res.cycle.total_w), "event_start": round(res.cycle.start, 1),
@@ -622,6 +638,49 @@ class NilmRuntime:
                                        "recent": [{"ts": round(t, 1), "p": [round(x) for x in a],
                                                    "residual": [round(x) for x in b]} for t, a, b in self._recent]})
         return results
+
+    def _kept_gone_steps(self, gone: list, ts: float) -> list:
+        """Executor: open steps the house power says are over, that a kept statement was about, are stored as events (a
+        load that changes level and ends in several smaller steps never pairs with its on-step; nothing else is kept)."""
+        kept = []
+        for ev in gone:
+            if not any(statement.matches(t, ev.ts, statement.step_w(ev.dp)) for st in self._pending for t in st["tracked"]):
+                continue
+            cyc = Cycle(ev.ts, ts, ev.dp, ev.dq, ev.rise_s)
+            kept.append(Result(self.store.add_cycle(cyc), cyc, None, 0.0, None, [], "new", None))
+        return kept
+
+    def _apply_statements(self, results: list) -> None:
+        """Executor: an event that is the load of a kept statement is named as the statement says, and the learning
+        teaches from it as it does from any naming by the user. Never events a measured device explains, the learning
+        masked or the user already named."""
+        if not self._pending:
+            return
+        for res in results:
+            if statement.never_taught(res.status, res.source):
+                continue
+            for st in list(self._pending):
+                changing = getattr(res, "varied", False)       # one event for a whole load that changed level: every step of it
+                hits = [t for t in st["tracked"] if (res.cycle.start - statement.MATCH_S <= float(t["ts"]) <= (res.cycle.end or 0.0))
+                        or statement.matches(t, res.cycle.start, res.cycle.total_w)] if changing else \
+                    [t for t in st["tracked"] if statement.matches(t, res.cycle.start, res.cycle.total_w)][:1]
+                if not hits:
+                    continue
+                name = st["name"]
+                self.store.allow(name)
+                self.engine.label(res.cycle_id, name, self.appliances().get(name) or guess_category(name))
+                res.status, res.label, res.source = "labelled", name, "user"
+                for hit in hits:
+                    st["tracked"].remove(hit)
+                st["cycle_ids"].append(res.cycle_id)
+                done = not st["tracked"]
+                self.store.update_statement(st["id"], tracked=st["tracked"], cycle_ids=st["cycle_ids"],
+                                            state=statement.STATE_APPLIED if done else statement.STATE_PENDING)
+                if done:
+                    st["state"] = statement.STATE_APPLIED
+                    self._pending.remove(st)
+                self._statement_named = True
+                break
 
     def _note_big_step(self, ts: float, p: list[float], residual: list[float]) -> None:
         """Keep what the learning was fed around a jump of BIG_STEP_W or more (no appliance draws that much), with
@@ -871,8 +930,8 @@ class NilmRuntime:
         # The newest unknown events worth naming: small ones (fridges, standby) are many
         # and drown the rest, so they are only counted.
         recent = [
-            {"id": r["id"], "start": r["start"], "end": r["end"],
-             "power_w": round(abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])),
+            {"id": r["id"], "start": r["start"], "end": r["end"], "changing": bool(r["mean_w"] and r["varied"]),
+             "power_w": round(r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])),
              "phases": sum(1 for k in ("dp1", "dp2", "dp3")
                            if abs(r[k]) > 0.25 * max(abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"]), 1)),
              "suggestion": r["label"] if r["label_src"] == "context" else None}
@@ -1907,6 +1966,152 @@ class NilmRuntime:
         await self.hass.async_add_executor_job(self.refresh_stats)
         self._write_naming()
 
+    # --- "Tell about an appliance": what the user says about a load, in plain words (statement.py) ----------------
+    def _household_names(self) -> list[str]:
+        from .appliance_list import items
+
+        return sorted({*self.appliances(), *(i["name"] for i in items(self.entry.options) if i.get("name"))},
+                      key=str.casefold)
+
+    async def _async_household_add(self, name: str, brand: str, model: str, text: str) -> bool:
+        """The appliance is in the household list, saved without starting the entry again (no gap in the readings). An
+        appliance that is already there is kept as it is, with a brand, a model or a text that was missing filled in."""
+        from . import appliance_list
+        from .learning import async_save_quietly, get
+
+        await self.hass.async_add_executor_job(appliance_list.load)
+        learning = get(self.hass, self.entry.entry_id)
+        if learning is None:
+            return False
+        found = appliance_list.items(learning.options)
+        same = next((i for i in found if i.get("name", "").casefold() == name.casefold()), None)
+        if same is None:
+            item = appliance_list.guessed_item(name, brand, model, text)
+            changes = {appliance_list.APPLIANCES: [*found, item]}
+        elif (brand and not same.get("brand")) or (model and not same.get("model")) or (text and not same.get("description")):
+            new = {**same, "brand": same.get("brand") or brand, "model": same.get("model") or model,
+                   "description": same.get("description") or text}
+            changes = {appliance_list.APPLIANCES: [new if i is same else i for i in found]}
+        else:
+            return False
+        async_save_quietly(self.hass, learning, changes)
+        return True
+
+    def tell_state(self) -> dict:
+        """What the Tell panel shows: the unrecognised loads that are on, the appliances to pick from, and what was said."""
+        now = _now()
+        return {"loads": statement.running_loads(self.active_estimates(), now), "names": self._household_names(),
+                "statements": [{k: st[k] for k in ("id", "name", "kind", "state", "at", "note")} | {"events": len(st["cycle_ids"])}
+                               for st in self._statements_recent],
+                "now": now}
+
+    async def async_tell_refresh(self) -> dict:
+        self._statements_recent = await self.hass.async_add_executor_job(self.store.statements, None, 8)
+        self._statements_recent = [s for s in self._statements_recent if s["state"] != statement.STATE_UNDONE]
+        return self.tell_state()
+
+    async def async_tell_appliance(self, data: dict) -> dict:
+        """Take what the user said. data: name; brand, model, text (all optional); when: now / used / earlier / add;
+        for now: load (an id from tell_state, or none for "I don't see it"); for used and earlier: time (earlier) and
+        events (the ids picked from the candidates) or unseen. Returns {"status": ...} in plain facts."""
+        name = re.sub(r"[<>`]", "", str(data.get("name") or "")).strip()[:40]
+        if not name:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
+        brand, model = (str(data.get(k) or "").strip()[:40] for k in ("brand", "model"))
+        text = re.sub(r"[<>`]", "", str(data.get("text") or "")).strip()[:300]
+        when = data.get("when") or "add"
+        now = _now()
+        if when not in statement.KINDS:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
+        out: dict
+        if when == "add":
+            await self._async_household_add(name, brand, model, text)
+            sid = await self.hass.async_add_executor_job(
+                self.store.add_statement, name, "add", statement.STATE_ADDED, now)
+            out = {"status": "added", "id": sid}
+        elif when == "now":
+            if data.get("load"):
+                loads = {l["id"]: l for l in statement.running_loads(self.active_estimates(), now)}
+                found = loads.get(str(data["load"]))
+                if found is None:
+                    return {"status": "gone", **self.tell_state()}     # it ended while the panel was open
+                await self._async_household_add(name, brand, model, text)
+                if found["unclear"]:
+                    sid = await self.hass.async_add_executor_job(
+                        self.store.add_statement, name, "now", statement.STATE_UNSEEN, now, None, found["power_w"],
+                        statement.WHY_UNCLEAR)
+                    out = {"status": "unclear", "id": sid}
+                else:
+                    sid = await self.hass.async_add_executor_job(
+                        self.store.add_statement, name, "now", statement.STATE_PENDING, now, found["steps"],
+                        found["power_w"])
+                    self._pending = await self.hass.async_add_executor_job(
+                        self.store.statements, (statement.STATE_PENDING,), 50)
+                    out = {"status": "pending", "id": sid}
+            else:           # "I don't see it": kept, and linked later only by asking
+                await self._async_household_add(name, brand, model, text)
+                sid = await self.hass.async_add_executor_job(
+                    self.store.add_statement, name, "now", statement.STATE_UNSEEN, now)
+                out = {"status": "unseen", "id": sid}
+        else:
+            at = now if when == "used" else float(data.get("time") or 0.0)
+            if when == "earlier" and not at:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+            span = (at - 1800.0, now) if when == "used" else (at - 900.0, at + 900.0)
+            if not data.get("events") and not data.get("unseen"):
+                rows = await self.hass.async_add_executor_job(self.store.events_between, *span)
+                return {"status": "candidates", "events": statement.candidates(rows, span)}
+            await self._async_household_add(name, brand, model, text)
+            if data.get("unseen") or not data.get("events"):
+                sid = await self.hass.async_add_executor_job(
+                    self.store.add_statement, name, when, statement.STATE_UNSEEN, at)
+                out = {"status": "unseen", "id": sid}
+            else:
+                allowed = {r["id"] for r in await self.hass.async_add_executor_job(self.store.events_between, *span)}
+                ids = [int(i) for i in data["events"] if int(i) in allowed]
+                if not ids:
+                    return {"status": "gone", **self.tell_state()}
+                category = self.appliances().get(name) or guess_category(name)
+                await self.hass.async_add_executor_job(self.store.allow, name)
+                await self.hass.async_add_executor_job(self._label_ids, ids, ids[0], name, category)
+                sid = await self.hass.async_add_executor_job(
+                    self.store.add_statement, name, when, statement.STATE_APPLIED, at)
+                await self.hass.async_add_executor_job(partial(self.store.update_statement, sid, cycle_ids=ids))
+                kept = [self.store.get_cycle(i) for i in ids]
+                out = {"status": "labelled", "id": sid, "events": len(ids),
+                       "changing": any(k and k[1]["mean_w"] for k in kept)}
+        await self.async_appliances_changed()
+        return {**out, **(await self.async_tell_refresh())}
+
+    async def async_tell_undo(self, sid: int) -> dict:
+        """Take a statement back: the events it named are unknown again, what the learning took from them is taken out,
+        and a load that was waiting is no longer waited for. The appliance stays in the household list."""
+        found = next((s for s in await self.hass.async_add_executor_job(self.store.statements, None, 200)
+                      if s["id"] == sid), None)
+        if found is None or found["state"] == statement.STATE_UNDONE:
+            return {"status": "gone", **(await self.async_tell_refresh())}
+        ids = found["cycle_ids"]
+        back = [i for i in ids if await self.hass.async_add_executor_job(self.store.reopen, i, "labelled")]
+        await self.hass.async_add_executor_job(partial(self.store.update_statement, sid, state=statement.STATE_UNDONE, tracked=[]))
+        self._pending = [s for s in self._pending if s["id"] != sid]
+        if back:
+            await self.hass.async_add_executor_job(self.store.rebuild_personal)
+            self.engine.refresh_personal()
+            await self.hass.async_add_executor_job(self.engine.reclassify)
+            await self.async_appliances_changed()
+            await self.hass.async_add_executor_job(self.refresh_stats)
+        return {"status": "undone", "events": len(back), **(await self.async_tell_refresh())}
+
+    async def _async_expire_statements(self) -> None:
+        """A statement whose load never became an event (the meter did not show it clearly, or it ran on) is closed
+        with a plain note, so that it is not waited for for ever."""
+        old = [s for s in self._pending if _now() - s["at"] > statement.EXPIRE_S]
+        for st in old:
+            await self.hass.async_add_executor_job(partial(
+                self.store.update_statement, st["id"], state=statement.STATE_UNSEEN, tracked=[],
+                note="the meter did not show it clearly"))
+            self._pending.remove(st)
+
     async def async_tell_go(self) -> None:
         """Read the typed sentence (the AI Task reads it, tell.py checks it), then look at the stored events of
         that window and propose what can be learned. A window that has not ended is looked at when it has."""
@@ -1924,6 +2129,13 @@ class NilmRuntime:
     async def _tell_begin(self, req: dict) -> None:
         """A checked request: look at once, or when its window has ended."""
         self.tell["names"] = req["appliances"]
+        self.tell["live"] = None
+        live = self._tell_live_load(req)
+        if live is not None:                    # "the hob is on now": the one load that is on and not recognised
+            self.tell["assign"] = []
+            self.tell["live"] = live
+            self._set_tell("proposal")
+            return
         wait = (req["end"] - dt_util.now()).total_seconds() + 20
         if wait > 0:
             self._set_tell("waiting")
@@ -1933,6 +2145,16 @@ class NilmRuntime:
                 self._tell_assess(req)))
             return
         await self._tell_assess(req)
+
+    def _tell_live_load(self, req: dict) -> dict | None:
+        """The sentence says one appliance is on right now, and exactly one clear load is: {name, load}; else None (the
+        stored events of the window are looked at instead). Never when the loads cannot be told apart."""
+        if len(req["appliances"]) != 1 or abs((req["start"] - dt_util.now()).total_seconds()) > 120:
+            return None
+        loads = statement.running_loads(self.active_estimates(), _now())
+        if len(loads) != 1 or loads[0]["unclear"]:
+            return None
+        return {"name": req["appliances"][0], "load": loads[0]["id"]}
 
     async def _tell_assess(self, req: dict) -> None:
         self._tell_timer = None
@@ -1964,8 +2186,16 @@ class NilmRuntime:
 
     async def async_tell_confirm(self) -> None:
         """The user said yes to the proposal: name the steps; learning stores them like any named event."""
-        if self.tell["state"] != "proposal" or not self.tell["assign"]:
+        live = self.tell.get("live")
+        if self.tell["state"] != "proposal" or not (self.tell["assign"] or live):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        if live:                                # kept as a statement, the load is named when it ends
+            done = await self.async_tell_appliance({"name": live["name"], "when": "now", "load": live["load"]})
+            self.tell = {"state": "done", "assign": [], "names": self.tell["names"], "advice": "", "live": None,
+                         "said": done.get("status")}
+            self.tell_text = ""
+            self._write_naming()
+            return
         for cid, name in self.tell["assign"]:
             if self.unknown_event(cid) is None and await self.hass.async_add_executor_job(
                     self.store.get_cycle, cid) is None:
@@ -2015,6 +2245,7 @@ class NilmRuntime:
         self.tell = {"state": "idle", "assign": [], "names": [], "advice": ""}
         self.ask_text = ""                      # the box empties when the sentence is sent, like a chat
         self.ask = {"state": "reading", "kind": None, "answer": "", "name": ""}
+        self._report_offer = None
         self._ask_pending = text
         self._ask_for = self.subject_key()
         self._write_naming()
@@ -2125,6 +2356,11 @@ class NilmRuntime:
                         self.ai_answers[cid]["first"] = True
                 await self.hass.async_add_executor_job(self.refresh_stats)
         self._ask_pending = ""
+        if got and got.get("fault"):                # a clear fault of the app: offered once, the owner decides
+            key = re.sub(r"\W+", " ", got["fault"]["happened"].lower())[:80]
+            if key not in self._faults_offered:
+                self._faults_offered.add(key)
+                self._report_offer = {**got["fault"], "said": text[:400]}
         if got:
             reply = got.get("answer") or got.get("note") or self._said_instead(got)
             self.chats.add(thread, text, reply, _now())
@@ -2215,6 +2451,8 @@ class NilmRuntime:
         view["subject"] = self._ask_for          # the event this answer was given for: it belongs in that event's chat only
         if self._ask_pending:
             view["pending"] = self._ask_pending
+        if self._report_offer and self._ask_for == self.subject_key():
+            view["report"] = self._report_offer
         return view
 
     def _ask_state_view(self) -> dict:
@@ -2228,7 +2466,7 @@ class NilmRuntime:
                     "action": act.get("action")}
         if kind == "tell":
             return {"state": self.tell["state"], "kind": kind, "a": ", ".join(self.tell["names"]),
-                    "count": len(self.tell["assign"]), "advice": self.tell["advice"]}
+                    "count": len(self.tell["assign"]) or (1 if self.tell.get("live") else 0), "advice": self.tell["advice"]}
         if kind == "changes":
             return {"state": self.ask["state"], "kind": kind, "undo": bool(self._undo),
                     "items": [{k: v for k, v in i.items() if k != "eid"} for i in self.ask.get("items") or []],
@@ -2719,6 +2957,11 @@ class NilmRuntime:
         now = _now()
         self._integrate(now, p)
         results = await self.hass.async_add_executor_job(self._feed, now, p, q)
+        if self._statement_named:
+            self._statement_named = False
+            await self.async_appliances_changed()
+        if self._pending:
+            await self._async_expire_statements()
         for res in results:
             payload = {
                 "entry_id": self.entry.entry_id,       # which meter's learning (the key the actions take)
@@ -2741,6 +2984,8 @@ class NilmRuntime:
                                         "power_w": round(res.cycle.total_w)}
             self.last = payload
             known = res.status in ("auto", "labelled")
+            if getattr(res, "varied", False):   # listed in Teach as "changing power": never a question on the phone
+                continue
             if not self._is_duplicate() and (known or self._announce_unknown(payload, res.cycle)):
                 self.hass.bus.async_fire(EVENT_DETECTED if known else EVENT_UNKNOWN, payload)
                 if not known:
@@ -3583,6 +3828,8 @@ class NilmRuntime:
             self._replay_chunk, engine, states, power, export, reactive, start.timestamp(), end.timestamp(),
             step, Counter(), groups, scales)
         scratch.close()
+        first = self.engine.trace[0][0] if self.engine.trace else float("inf")
+        self.engine.trace = [x for x in engine.trace if x[0] < first] + self.engine.trace   # what the load is measured against
         taken = 0
         present = self._present_power()
         for ev in engine.open:
