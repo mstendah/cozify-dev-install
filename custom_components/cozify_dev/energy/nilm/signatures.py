@@ -20,6 +20,7 @@ class Cycle:
     dp: list[float]                 # per phase, on-step
     dq: list[float] = field(default_factory=lambda: [0.0, 0.0, 0.0])
     rise_s: float = 0.0
+    changing: bool = False          # a load that changed level, kept as one event (dp is its mean power)
 
     @property
     def duration(self) -> float | None:
@@ -43,6 +44,21 @@ class Cycle:
     def n_phases(self) -> int:
         m = max((abs(x) for x in self.dp), default=0)
         return sum(1 for x in self.dp if m and abs(x) >= 0.25 * m)
+
+    @property
+    def lines(self) -> frozenset[int]:
+        return active_lines(self.dp)
+
+
+def active_lines(dp) -> frozenset[int]:
+    """The phases a step is on (0 = L1): those with at least a quarter of the strongest one's power."""
+    top = max((abs(x) for x in dp), default=0)
+    return frozenset(i for i, x in enumerate(dp) if top and abs(x) >= 0.25 * top)
+
+
+def lines_text(dp) -> str:
+    """The phases of a step as people write them: "L2", "L1+L3"."""
+    return "+".join(f"L{i + 1}" for i in sorted(active_lines(dp)))
 
 
 @dataclass
@@ -70,6 +86,7 @@ class Signature:
     model: str = ""                    # brand and model, when the signature is of a known model
     sorted_split: bool = False         # the split is compared without the phase names (a shared signature)
     longest_example_s: float = 0.0    # measured duration before the matching range is widened
+    changing: bool = False             # a load that changes level (a hob): compared by phases and mean power only
 
 
 def bucket_of(phases: int, total_w: float) -> str:
@@ -163,11 +180,37 @@ def phases_fit(sig: Signature, cyc: Cycle, blind: bool = False) -> bool:
     return blind or sig.phases == cyc.n_phases or (sig.phases == 3 and cyc.n_phases >= 2)
 
 
+WRONG_PHASE = 0.1       # what is left of the score on a phase the user's own appliance has never used
+
+
+def other_phase(sig: Signature, cyc: Cycle, blind: bool = False) -> bool:
+    """The user's own appliance, and a cycle on none of the phases it was learned on. In a home an appliance stays on its
+    phase, so a toaster on L2 is not a load on L1 (not ruled out completely: a kettle can move to another socket)."""
+    return bool(sig.source == "personal" and not blind and sig.split and not (active_lines(sig.split) & cyc.lines))
+
+
+def score_changing(sig: Signature, cyc: Cycle, blind: bool = False) -> float:
+    """How well a load that changed level fits an appliance known to do that. It has no one power, so the phases decide:
+    phases the appliance uses, and a mean power that is not far from what it had before."""
+    fit = 1.0
+    if not blind and sig.split:
+        known = active_lines(sig.split)
+        if not cyc.lines & known:
+            return 0.0
+        fit = 1.0 if cyc.lines <= known else 0.5        # a phase it was not seen on yet: worth suggesting, never sure
+    ratio = max(cyc.total_w, 1.0) / max(sig.power_w, 1.0)
+    return fit * _gauss(math.log(ratio), sig.power_tol) * (0.5 + 0.5 * sig.confidence)
+
+
 def score(sig: Signature, cyc: Cycle, blind: bool = False) -> float:
     """0..1, how well a cycle fits a signature. Explainable on purpose.
 
     blind: the meter shows one total, not the phases; the phase count and split are not compared.
     """
+    if sig.changing != cyc.changing:
+        return 0.0              # one steady step and a load that changes level say nothing about each other
+    if sig.changing:
+        return score_changing(sig, cyc, blind)
     if not phases_fit(sig, cyc, blind):
         return 0.0
     rel = abs(cyc.total_w - sig.power_w) / max(sig.power_w, 1.0)
@@ -179,11 +222,15 @@ def score(sig: Signature, cyc: Cycle, blind: bool = False) -> float:
         elif d > sig.dur_max_s:
             s *= max(0.0, sig.dur_max_s / d) ** 2
     s *= shape(sig, cyc, blind)
+    if other_phase(sig, cyc, blind):
+        s *= WRONG_PHASE
     return s * (0.5 + 0.5 * sig.confidence)
 
 
 SPLIT_TOL = 0.2      # half the summed difference of the phase shares
 Q_TOL = 0.1          # difference of reactive/active
+CLOSE_POWER = 0.08   # an own appliance this close in power is "at just this power" ...
+FAR_POWER = 0.5      # ... and what is left of the score of the user's other appliances that are further off
 SHAPE_FLOOR = 0.3    # one odd reading never rules an appliance out completely
 
 
@@ -265,6 +312,10 @@ class Library:
                 best = (s, rel)
         return (best[0], score(best[0], cyc, self.blind)) if best else None
 
+    @staticmethod
+    def _power_off(sig: Signature, cyc: Cycle) -> float:
+        return abs(cyc.total_w - sig.power_w) / max(sig.power_w, 1.0)
+
     def set_community(self, items: list[dict]) -> None:
         """Replace the shared signatures. They go after everything built in and never take its place."""
         seeds = [s for s in self.sigs if s.source == "seed"]
@@ -279,6 +330,10 @@ class Library:
         r = [(s, score(s, cyc, self.blind)) for s in self.sigs
              if not (s.source in BUILT_IN_GUESSES and (s.id in self.skip or (s.id, kind) in self.wrong))
              and not (s.source == "community" and s.kind and s.kind in self.absent_kinds)]
+        near = min((self._power_off(s, cyc) for s, v in r if s.source == "personal" and not s.changing and v >= 0.3), default=1.0)
+        if near <= CLOSE_POWER:         # the user's own appliance at just this power: not another of theirs clearly off it
+            r = [(s, v * FAR_POWER if s.source == "personal" and not s.changing
+                  and self._power_off(s, cyc) > max(2 * near, CLOSE_POWER) else v) for s, v in r]
         part = None if hour is None else "night" if (hour >= 22 or hour < 6) else "day"
         r = [(s, v * (1.25 if s.source == "personal" else 1.0) + ((s.hours or {}).get(part, 0.0) if part else 0.0))
              for s, v in r if v > 0.05]

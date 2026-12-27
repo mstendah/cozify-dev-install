@@ -106,6 +106,11 @@ async def async_understand(hass, entity_id: str | None, name: str, model: str, t
 
 
 MAX_NOTE = 240
+# How the AI is to use the phase. In a home nearly every appliance stays on its phase.
+PHASE_HINT = ("The home has three supply phases, L1, L2 and L3, and an appliance stays on the phase it is connected to. `phase` "
+              "says which one(s) an event was on, and for a named appliance which one(s) it is on. An appliance that is on "
+              "other phases than the event is very unlikely to be it; one on the same phase with a like power is a strong "
+              "candidate. Never ask the owner about phases: they are not expected to know them.")
 MAX_SUGGESTIONS = 3
 
 
@@ -130,7 +135,7 @@ def event_facts(ev: dict, named: list[str], started: str, guesses: list[dict] | 
     facts = {
         "power_kw": round((ev.get("power_w") or 0) / 1000, 1),
         "minutes": max(1, round(((ev.get("end") or ev.get("start") or 0) - (ev.get("start") or 0)) / 60)),
-        "phases": ev.get("phases"),
+        "phase": ev.get("lines") or None,       # "L2", "L1+L3": which of the home's three phases it was on
         "started_local": started,          # "yesterday 18:28" (see when_text): never an ISO date, the AI repeats what it is given
         "times_lately": ev.get("similar") or 1,
         "already_named": sorted(named)[:30],
@@ -147,6 +152,7 @@ def _ask_instructions(facts: dict, allowed: list[str]) -> str:
         "or model. If learning_guesses are given they come from the built-in learning: keep them first unless "
         "the facts clearly contradict them. Also give one short, plain sentence (at most 25 words) that says why, in English: "
         "everyday words, no scores, no field names, no dates like 2026-12-20 (say 18:28, yesterday or the weekday).\n"
+        f"{PHASE_HINT}\n"
         "Facts on_screen say what the owner can use on screen; never point at a list or button that is not in it.\n"
         "If the facts hold a group, the name is for all of those similar events at once: use their count, spacing, power "
         "and length together (a repeating pattern is a good clue).\n"
@@ -201,7 +207,7 @@ async def async_suggest(hass, entity_id: str | None, facts: dict, allowed: list[
 def _explain_instructions(facts: dict) -> str:
     return (
         "A home electricity meter learned to recognise appliances. Explain in one or two plain sentences why the "
-        "learning offers the names it does for this event. Use only the facts below: power, duration, phases, "
+        "learning offers the names it does for this event. Use only the facts below: power, duration, phase, "
         "when it started, how often it happened, and what the learning thinks. Do not invent anything "
         "else; if the facts are not enough to explain, say exactly: not enough information. Plain everyday words: "
         "no scores or numbers for how sure the learning is, no technical jargon, no field names, and never the word "

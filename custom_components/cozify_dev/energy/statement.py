@@ -34,7 +34,7 @@ def step_w(dp: list[float]) -> float:
 
 def running_loads(estimates: list, now: float) -> list[dict]:
     """The unrecognised loads that are on: open steps (event, signature, score) in groups, by time. Each group:
-    {"id", "since", "power_w", "steps": [{"ts", "w"}], "unclear"} where `unclear` means the steps are on separate
+    {"id", "since", "power_w", "steps": [{"ts", "w"}], "on" (phases, 0 = L1), "unclear"} where `unclear` means the steps are on separate
     phases, so one load cannot be told from several."""
     steps = []
     for ev, sig, score in estimates:
@@ -55,7 +55,7 @@ def running_loads(estimates: list, now: float) -> list[dict]:
         unclear = any(not (a & b) for i, a in enumerate(sets) for b in sets[i + 1:])
         out.append({"id": str(int(g[0][0])), "since": g[0][0], "age_s": round(max(0.0, now - g[0][0])),
                     "power_w": round(abs(sum(x[3] for x in g))), "steps": [{"ts": x[0], "w": round(x[1])} for x in g],
-                    "unclear": unclear})
+                    "on": sorted(frozenset().union(*sets)), "unclear": unclear})
     return out
 
 
@@ -77,7 +77,7 @@ def candidates(rows: list, around: tuple[float, float], limit: int = 8) -> list[
     """Events near a time for "I just used it" and "Earlier": nearest to the middle of the window first."""
     mid = (around[0] + around[1]) / 2.0
     out = [{"id": r["id"], "start": r["start"], "end": r["end"], "changing": bool(r["mean_w"] and r["varied"]),
-            "power_w": round(r["mean_w"] or step_w([r["dp1"], r["dp2"], r["dp3"]])),
+            "dp": [r["dp1"], r["dp2"], r["dp3"]], "power_w": round(r["mean_w"] or step_w([r["dp1"], r["dp2"], r["dp3"]])),
             "label": r["label"] if r["status"] == "auto" else None, "minutes": max(1, round((r["end"] - r["start"]) / 60.0))}
            for r in rows]
     return sorted(out, key=lambda c: abs(c["start"] - mid))[:limit]

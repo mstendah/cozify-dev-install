@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .detector import Event, StepDetector
 from .model import Model
-from .signatures import Cycle, Library, Signature, name_fits
+from .signatures import Cycle, Library, Signature, active_lines, name_fits
 from .meters import cycle_bucket
 from .store import Store, signature_id
 
@@ -49,6 +49,7 @@ VARY_MIN_S = 120.0      # a load that changes level and is kept as one event: on
 VARY_MIN_W = 300.0      # ... at least this far above its base on average (after the paired events inside it) ...
 VARY_BASE_S = 90.0      # ... the base is the level just before it (this long) ...
 VARY_BACK_W = 150.0     # ... and the phases are back within this of it when it ends
+CHANGING_EXAMPLES = 3   # a load that changes level is named by itself once the user has named this many of its runs
 VARY_DIP_W = 100.0      # a reading this near the base inside it is a pause: a pulsing heater has many, a hob none
 VARY_DIP_SHARE = 0.15   # more than this share of pauses is not one load
 
@@ -110,6 +111,7 @@ class NilmEngine:
         self.lone_offs: list[Event] = []                # off-steps that undid nothing (a load that ends in several steps)
         self._closed: list[tuple[float, float, list[float]]] = []   # the last closed pairs: (start, end, step)
         self.trace: list[tuple[float, float]] = []      # (time, load W after the measured devices) of the last hours
+        self.phase_trace: list[tuple[float, tuple[float, ...]]] = []    # the same per phase
         self.gone_since: dict[int, float] = {}          # a step just dropped as gone -> when the house power fell away
         self.skipped = 0                    # cycles not stored because they already were
         self.refresh_personal()
@@ -157,7 +159,7 @@ class NilmEngine:
         (start, the time it was back at its base, the steps added up), its mean power above the base and whether its
         level varied.
         """
-        if not gone or not self.trace:
+        if not gone or not self.phase_trace:
             return None
         steps = [e for e in gone if sum(e.dp) > 0]
         if not steps:
@@ -168,18 +170,22 @@ class NilmEngine:
             self.gone_since.pop(id(e), None)
         if end - start < VARY_MIN_S:
             return None
-        before = sorted(w for t, w in self.trace if start - VARY_BASE_S <= t < start)
+        # Only the phases this load is on: an oven that comes on on another phase meanwhile is not part of it.
+        dp = [sum(e.dp[i] for e in steps) for i in range(3)]
+        lines = active_lines(dp)
+        trace = self._trace_on(lines)
+        before = sorted(w for t, w in trace if start - VARY_BASE_S <= t < start)
         if not before:
             return None                 # not seen before it began (a restart): nothing to measure it against
         base = before[len(before) // 2]
-        inside = [(t, w) for t, w in self.trace if start <= t <= end]
-        after = [w for t, w in self.trace if end <= t <= ts][-3:]
+        inside = [(t, w) for t, w in trace if start <= t <= end]
+        after = [w for t, w in trace if end <= t <= ts][-3:]
         if len(inside) < 4 or not after or sum(after) / len(after) > base + VARY_BACK_W:
             return None
         if sum(w <= base + VARY_DIP_W for _t, w in inside) > VARY_DIP_SHARE * len(inside):
             return None
         wh = sum(max(0.0, (a[1] + b[1]) / 2 - base) * (b[0] - a[0]) for a, b in zip(inside, inside[1:])) / 3600.0
-        wh = max(0.0, wh - self.store.wh_inside(start, end))      # what paired events inside it already count
+        wh = max(0.0, wh - self.store.wh_inside(start, end, lines))      # what paired events inside it already count
         mean = wh * 3600.0 / (end - start)
         if mean < VARY_MIN_W or self.store.has_masked_between(start, end):
             return None
@@ -187,10 +193,29 @@ class NilmEngine:
             return None
         levels = sorted(w for _t, w in inside)
         spread = (levels[int(0.9 * (len(levels) - 1))] - levels[int(0.1 * (len(levels) - 1))]) / max(mean, 1.0)
-        dp = [sum(e.dp[i] for e in steps) for i in range(3)]
+        dp = [x if i in lines else 0.0 for i, x in enumerate(dp)]
         scale = mean / max(sum(abs(x) for x in dp), 1.0)
-        cyc = Cycle(start, end, [x * scale for x in dp], [0.0, 0.0, 0.0], max(e.rise_s for e in steps))
+        cyc = Cycle(start, end, [x * scale for x in dp], [0.0, 0.0, 0.0], max(e.rise_s for e in steps), True)
         return cyc, mean, spread > 0.3
+
+    def _trace_on(self, lines) -> list[tuple[float, float]]:
+        """The load of the last hours on some of the phases only."""
+        return [(t, sum(p[i] for i in lines if i < len(p))) for t, p in self.phase_trace]
+
+    def store_varying(self, kept: tuple[Cycle, float, bool]) -> Result | None:
+        """Store a load that changed level as one event. It gets the name of the user's own appliance that changes level on
+        the same phases once enough of its runs were named; before that it is a suggestion in the list of events."""
+        cyc, mean, varied = kept
+        if self.skip_existing and self.store.has_cycle_near(cyc.start):
+            self.skipped += 1
+            return None
+        top = self.library.match(cyc)
+        sig, sc = top[0] if top else (None, 0.0)
+        sure = sig is not None and sig.changing and sig.n >= CHANGING_EXAMPLES and sc >= CONFIDENT and not any(
+            o.changing and o.name != sig.name and v >= sc - CLOSE for o, v in top[1:])
+        label, src, status = (sig.name, "auto:personal", "auto") if sure else (None, None, "new")
+        cid = self.store.add_cycle(cyc, sig.id if sig else None, sc, label, src, status, mean_w=mean, varied=varied)
+        return Result(cid, cyc, sig, sc, label, top, status, src, varied=True)
 
     def refresh_personal(self) -> None:
         personal = self.store.personal_signatures()
@@ -200,8 +225,10 @@ class NilmEngine:
     def feed(self, ts: float, p: list[float], q: list[float] | None = None) -> list[Result]:
         results: list[Result] = []
         self.trace.append((ts, sum(max(0.0, x) for x in p)))
-        while self.trace and ts - self.trace[0][0] > MAX_OPEN_S:
-            self.trace.pop(0)
+        self.phase_trace.append((ts, tuple(max(0.0, x) for x in p)))
+        for kept in (self.trace, self.phase_trace):
+            while kept and ts - kept[0][0] > MAX_OPEN_S:
+                kept.pop(0)
         for ev in self.detector.feed(ts, p, q):
             r = self._handle(ev)
             if isinstance(r, list):
@@ -606,6 +633,8 @@ class NilmEngine:
         """
         named = 0
         for cid, cyc in self.store.unlabelled_cycles():
+            if cyc.changing:
+                continue                # named live or by the user, never after the fact from one example
             personal = [(s, v) for s, v in self.library.match(cyc) if s.source == "personal"]
             if not personal or personal[0][1] < CONFIDENT:
                 mine = self.library.same_load(cyc) if cyc.total_w >= BIG_W else None

@@ -26,6 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from .ai import when_text
 from .nilm.groups import groups_of
+from .nilm.signatures import active_lines
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -103,7 +104,7 @@ class HomeContext:
                 continue
             row = {"events": g["n"], "typical_power_kw": _kw(g["power_typ"]),
                    "minutes": sorted({max(1, round(g["dur_min"] / 60)), max(1, round(g["dur_max"] / 60))}),
-                   "phases": g["phases"], "latest": _when(g["last"])}
+                   "phase": g.get("lines") or None, "latest": _when(g["last"])}
             if g.get("gap_typ") is not None and g["n"] >= 3:
                 row["usually_apart"] = fmt_gap(g["gap_typ"])
             others.append(row)
@@ -122,16 +123,25 @@ class HomeContext:
         rows: dict[str, dict] = {}
         for r in self.rt.store.personal_rows():
             n = r["name"]
-            row = rows.setdefault(n, {"power_kw": set(), "minutes": [], "phases": r["phases"]})
+            row = rows.setdefault(n, {"power_kw": set(), "minutes": [], "on": set(), "changes": False})
+            row["on"] |= active_lines([r["s1"] or 0, r["s2"] or 0, r["s3"] or 0])
             row["power_kw"].add(_kw(r["power_w"]))
             row["minutes"] += [max(1, round((r["dur_min"] or 0) / 60)), max(1, round((r["dur_max"] or 0) / 60))]
+        for s in self.rt.store.changing_signatures():       # appliances that change level while they run (a hob)
+            row = rows.setdefault(s.name, {"power_kw": set(), "minutes": [], "on": set(), "changes": False})
+            row["power_kw"].add(_kw(s.power_w))
+            row["minutes"] += [max(1, round(s.longest_example_s / 60))]
+            row["on"] |= active_lines(s.split or [])
+            row["changes"] = True
         out = []
         since = dt_util.utcnow().timestamp() - 60 * 86400
         for n, row in sorted(rows.items()):
             if only and n.lower() != only.lower():
                 continue
             item = {"name": n, "usual_power_kw": sorted(row["power_kw"]), "minutes": [min(row["minutes"]), max(row["minutes"])],
-                    "phases": row["phases"]}
+                    "phase": self.rt.lines_of([1.0 if i in row["on"] else 0.0 for i in range(3)]) or None}
+            if row["changes"]:
+                item["changes_power_while_on"] = True
             hist = self.rt.store.hours_of(n, since, dt_util.DEFAULT_TIME_ZONE)
             if sum(hist) >= 3:
                 top = sorted(range(24), key=lambda h: -hist[h])[:3]
@@ -429,6 +439,7 @@ class HomeContext:
         rows = self.rt.store.cycles_between(*span)
         out = {"events_in_period": len(rows)}
         shown = [{"when": _when(r["start"]), "power_kw": _kw(r["power_w"]), "minutes": max(1, round(r["minutes"])),
+                  "phase": (r["lines"] if self.rt.lines_of([1.0]) else None),
                   "named": r["label"] or None} for r in rows[:MAX_LOOK_ROWS]]
         if shown:
             out["events"] = shown

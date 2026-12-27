@@ -36,7 +36,7 @@ from .nilm.history import context_changes, context_state, on_spans, resample, to
 from .nilm import groups as groups_mod
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
-from .nilm.signatures import BUILT_IN_GUESSES, bucket_of, name_fits
+from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, lines_text, name_fits, other_phase
 from .nilm.store import signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
@@ -625,9 +625,7 @@ class NilmRuntime:
         if gone:                                # a load that changed level and never paired its off-step: one event
             kept = self.engine.keep_varying(gone, ts)
             if kept is not None:
-                cyc, mean, varied = kept
-                results = results + [Result(self.store.add_cycle(cyc, mean_w=mean, varied=varied), cyc, None, 0.0, None, [],
-                                            "new", None, varied=True)]
+                results = results + [r for r in [self.engine.store_varying(kept)] if r is not None]
             elif self._pending:                 # ... or one the user said was on, even when it is not so clear
                 results = results + self._kept_gone_steps(gone, ts)
         self._apply_statements(results)     # a load the user said was on becomes the appliance they named
@@ -934,6 +932,7 @@ class NilmRuntime:
              "power_w": round(r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])),
              "phases": sum(1 for k in ("dp1", "dp2", "dp3")
                            if abs(r[k]) > 0.25 * max(abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"]), 1)),
+             "lines": self.lines_of([r["dp1"], r["dp2"], r["dp3"]]),
              "suggestion": r["label"] if r["label_src"] == "context" else None}
             for r in self.store.unknown(200)]
         # Events of the same kind are one group (nilm/groups.py): the biggest group first, since one answer about a 7 kW
@@ -948,8 +947,7 @@ class NilmRuntime:
                 e["group"], e["similar"] = members[0]["id"], len(members)
             unknown_events += members
         shown = self.appliances()                   # not the names hidden behind a measured device
-        mine = [n for n in dict.fromkeys(sig.name for sig in self.engine.library.sigs if sig.source == "personal")
-                if n in shown]
+        own = [sig for sig in self.engine.library.sigs if sig.source == "personal" and sig.name in shown]
         rejected = self.store.rejected()
         for e in unknown_events:
             # how often the same kind of event has happened, and what it could be: one tap to name it
@@ -959,6 +957,9 @@ class NilmRuntime:
             scored = [(sig.name, sc) for sig, sc in (self.engine.library.match(got[0], top=6) if got else []) if sc >= 0.3][:2]
             guesses = [n for n, _ in scored]
             e["guesses"] = [{"name": n, "score": round(sc, 2)} for n, sc in scored]   # what the AI is shown
+            # the appliances you named that are on this event's phases come before the ones that never are
+            mine = list(dict.fromkeys(sig.name for sig in sorted(
+                own, key=lambda s: bool(got) and other_phase(s, got[0], self.engine.library.blind))))
             names: list[str] = []
             ai_names = (self.ai_answers.get(e["id"]) or {}).get("names") or []
             # learning decides first; the AI's checked names fill what is left, then the appliances you named
@@ -1329,7 +1330,8 @@ class NilmRuntime:
             rise = sorted(r["rise"] or 0.0 for r in rows)[len(rows) // 2]
             reactive = sorted((abs(r["dq1"] or 0) + abs(r["dq2"] or 0) + abs(r["dq3"] or 0)) / max(p, 1.0)
                               for r, p in zip(rows, powers))[len(rows) // 2]
-            got.update(phases=max(set(phases), key=phases.count), instant=rise <= 10.0, resistive=reactive < 0.1)
+            on = [self.lines_of([r["dp1"], r["dp2"], r["dp3"]]) for r in rows]
+            got.update(phases=max(set(phases), key=phases.count), lines=max(set(on), key=on.count), instant=rise <= 10.0, resistive=reactive < 0.1)
             out[name] = got
         self.patterns = out
 
@@ -1938,7 +1940,7 @@ class NilmRuntime:
                "typical_power_kw": round(g["power_typ"] / 1000, 1),
                "power_kw": rng(g["power_min"], g["power_max"], lambda w: round(w / 1000, 1)),
                "minutes": rng(g["dur_min"], g["dur_max"], lambda sec: max(1, round(sec / 60))),
-               "phases": g["phases"]}
+               "phase": g.get("lines") or None}
         if g.get("gap_typ") is not None:
             out["typical_minutes_between_events"] = round(g["gap_typ"] / 60, 1)
             out["minutes_between_events"] = rng(g["gap_min"], g["gap_max"], lambda sec: round(sec / 60, 1))
@@ -2006,11 +2008,21 @@ class NilmRuntime:
         own = [i["name"] for i in items(self.entry.options) if i.get("name") and i["name"].casefold() not in recognised]
         # "own": the household's appliances the learning does not recognise yet; "metered": the ones a device measures
         # by itself (a plug, a battery), which the panel keeps out of the short list
-        return {"loads": statement.running_loads(self.active_estimates(), now), "names": self._household_names(),
+        loads = statement.running_loads(self.active_estimates(), now)
+        for load in loads:
+            load["lines"] = self.lines_of([1.0 if i in load["on"] else 0.0 for i in range(3)])
+        return {"loads": loads, "names": self._household_names(),
                 "own": sorted(own, key=str.casefold), "metered": sorted(self.metered_appliances(), key=str.casefold),
                 "statements": [{k: st[k] for k in ("id", "name", "kind", "state", "at", "note")} | {"events": len(st["cycle_ids"])}
                                for st in self._statements_recent],
                 "now": now}
+
+    def _on_own_phases(self, name: str, load: dict) -> bool:
+        """Steps on separate phases are one load when the appliance is known to use exactly such phases (a hob with plates on
+        two of them); otherwise one load cannot be told from several."""
+        own = frozenset().union(*(active_lines(s.split) for s in self.engine.library.sigs
+                                  if s.source == "personal" and s.changing and s.name == name and s.split))
+        return bool(own) and set(load["on"]) <= own
 
     async def async_tell_refresh(self) -> dict:
         self._statements_recent = await self.hass.async_add_executor_job(self.store.statements, None, 8)
@@ -2043,7 +2055,7 @@ class NilmRuntime:
                 if found is None:
                     return {"status": "gone", **self.tell_state()}     # it ended while the panel was open
                 await self._async_household_add(name, brand, model, text)
-                if found["unclear"]:
+                if found["unclear"] and not self._on_own_phases(name, found):
                     sid = await self.hass.async_add_executor_job(
                         self.store.add_statement, name, "now", statement.STATE_UNSEEN, now, None, found["power_w"],
                         statement.WHY_UNCLEAR)
@@ -2067,7 +2079,10 @@ class NilmRuntime:
             span = (at - 1800.0, now) if when == "used" else (at - 900.0, at + 900.0)
             if not data.get("events") and not data.get("unseen"):
                 rows = await self.hass.async_add_executor_job(self.store.events_between, *span)
-                return {"status": "candidates", "events": statement.candidates(rows, span)}
+                found = statement.candidates(rows, span)
+                for c in found:
+                    c["lines"] = self.lines_of(c.pop("dp"))
+                return {"status": "candidates", "events": found}
             await self._async_household_add(name, brand, model, text)
             if data.get("unseen") or not data.get("events"):
                 sid = await self.hass.async_add_executor_job(
@@ -2976,6 +2991,7 @@ class NilmRuntime:
                 "power_w": round(res.cycle.total_w),
                 "duration_s": round(res.cycle.duration or 0),
                 "phases": res.cycle.n_phases,
+                "lines": self.lines_of(res.cycle.dp),
                 "label": res.label,
                 "score": round(res.score, 2),
                 "alternatives": self._plausible(res.cycle, [{"name": s.name, "score": round(v, 2)}
@@ -3837,6 +3853,7 @@ class NilmRuntime:
         scratch.close()
         first = self.engine.trace[0][0] if self.engine.trace else float("inf")
         self.engine.trace = [x for x in engine.trace if x[0] < first] + self.engine.trace   # what the load is measured against
+        self.engine.phase_trace = [x for x in engine.phase_trace if x[0] < first] + self.engine.phase_trace
         taken = 0
         present = self._present_power()
         for ev in engine.open:
@@ -3911,6 +3928,20 @@ class NilmRuntime:
             out[eid] = [(ts, None if (v := to_float(s)) is None else v * k) for ts, s in self._points(states.get(eid))]
         return out
 
+    @staticmethod
+    def _measured_load(points: dict, cyc: Cycle) -> bool:
+        """Did a device that measures its own power draw at least half of this load while it ran (a car being charged)?"""
+        for rows in points.values():
+            at_start = next((w for t, w in reversed(rows) if t < cyc.start - 30 and w is not None), 0.0)
+            on = [w for t, w in rows if cyc.start - 30 <= t <= (cyc.end or cyc.start) and w is not None]
+            if on and max(on) - at_start >= 0.5 * cyc.total_w:
+                return True
+        return False
+
+    def lines_of(self, dp) -> str:
+        """The phases of a step ("L2", "L1+L3"), or nothing when the meter shows one total and they are not known."""
+        return "" if self.meter is not None and self.meter.phases == 1 else lines_text(dp)
+
     def _replay_chunk(self, engine, states, power, export, reactive, start, end, step, summary,
                       groups=(), scales=None):
         def series(eid, scale=1.0):
@@ -3975,6 +4006,14 @@ class NilmRuntime:
                 summary[res.status] += 1
                 if res.source == "context":
                     summary["suggested"] += 1
+            # a load that changed level never pairs its off-step: found here as it is live, unless a measured device drew it
+            gone = engine.drop_gone(ts, p)
+            kept = engine.keep_varying(gone, ts) if gone else None
+            if kept is not None and not self._measured_load(points, kept[0]):
+                res = engine.store_varying(kept)
+                if res is not None:
+                    found += 1
+                    summary[res.status] += 1
         summary["cycles"] += found
         # cycles not stored again because live detection or an earlier run already has them
         summary["duplicates"] = engine.skipped

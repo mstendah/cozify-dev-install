@@ -59,7 +59,7 @@ class EventSelect(NamingEntity, SelectEntity):
                 "suggestion_for_group": bool(group),
                 "cycle_id_": None, "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [], "candidates": ev.get("candidates") or [],
                 "similar": ev.get("similar"), "start": ev.get("start"), "end": ev.get("end"),
-                "power_w": ev.get("power_w"), "phases": ev.get("phases"),
+                "power_w": ev.get("power_w"), "phases": ev.get("phases"), "lines": ev.get("lines") or "",
                 "waiting": max(0, listed - (group["n"] if group else 1)) if ev else 0,
                 "undo": self._rt.undo_kind,         # what the last naming or ignoring was, while it can be taken back
                 "ai_on": self._rt.ai_ask_on, "ai_name": self._rt.ai_name, "ai_notice": self._rt.ai_notice, "ai_home": self._rt.ai_home_state, "ai_state": self._rt.ai_state,

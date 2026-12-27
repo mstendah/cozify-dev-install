@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 
 from .categories import guess_category
-from .signatures import Cycle
+from .signatures import Cycle, lines_text
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cycles (
@@ -75,6 +75,7 @@ SCHEMA_VERSION = 5          # 2: one personal signature per power level of a nam
                             # 3: phase shares relearned from one load at a time
                             # 4: personal signatures remember the shape of the on-step
 SAME_MODE_TOL = 0.3         # labelled cycles within this relative power share a signature
+CHANGING_TOL = 0.7      # the mean power of a load that changes level may differ this much (natural log) from run to run
 
 
 def signature_id(name: str) -> str:
@@ -142,7 +143,7 @@ class Store:
         if not r:
             return None
         return Cycle(r["start"], r["end"], [r["dp1"], r["dp2"], r["dp3"]],
-                     [r["dq1"], r["dq2"], r["dq3"]], r["rise"] or 0.0), r
+                     [r["dq1"], r["dq2"], r["dq3"]], r["rise"] or 0.0, bool(r["mean_w"])), r
 
     EXPORT_COLS = ("id", "start", "end", "dp1", "dp2", "dp3", "dq1", "dq2", "dq3", "rise",
                    "sig_id", "score", "label", "label_src", "status")
@@ -218,6 +219,7 @@ class Store:
             " AND start<=? ORDER BY start DESC LIMIT ?", (lo, hi, limit)).fetchall()
         return [{"start": r["start"], "power_w": r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"]),
                  "changing": bool(r["mean_w"] and r["varied"]),
+                 "lines": lines_text([r["dp1"], r["dp2"], r["dp3"]]),
                  "minutes": (r["end"] - r["start"]) / 60, "label": r["label"]} for r in rows]
 
     @_locked
@@ -489,9 +491,13 @@ class Store:
         return power * (r["end"] - r["start"]) / 3600.0
 
     @_locked
-    def wh_inside(self, t0: float, t1: float) -> float:
-        """Rough Wh of the finished events that lie inside a period (the paired ones a long load's energy has to leave out)."""
-        return sum(self._wh(r) for r in self.db.execute(
+    def wh_inside(self, t0: float, t1: float, lines: frozenset[int] = frozenset((0, 1, 2))) -> float:
+        """Rough Wh of the finished events that lie inside a period (the paired ones a long load's energy has to leave out),
+        of their part on the given phases only: an oven on L1 takes nothing from a hob on L3."""
+        def share(r) -> float:
+            dp = [abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"])]
+            return sum(dp[i] for i in lines) / sum(dp) if sum(dp) else 0.0
+        return sum(self._wh(r) * share(r) for r in self.db.execute(
             "SELECT dp1, dp2, dp3, start, end, mean_w FROM cycles WHERE end IS NOT NULL AND start>=? AND end<=?"
             " AND status!='ignored'", (t0 - 1, t1 + 1)))
 
@@ -898,7 +904,7 @@ class Store:
         self.db.execute("DELETE FROM personal")
         for r in rows:
             got = self.get_cycle(r["id"])
-            if got:
+            if got and not got[0].changing:     # (those are read from the events themselves: changing_signatures)
                 self.learn(signature_id(r["label"]), r["label"], categories.get(r["label"], "other"), got[0])
         self.db.commit()
         return len(rows)
@@ -945,6 +951,31 @@ class Store:
                 rise_s=r["rise"], q_ratio=r["q_ratio"],
                 # a three-phase heater has an element per phase; its thermostat may switch them one at a time
                 elements=bool(thermo) and r["phases"] == 3))
+        return out + self.changing_signatures()
+
+    @_locked
+    def changing_signatures(self):
+        """The appliances the user named from loads that change level (an induction hob), read from those events: the phases
+        any of them used, their typical mean power and how many there were. So such an appliance is one of the home's
+        appliances like any other, and renaming, removing or taking back the name needs nothing of its own."""
+        from .signatures import Signature
+        rows: dict[str, list] = {}
+        for r in self.db.execute("SELECT label, start, end, dp1, dp2, dp3, mean_w FROM cycles WHERE status='labelled'"
+                                 " AND label IS NOT NULL AND mean_w IS NOT NULL AND end IS NOT NULL ORDER BY start"):
+            rows.setdefault(r["label"], []).append(r)
+        have = {r["name"]: r["category"] for r in self.db.execute("SELECT name, category FROM personal")}
+        out = []
+        for name, got in rows.items():
+            # every phase that any run used clearly counts the same: the left plates on one, the right ones on another
+            used = frozenset().union(*(Cycle(0, 0, [r["dp1"], r["dp2"], r["dp3"]]).lines for r in got))
+            means = sorted(r["mean_w"] for r in got)
+            lengths = [r["end"] - r["start"] for r in got]
+            out.append(Signature(
+                id=f"{signature_id(name)}_changing", name=name, category=have.get(name) or guess_category(name),
+                phases=max(1, len(used)), power_w=means[len(means) // 2], power_tol=CHANGING_TOL,
+                dur_max_s=max(lengths) * 3, source="personal", confidence=min(0.95, 0.5 + 0.1 * len(got)), n=len(got),
+                longest_example_s=max(lengths), split=[1.0 / len(used) if i in used else 0.0 for i in range(3)] if used else None,
+                changing=True))
         return out
 
     # --- context labels --------------------------------------------------

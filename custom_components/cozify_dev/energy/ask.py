@@ -18,7 +18,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from . import fix, tell
-from .ai import short_text
+from .ai import PHASE_HINT, short_text
 from .appliance_types import TYPE_KEYS
 
 _LOGGER = logging.getLogger(__name__)
@@ -100,7 +100,7 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
             f"Only when a look-up would settle the question (at most {MAX_LOOKUPS}), each as 'kind: argument'. "
             "device_history: <device name> (what that device did around each event); presence: <FROM>/<TO> (whether "
             "someone was home); events: <FROM>/<TO> (the app's events in a period); profile: <appliance name> (its usual "
-            "power, length, phases, hours). FROM and TO are local YYYY-MM-DDTHH:MM. You are called again with the "
+            "power, length, phase, hours). FROM and TO are local YYYY-MM-DDTHH:MM. You are called again with the "
             "results and then give the answer."), "required": False, "selector": {"text": {"multiple": True}}}
     return out
 
@@ -169,6 +169,7 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "- If the owner describes a clear fault of the app itself (not a wrong appliance guess, which naming fixes), say so "
         "plainly in `answer`, and fill `fault`. The owner may "
         "then send a report to the maker; it is theirs to read, change and send.\n"
+        f"- {PHASE_HINT} When the owner asks which phase, say it.\n"
         "HOW TO ANSWER\n"
         "- Write `answer` and `remember` in the language of the owner's message (Swedish message, Swedish answer), even when "
         "the earlier turns, names and this text are in another language.\n"
