@@ -206,7 +206,7 @@ class NilmEngine:
         """Store a load that changed level as one event. It gets the name of the user's own appliance that changes level on
         the same phases once enough of its runs were named; before that it is a suggestion in the list of events."""
         cyc, mean, varied = kept
-        if self.skip_existing and self.store.has_cycle_near(cyc.start):
+        if self.skip_existing and self.store.has_cycle_near(cyc):
             self.skipped += 1
             return None
         top = self.library.match(cyc)
@@ -402,7 +402,7 @@ class NilmEngine:
 
     def _close(self, cyc: Cycle) -> Result | list[Result] | None:
         self._closed = (self._closed + [(cyc.start, cyc.end or cyc.start, list(cyc.dp))])[-STALE_KEEP:]
-        if self.skip_existing and self.store.has_cycle_near(cyc.start):
+        if self.skip_existing and self.store.has_cycle_near(cyc):
             self.skipped += 1
             return None
         masked = self.mask_pred(cyc.start, cyc.total_w) if self.mask_pred else None

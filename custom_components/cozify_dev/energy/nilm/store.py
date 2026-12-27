@@ -9,7 +9,7 @@ import threading
 from pathlib import Path
 
 from .categories import guess_category
-from .signatures import Cycle, lines_text
+from .signatures import Cycle, active_lines, lines_text
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS cycles (
@@ -133,10 +133,15 @@ class Store:
         return cur.lastrowid
 
     @_locked
-    def has_cycle_near(self, start: float, tol: float = 30.0) -> bool:
-        """True if a cycle starting within `tol` seconds is already stored."""
-        return self.db.execute("SELECT 1 FROM cycles WHERE start BETWEEN ? AND ? LIMIT 1",
-                               (start - tol, start + tol)).fetchone() is not None
+    def has_cycle_near(self, c: Cycle, tol: float = 30.0) -> bool:
+        """True if this event is stored already: one starting within `tol` seconds on a phase it shares. An event on other
+        phases at the same time is something else (an oven that pulses on L1 while the hob is used on L2 and L3), and so
+        is a steady one next to a load that changed level."""
+        for r in self.db.execute("SELECT dp1, dp2, dp3, mean_w FROM cycles WHERE start BETWEEN ? AND ?",
+                                 (c.start - tol, c.start + tol)):
+            if active_lines([r["dp1"], r["dp2"], r["dp3"]]) & c.lines and (not c.changing or r["mean_w"]):
+                return True
+        return False
 
     @_locked
     def get_cycle(self, cid: int) -> tuple[Cycle, sqlite3.Row] | None:
