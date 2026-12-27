@@ -138,7 +138,8 @@ def _norm(data: dict, appliances: list[str], devices: dict | None) -> dict:
 
 def _instructions(sentence: str, appliances: list[str], event: dict | None, now, devices: dict,
                   remembered: list[str], last, *, context: dict | None = None, results: dict | None = None,
-                  rejected: list[str] | None = None, allowed: list[str] | None = None, can_look: bool = False) -> str:
+                  rejected: list[str] | None = None, allowed: list[str] | None = None, can_look: bool = False,
+                  about: dict | None = None) -> str:
     look = ("- If you need something that is not given below, you may ask for one or two look-ups (`lookups`) from the "
             "list in that field; you are called again with the results. Otherwise say what you could not check.\n"
             if can_look else
@@ -146,8 +147,11 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
     convo = history(last)
     return (
         "You are the assistant of a home-energy app that learns which appliances ran, from the electricity meter. "
-        "The owner is talking to you about the unnamed event (or group of similar events) on screen, or about their "
-        "appliances. Talk with them like a thoughtful colleague who has the data in front of them.\n"
+        + ("The owner is talking to you about one of their own appliances, given below. "
+           if about else
+           "The owner is talking to you about the unnamed event (or group of similar events) on screen, or about their "
+           "appliances. ")
+        + "Talk with them like a thoughtful colleague who has the data in front of them.\n"
         "HOW TO READ THE MESSAGE\n"
         "- Decide what it is from its meaning, not its punctuation (a question often has no question mark): question, "
         "statement, correction or request (field `says`).\n"
@@ -187,7 +191,9 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "always type a name.\n"
         "DATA\n"
         f"Current local time: {now.strftime('%A %d %B %Y, %H:%M')}\n"
-        f"Unnamed event on screen (null if none): {json.dumps(event, ensure_ascii=False)}\n"
+        + (f"The appliance the owner is asking about, with what its page shows (kWh, cost in the currency given, times it "
+           f"ran): {json.dumps(about, ensure_ascii=False)}\n" if about else "")
+        + f"Unnamed event on screen (null if none): {json.dumps(event, ensure_ascii=False)}\n"
         + (f"Around the event: {json.dumps(context, ensure_ascii=False)}\n" if context else "")
         + f"Existing appliances (use these names exactly): {json.dumps(appliances, ensure_ascii=False)}\n"
         + (f"Other names you may use in `ruled_out` and `best`: {json.dumps(allowed, ensure_ascii=False)}\n" if allowed else "")
@@ -353,7 +359,7 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
                       event: dict | None, *, devices: dict | None = None, remembered: list[str] | None = None,
                       last=None, context: dict | None = None, results: dict | None = None,
                       rejected: list[str] | None = None, allowed: list[str] | None = None,
-                      can_look: bool = False) -> dict | None:
+                      can_look: bool = False, about: dict | None = None) -> dict | None:
     """What the AI Task made of the sentence, checked; None when off, failed or not usable. When the service refuses
     the structure (some refuse any they find too complex) the question is asked again in plain words and the
     reply in words is the answer."""
@@ -362,7 +368,8 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
         return None
     now = dt_util.now()
     instructions = _instructions(sentence, appliances, event, now, devices or {}, remembered or [], last,
-                                 context=context, results=results, rejected=rejected, allowed=allowed, can_look=can_look)
+                                 context=context, results=results, rejected=rejected, allowed=allowed, can_look=can_look,
+                                 about=about)
     try:
         data = await _call(hass, entity_id, instructions, _structure(appliances, list(devices or {}), can_look=can_look))
     except Exception as err:        # a missing, slow or wrong service must never break anything

@@ -16,6 +16,7 @@ from homeassistant.components import websocket_api
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from ..common import entries
 from ..const import MOVED_FROM
@@ -53,6 +54,8 @@ def meters(hass: HomeAssistant) -> list[dict]:
                 ents[key] = e.entity_id
         options = entry.options
         pricing = Pricing.from_options(options)
+        phase = reg.async_get(ents["pi_1"]) if ents.get("pi_1") else None
+        created = getattr(phase, "created_at", None)         # when the phase sensors began: their statistics go back no further
         from ..energy.learning import SHOWN      # the same switch as on the Energy dashboard: "Show in dashboard"
         out.append({
             "entry_id": entry.entry_id,
@@ -67,6 +70,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
             "advanced": bool(options.get("dashboard_advanced")),        # the switch on the Settings tab
             "pricing": {"configured": pricing.configured, "tariffs": pricing.transfer_type != FLAT,
                         "low": pricing.price_low, "high": pricing.price_high, "cheap_hours": pricing.cheap_hours},
+            "phase_since": dt_util.as_local(created).date().isoformat() if created else None,
             "entities": ents,
         })
     return out

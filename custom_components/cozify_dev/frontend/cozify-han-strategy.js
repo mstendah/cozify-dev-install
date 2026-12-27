@@ -101,7 +101,7 @@ const STR = {
     setup_hint: "Get started: three questions about your home", d_tap: "Tap an appliance for its consumption and cost.", d_now: "Now", d_today: "Today", d_week: "7 days", d_month: "This month", d_measured: "Measured by the device itself", d_derived: "Seen in its own temperature", d_named: "Named by you", d_guess: "A guess: confirm it if it is right", 
     flow_base: "Always on", period_title: "Last 7 days and this month", p_week: "7 days", p_month: "Month", p_none: "Collected from today on. Come back tomorrow.", per_total: "Total", fix_new: "New name", fix_rename: "Rename", fix_confirm: "It is right", fix_remove: "Remove", fix_wrong: "Wrong or unknown", fix_wrong_q: "Is the guess wrong, or do you not know what this is? These events are asked about again, and this guess is not made for this kind of consumption any more.", fix_remove_q: "Remove this appliance? Its events are asked about again.", misplaced: "The meter never reacts to {0} devices. Are they in the right rooms? (Configure → House and rooms)",
     q_started: "something started that drew", q_for: "for", q_times: "This has happened {0} times lately. Name it once and all of them are named.", q_tap: "Tap what it was:", q_other: "Something else? Write its name", q_save: "Save name", q_later: "Ask me later", q_never: "Never ask about this", q_done: "All caught up. New events show up here when something unknown starts.", q_phase1: "one phase", q_phaseN: "{0} phases",
-    cost_tab: "Cost", cost_total: "TOTAL COST", cost_period: "Period", cost_charts: "Consumption and price", cost_history: "History", cost_energy: "Energy", cost_fees: "Fixed fees", no_answer: "not answering", cost_collecting: "collecting history", cost_since: "Counting from {0}", cost_per_day: "Cost per day", cost_per_week: "Cost per week", cost_per_month: "Cost per month", price_power_t: "Power and price", power_per_phase: "Power per phase", cp_today: "Today", cp_24h: "24 h", cp_7d: "7 days", cp_month: "Month", cp_year: "Year", cpt_today: "TODAY", cpt_24h: "LAST 24 H", cpt_7d: "LAST 7 DAYS", cpt_month: "THIS MONTH", cpt_year: "THIS YEAR", disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.", today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month", flow_unknown: "Not identified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
+    cost_tab: "Cost", cost_total: "TOTAL COST", cost_period: "Period", cost_charts: "Consumption and price", cost_history: "History", cost_energy: "Energy", cost_fees: "Fixed fees", no_answer: "not answering", cost_collecting: "collecting history", cost_since: "Counting from {0}", cost_missing: "Some hours are missing", from_date: "from {0}", avg_power_day: "Average power per day", avg_power_week: "Average power per week", avg_price_day: "Average price per day", avg_price_week: "Average price per week", cost_per_day: "Cost per day", cost_per_week: "Cost per week (the date is the first day of the week)", cost_per_month: "Cost per month", price_power_t: "Power and price", power_per_phase: "Power per phase", cp_today: "Today", cp_24h: "24 h", cp_7d: "7 days", cp_month: "Month", cp_year: "Year", cpt_today: "TODAY", cpt_24h: "LAST 24 H", cpt_7d: "LAST 7 DAYS", cpt_month: "THIS MONTH", cpt_year: "THIS YEAR", disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.", today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month", flow_unknown: "Not identified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
     
     q_waiting: "{0} more waiting", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", 
     running_w: "Running", off_w: "Off", today_w: "today", needs_attention: "Needs attention", all_ok: "Everything works",
@@ -176,7 +176,7 @@ const STR = {
     setup_hint: "Kom igång: tre frågor om ditt hem", d_tap: "Tryck på en apparat för att se förbrukning och kostnad.", d_now: "Nu", d_today: "I dag", d_week: "7 dagar", d_month: "Den här månaden", d_measured: "Mäts av enheten själv", d_derived: "Syns i sin egen temperatur", d_named: "Namngiven av dig", d_guess: "En gissning: bekräfta om den stämmer", 
     flow_base: "Alltid på", period_title: "Senaste 7 dagarna och den här månaden", p_week: "7 dagar", p_month: "Månad", p_none: "Samlas in från och med i dag. Titta igen i morgon.", per_total: "Totalt", fix_new: "Nytt namn", fix_rename: "Byt namn", fix_confirm: "Den stämmer", fix_remove: "Ta bort", fix_wrong: "Fel eller okänd", fix_wrong_q: "Är gissningen fel, eller vet du inte vad det här är? Händelserna frågas om igen, och den här gissningen görs inte längre för den här sortens förbrukning.", fix_remove_q: "Ta bort den här apparaten? Dess händelser frågas om igen.", misplaced: "Mätaren reagerar aldrig på {0} enheter. Ligger de i rätt rum? (Konfigurera → Hus och rum)",
     q_started: "startade något som drog", q_for: "i", q_times: "Det här har hänt {0} gånger på sistone. Döp det en gång, så får alla namnet.", q_tap: "Tryck på vad det var:", q_other: "Något annat? Skriv namnet", q_save: "Spara namn", q_later: "Fråga senare", q_never: "Fråga aldrig om detta", q_done: "Allt är besvarat. Nya händelser visas här när något okänt startar.", q_phase1: "en fas", q_phaseN: "{0} faser",
-    cost_tab: "Kostnad", cost_total: "TOTAL KOSTNAD", cost_period: "Period", cost_charts: "Förbrukning och pris", cost_history: "Historik", cost_energy: "Energi", cost_fees: "Fasta avgifter", no_answer: "svarar inte", cost_collecting: "samlar historik", cost_since: "Räknar från {0}", cost_per_day: "Kostnad per dygn", cost_per_week: "Kostnad per vecka", cost_per_month: "Kostnad per månad", price_power_t: "Effekt och elpris", power_per_phase: "Effekt per fas", cp_today: "Idag", cp_24h: "24 h", cp_7d: "7 dagar", cp_month: "Månad", cp_year: "År", cpt_today: "IDAG", cpt_24h: "SENASTE 24 H", cpt_7d: "SENASTE 7 DYGN", cpt_month: "DENNA MÅNAD", cpt_year: "DETTA ÅR", disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.", today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad", flow_unknown: "Inte identifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag", flow_total: "I dag",
+    cost_tab: "Kostnad", cost_total: "TOTAL KOSTNAD", cost_period: "Period", cost_charts: "Förbrukning och pris", cost_history: "Historik", cost_energy: "Energi", cost_fees: "Fasta avgifter", no_answer: "svarar inte", cost_collecting: "samlar historik", cost_since: "Räknar från {0}", cost_missing: "Några timmar saknas", from_date: "från {0}", avg_power_day: "Medeleffekt per dygn", avg_power_week: "Medeleffekt per vecka", avg_price_day: "Medelpris per dygn", avg_price_week: "Medelpris per vecka", cost_per_day: "Kostnad per dygn", cost_per_week: "Kostnad per vecka (datumet är veckans första dag)", cost_per_month: "Kostnad per månad", price_power_t: "Effekt och elpris", power_per_phase: "Effekt per fas", cp_today: "Idag", cp_24h: "24 h", cp_7d: "7 dagar", cp_month: "Månad", cp_year: "År", cpt_today: "IDAG", cpt_24h: "SENASTE 24 H", cpt_7d: "SENASTE 7 DYGN", cpt_month: "DENNA MÅNAD", cpt_year: "DETTA ÅR", disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.", today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad", flow_unknown: "Inte identifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag", flow_total: "I dag",
     
     q_waiting: "{0} till väntar", q_today: "Idag", q_yesterday: "Igår", q_min: "min", 
     running_w: "Igång", off_w: "Av", today_w: "i dag", needs_attention: "Behöver åtgärd", all_ok: "Allt fungerar",
@@ -251,7 +251,7 @@ const STR = {
     setup_hint: "Aloita: kolme kysymystä kodistasi", d_tap: "Napauta laitetta nähdäksesi kulutuksen ja kustannuksen.", d_now: "Nyt", d_today: "Tänään", d_week: "7 päivää", d_month: "Tämä kuukausi", d_measured: "Laite mittaa itse", d_derived: "Näkyy omassa lämpötilassaan", d_named: "Sinun nimeämäsi", d_guess: "Arvaus: vahvista, jos se on oikein", 
     flow_base: "Aina päällä", period_title: "Viimeiset 7 päivää ja tämä kuukausi", p_week: "7 päivää", p_month: "Kuukausi", p_none: "Kerätään tästä päivästä alkaen. Katso huomenna uudelleen.", per_total: "Yhteensä", fix_new: "Uusi nimi", fix_rename: "Nimeä uudelleen", fix_confirm: "Se on oikein", fix_remove: "Poista", fix_wrong: "Väärä tai tuntematon", fix_wrong_q: "Onko arvaus väärä, tai etkö tiedä mikä tämä on? Tapahtumista kysytään uudelleen, eikä tätä arvausta enää tehdä tällaiselle kulutukselle.", fix_remove_q: "Poistetaanko tämä laite? Sen tapahtumista kysytään uudelleen.", misplaced: "Mittari ei koskaan reagoi {0} laitteeseen. Ovatko ne oikeissa huoneissa? (Määritä → Talo ja huoneet)",
     q_started: "käynnistyi jotain, joka otti", q_for: "", q_times: "Tämä on tapahtunut {0} kertaa viime aikoina. Nimeä kerran, niin kaikki saavat nimen.", q_tap: "Napauta, mikä se oli:", q_other: "Jokin muu? Kirjoita nimi", q_save: "Tallenna nimi", q_later: "Kysy myöhemmin", q_never: "Älä kysy tästä enää", q_done: "Kaikkeen on vastattu. Uudet tapahtumat näkyvät tässä, kun jotain tuntematonta käynnistyy.", q_phase1: "yksi vaihe", q_phaseN: "{0} vaihetta",
-    cost_tab: "Kustannus", cost_total: "KOKONAISKUSTANNUS", cost_period: "Jakso", cost_charts: "Kulutus ja hinta", cost_history: "Historia", cost_energy: "Energia", cost_fees: "Kiinteät maksut", no_answer: "ei vastaa", cost_collecting: "kerätään historiaa", cost_since: "Laskettu {0} alkaen", cost_per_day: "Kustannus päivässä", cost_per_week: "Kustannus viikossa", cost_per_month: "Kustannus kuukaudessa", price_power_t: "Teho ja sähkön hinta", power_per_phase: "Teho vaiheittain", cp_today: "Tänään", cp_24h: "24 h", cp_7d: "7 päivää", cp_month: "Kuukausi", cp_year: "Vuosi", cpt_today: "TÄNÄÄN", cpt_24h: "VIIMEISET 24 H", cpt_7d: "VIIMEISET 7 PÄIVÄÄ", cpt_month: "TÄMÄ KUUKAUSI", cpt_year: "TÄMÄ VUOSI", disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.", today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi", flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään", flow_total: "Tänään",
+    cost_tab: "Kustannus", cost_total: "KOKONAISKUSTANNUS", cost_period: "Jakso", cost_charts: "Kulutus ja hinta", cost_history: "Historia", cost_energy: "Energia", cost_fees: "Kiinteät maksut", no_answer: "ei vastaa", cost_collecting: "kerätään historiaa", cost_since: "Laskettu {0} alkaen", cost_missing: "Joitakin tunteja puuttuu", from_date: "alkaen {0}", avg_power_day: "Keskiteho päivässä", avg_power_week: "Keskiteho viikossa", avg_price_day: "Keskihinta päivässä", avg_price_week: "Keskihinta viikossa", cost_per_day: "Kustannus päivässä", cost_per_week: "Kustannus viikossa (päivämäärä on viikon ensimmäinen päivä)", cost_per_month: "Kustannus kuukaudessa", price_power_t: "Teho ja sähkön hinta", power_per_phase: "Teho vaiheittain", cp_today: "Tänään", cp_24h: "24 h", cp_7d: "7 päivää", cp_month: "Kuukausi", cp_year: "Vuosi", cpt_today: "TÄNÄÄN", cpt_24h: "VIIMEISET 24 H", cpt_7d: "VIIMEISET 7 PÄIVÄÄ", cpt_month: "TÄMÄ KUUKAUSI", cpt_year: "TÄMÄ VUOSI", disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.", today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi", flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään", flow_total: "Tänään",
     
     q_waiting: "{0} odottaa vielä", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min", 
     running_w: "Päällä", off_w: "Pois", today_w: "tänään", needs_attention: "Vaatii huomiota", all_ok: "Kaikki toimii",
@@ -601,15 +601,28 @@ function costTab(m, e, l, lux, apex, hass) {
     options: Object.fromEntries(COST_PERIODS.map((p) => [p, T(l, `cp_${p}`)])),
     titles: Object.fromEntries(COST_PERIODS.map((p) => [p, T(l, `cpt_${p}`)])),
     suffix: Object.fromEntries(COST_PERIODS.map((p) => [p, T(l, `cp_${p}`).toLowerCase()])),
-    collecting: T(l, "cost_collecting"), since: T(l, "cost_since"), history: T(l, "cost_history"), comma: comma_of(l), chipsType: CHIPS_TYPE, fmtJs: fmtJs(l),
+    collecting: T(l, "cost_collecting"), since: T(l, "cost_since"), missing: T(l, "cost_missing"), history: T(l, "cost_history"), comma: comma_of(l), chipsType: CHIPS_TYPE, fmtJs: fmtJs(l),
   };
   const pr = e.price_total || e.price_current;
   // The bars are read from the quarter-hour costs the integration keeps, the same figures as the totals above them
   // (the statistics of the cost sensors would not show a past that was filled in afterwards).
   const bars = (period, count, text) => e.cost_today && m.entry_id ? [{ type: "heading", heading: text, heading_style: "subtitle" },
     { type: BARS_TYPE, entry_id: m.entry_id, entity: e.cost_today, period, count, unit: CURRENCY[unit] || unit || "€",
-      texts: { energy: T(l, "cost_energy"), fees: T(l, "cost_fees"), empty: T(l, "cost_collecting") },
+      texts: { energy: T(l, "cost_energy"), fees: T(l, "cost_fees"), empty: T(l, "cost_collecting"), kw: T(l, "kw_axis"), cprice: T(l, "price_axis") },
       grid_options: { columns: "full", rows: "auto" } }] : [];
+  // Month and Year: power and price from the quarter-hour record (it goes back as far as the total above does), per day for
+  // the month and per week for the year. The statistics of the power sensors begin when the sensors did.
+  const recordBars = (period, count, metric, accent, titleKey) => ({ type: BARS_TYPE, entry_id: m.entry_id, entity: e.cost_today, period,
+    count, metric, accent, title: T(l, titleKey), unit: "", texts: { kw: T(l, "kw_axis"), cprice: T(l, "price_axis"), empty: T(l, "cost_collecting") },
+    grid_options: { columns: "full", rows: "auto" } });
+  const recordSeries = (hours, title, price, fallback) => ({ type: SERIES_TYPE, entry_id: m.entry_id, hours, title, price, fallback,
+    texts: { kw: T(l, "kw_axis"), cprice: T(l, "price_axis") } });
+  const fromDate = (period) => {
+    const first = m.phase_since, now = new Date();
+    const begin = period === "month" ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01` : `${now.getFullYear()}-01-01`;
+    if (!first || first <= begin) return "";
+    return " · " + T(l, "from_date").replace("{0}", dayMonth(new Date(first + "T12:00:00"), hass.locale || {}, lang(hass)));
+  };
   const history = [...bars("day", 14, T(l, "cost_per_day")), ...bars("week", 12, T(l, "cost_per_week")),
     ...bars("month", 12, T(l, "cost_per_month"))];
   const title = T(l, "cost_tab");
@@ -634,7 +647,13 @@ function costTab(m, e, l, lux, apex, hass) {
   const phases = [e.pi_1, e.pi_2, e.pi_3].filter(Boolean);
   const PH = ["#42a5f5", "#ffa726", "#66bb6a"];
   const charts = [];
+  const fromRecord = e.cost_today && m.entry_id;
   if (e.pi_0) charts.push({ kind: "live", title: pr ? T(l, "price_power_t") : T(l, "power_now"), chart: {
+    overrides: fromRecord ? {
+      "24h": (apex) => [recordSeries(24, apex.header.title, !!pr, apex)],
+      "7d": (apex) => [recordSeries(168, apex.header.title, !!pr, apex)],
+      month: [recordBars("day", "month", "power", "255,167,38", "avg_power_day"), ...(pr ? [recordBars("day", "month", "price", "66,165,245", "avg_price_day")] : [])],
+      year: [recordBars("week", "year", "power", "255,167,38", "avg_power_week"), ...(pr ? [recordBars("week", "year", "price", "66,165,245", "avg_price_week")] : [])] } : {},
     apex_config: { chart: { height: 240 }, legend: { show: true } },
     series: [
       { entity: e.pi_0, name: T(l, "power_now"), type: "area", color: "#ffa726", opacity: 0.25, stroke_width: 2, yaxis_id: "w", extend_to: false, transform: "return x / 1000;", show: { legend_value: false } },
@@ -642,6 +661,7 @@ function costTab(m, e, l, lux, apex, hass) {
     yaxis: [{ id: "w", min: 0, decimals: 1, apex_config: { tickAmount: 4, title: { text: T(l, "kw_axis") } } },
       ...(pr ? [{ id: "c", min: 0, decimals: 1, opposite: true, apex_config: { tickAmount: 4, title: { text: T(l, "price_axis") } } }] : [])] } });
   if (phases.length === 3) charts.push({ kind: "live", title: T(l, "power_per_phase"), chart: {
+    title_extra: { month: fromDate("month"), year: fromDate("year") },      // the phases have no record of their own: say where their statistics begin
     stacked: true, apex_config: { chart: { height: 220 }, legend: { show: true } },
     series: phases.map((id, i) => ({ entity: id, name: `L${i + 1}`, type: "area", color: PH[i], opacity: 0.35, stroke_width: 1.5, extend_to: false, transform: "return x / 1000;", show: { legend_value: false } })),
     yaxis: [{ min: 0, decimals: 1, apex_config: { tickAmount: 4, title: { text: T(l, "kw_axis") } } }] } });
@@ -1008,7 +1028,9 @@ function chipRow(items, lux) {
 
 // The Cost page opens on Today, as the Energy page does. The period is kept by the server (one select entity), so a
 // dashboard that is opened puts it back on Today; the choice then lives for the visit.
+let costChosenAt = 0;       // when the user last tapped a period: a page that is generated again just after is not a page that is opened
 function resetCostPeriod(hass, list) {
+  if (Date.now() - costChosenAt < 180000) return;     // the first tap on a period was put back on Today by the page's own regeneration
   try {
     for (const m of list) {
       const id = (m.entities || {}).cost_period, st = id && hass.states[id];
@@ -1180,21 +1202,49 @@ class CozifyChipsCard extends HTMLElement {
     bar.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => this._go(items[Number(b.dataset.i)])));
   }
   _go(x) {
+    if (x.option !== undefined) costChosenAt = Date.now();
     if (x.option !== undefined) this._hass.callService(this._c.entity.split(".")[0], "select_option", { entity_id: this._c.entity, option: x.option });
     else if (x.path) { history.pushState(null, "", x.path); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } })); }
   }
 }
 if (!customElements.get(CHIPS_TAG)) customElements.define(CHIPS_TAG, CozifyChipsCard);
 
+// A date as day and month in the order of the user's settings (21.12. or 12/21 or 12-21); without a date setting, the number
+// format tells the region (a comma as the decimal separator is day first), else the language decides.
+function dayMonth(date, loc, lang) {
+  const f = loc.date_format, nf = loc.number_format, d = date.getDate(), m = date.getMonth() + 1;
+  if (f === "DMY" || (f !== "MDY" && f !== "YMD" && (nf === "decimal_comma" || nf === "space_comma"))) return `${d}.${m}.`;
+  if (f === "MDY") return `${m}/${d}`;
+  if (f === "YMD") return `${m}-${d}`;
+  return date.toLocaleDateString(lang, { day: "numeric", month: "numeric" });
+}
+
 // The cost per day, week or month as flat bars from the quarter-hour costs the integration keeps (websocket
 // cozify/han_cost_bars). The fixed fees are a lighter part of each bar, so the bars of a month add up to the month's
 // total. The first bar is dashed while the figures begin in the middle of it.
 const BARS_TAG = `${TYPE}-bars-card`;
 const BARS_TYPE = `custom:${BARS_TAG}`;
+const SERIES_TAG = `${TYPE}-series-card`;
+const SERIES_TYPE = `custom:${SERIES_TAG}`;
 class CozifyBarsCard extends HTMLElement {
-  setConfig(config) { this._c = config; this._load(true); this._paint(); }
+  setConfig(config) { this._c = config; this._sel = null; this._load(true); this._paint(); }
   set hass(hass) { this._hass = hass; this._load(false); this._paint(); }
   getCardSize() { return 4; }
+  connectedCallback() {
+    this._away = (ev) => { if (this._sel !== null && !(ev.composedPath && ev.composedPath().includes(this))) { this._sel = null; this._paint(); } };
+    document.addEventListener("pointerdown", this._away, true);
+  }
+  disconnectedCallback() { document.removeEventListener("pointerdown", this._away, true); }
+  // count: a number, "month" (the days of this month so far) or "year" (the weeks of this year so far, the first one may begin in the old year)
+  _count() {
+    const c = this._c.count, now = new Date();
+    if (c === "month") return now.getDate();
+    if (c === "year") {
+      const monday = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+      return Math.round((monday(now) - monday(new Date(now.getFullYear(), 0, 1))) / 6048e5) + 1;
+    }
+    return c;
+  }
   _load(force) {
     const h = this._hass, c = this._c;
     if (!h || !c) return;
@@ -1202,7 +1252,7 @@ class CozifyBarsCard extends HTMLElement {
     if (this._busy) return;
     if (!force && this._at && (now - this._at < 15000 || (sig === this._sig && now - this._at < 60000))) return;
     this._busy = true; this._at = now; this._sig = sig;
-    h.callWS({ type: `${DOMAIN}/han_cost_bars`, entry_id: c.entry_id, period: c.period, count: c.count })
+    h.callWS({ type: `${DOMAIN}/han_cost_bars`, entry_id: c.entry_id, period: c.period, count: this._count() })
       .then((r) => { this._data = r; this._busy = false; this._paint(); }, () => { this._busy = false; });
   }
   _paint() {
@@ -1210,9 +1260,13 @@ class CozifyBarsCard extends HTMLElement {
     if (!this._root) {
       this._root = this.attachShadow({ mode: "open" });
       this._root.innerHTML = `<style>:host { display: block; }
-        .card { border-radius: 16px; border: 1px solid rgba(255,255,255,0.10); padding: 12px 12px 8px; background: var(--ha-card-background, var(--card-background-color)); }
+        .card { position: relative; border-radius: 16px; border: 1px solid rgba(255,255,255,0.10); padding: 10px 12px 8px; background: var(--ha-card-background, var(--card-background-color)); }
+        .title { font-size: 12px; font-weight: 700; letter-spacing: .5px; color: var(--secondary-text-color); margin-bottom: 2px; }
+        .tip { min-height: 18px; font-size: 12px; font-weight: 600; color: var(--primary-text-color); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .plot { display: flex; align-items: flex-end; gap: 6px; height: 132px; }
-        .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; }
+        .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+        .col.sel .bar { filter: brightness(1.35); }
+        .col.sel .val { color: var(--primary-text-color); }
         .val { font-size: 10px; text-align: center; color: var(--secondary-text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px; }
         .bar { display: flex; flex-direction: column; justify-content: flex-end; }
         .bar i { display: block; width: 100%; }
@@ -1225,32 +1279,50 @@ class CozifyBarsCard extends HTMLElement {
         .legend { display: flex; gap: 12px; margin-top: 8px; font-size: 11px; color: var(--secondary-text-color); }
         .legend b { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
         .empty { padding: 24px 0; text-align: center; color: var(--secondary-text-color); font-size: 13px; }</style><div class="card"></div>`;
+      const card = this._root.querySelector(".card");
+      const colOf = (ev) => { const x = ev.target.closest && ev.target.closest(".col"); return x ? Number(x.dataset.i) : null; };
+      // a mouse shows the bar under it; a tap (touch, pen or click) selects it and a second tap on it, or a tap elsewhere, lets go
+      card.addEventListener("pointerover", (ev) => { if (ev.pointerType === "mouse") { const i = colOf(ev); if (i !== null && i !== this._sel) { this._sel = i; this._hover = true; this._paint(); } } });
+      card.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && this._hover && this._sel !== null) { this._sel = null; this._paint(); } });
+      card.addEventListener("click", (ev) => { const i = colOf(ev); if (i === null) return; this._hover = false; this._sel = this._sel === i ? null : i; this._paint(); });
+      card.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { const i = colOf(ev); if (i !== null) { ev.preventDefault(); this._hover = false; this._sel = this._sel === i ? null : i; this._paint(); } } });
     }
     const c = this._c, d = this._data, loc = this._hass.locale || {}, lang = loc.language || "en";
     const num = (v, dg) => fmtNum(v, dg, lang, loc.number_format);
     this._root.host.style.setProperty("--acc", c.accent || "255,167,38");
+    const t = c.texts || {}, metric = c.metric || "cost";
+    const unit = metric === "power" ? (t.kw || "kW") : metric === "price" ? (t.cprice || "c/kWh") : (c.unit || "");
+    const val = (b) => (metric === "power" ? b.avg_kw : metric === "price" ? b.avg_price : b.cost);
     let bars = (d && d.bars) || [];
     while (bars.length > 1 && !bars[0].quarters) bars = bars.slice(1);
-    const t = c.texts || {};
     let html;
     if (!bars.length || bars.every((b) => !b.quarters)) html = `<div class="empty">${esc(t.empty || "")}</div>`;
     else {
-      const max = Math.max(...bars.map((b) => b.cost), 1e-9), plot = 100;
+      const max = Math.max(...bars.map((b) => val(b) || 0), 1e-9), plot = 100;
+      const when = (b) => {
+        const day = new Date(b.start + "T12:00:00");
+        if (c.period === "month") return day.toLocaleDateString(lang, { month: "long", year: "numeric" });
+        if (c.period === "week") return `${dayMonth(day, loc, lang)}–${dayMonth(new Date(b.end + "T12:00:00"), loc, lang)}`;
+        return day.toLocaleDateString(lang, { weekday: "short" }) + " " + dayMonth(day, loc, lang);
+      };
       const label = (b) => {
         const day = new Date(b.start + "T12:00:00");
         if (c.period === "month") return day.toLocaleDateString(lang, { month: "short" });
-        if (c.period === "week") return day.toLocaleDateString(lang, { day: "numeric", month: "numeric" });
+        if (c.period === "week") return dayMonth(day, loc, lang);
         return day.toLocaleDateString(lang, { day: "numeric" });
       };
+      const dg = metric === "cost" ? 2 : metric === "power" ? 2 : 1;
+      const tip = (b) => (val(b) === null || val(b) === undefined ? `${when(b)}: –` : `${when(b)}: ${num(val(b), dg)} ${unit}${metric === "cost" ? "" : ""} · ${num(b.kwh, 1)} kWh`);
+      const anyFees = metric === "cost" && bars.some((b) => b.fees > 0);
       const cols = bars.map((b, i) => {
-        const h = Math.max(b.cost > 0 ? 2 : 0, (b.cost / max) * plot), fh = b.cost > 0 ? (b.fees / b.cost) * h : 0;
-        const show = bars.length <= 8 || i === bars.length - 1 || b.cost === max;
-        const tip = `${label(b)}: ${num(b.cost, 2)} ${c.unit || ""} · ${num(b.kwh, 1)} kWh`;
-        return `<div class="col" title="${esc(tip)}"><div class="val">${show ? esc(num(b.cost, b.cost >= 100 ? 0 : 1)) : ""}</div>
+        const v = val(b) || 0, h = Math.max(v > 0 ? 2 : 0, (v / max) * plot), fh = metric === "cost" && b.cost > 0 ? (b.fees / b.cost) * h : 0;
+        const show = bars.length <= 8 || i === bars.length - 1 || v === max;
+        return `<div class="col${this._sel === i ? " sel" : ""}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(tip(b))}"><div class="val">${show && v ? esc(num(v, v >= 100 ? 0 : 1)) : ""}</div>
           <div class="bar${b.partial ? " part" : ""}" style="height:${h}%"><i class="fees" style="height:${fh}%"></i><i class="energy${fh ? "" : " top"}" style="height:${h - fh}%; flex: 1 1 auto"></i></div></div>`;
       }).join("");
-      html = `<div class="plot">${cols}</div><div class="labels">${bars.map((b) => `<span>${esc(label(b))}</span>`).join("")}</div>
-        <div class="legend"><span><b style="background:rgb(${c.accent || "255,167,38"})"></b>${esc(t.energy || "")}</span><span><b style="background:rgba(120,144,156,0.8)"></b>${esc(t.fees || "")}</span><span>${esc(c.unit || "")}</span></div>`;
+      const sel = this._sel !== null && bars[this._sel] ? tip(bars[this._sel]) : "";
+      html = `${c.title ? `<div class="title">${esc(c.title)}</div>` : ""}<div class="tip">${esc(sel)}</div><div class="plot">${cols}</div><div class="labels">${bars.map((b) => `<span>${esc(label(b))}</span>`).join("")}</div>
+        <div class="legend">${metric === "cost" ? `<span><b style="background:rgb(${c.accent || "255,167,38"})"></b>${esc(t.energy || "")}</span>` : ""}${anyFees ? `<span><b style="background:rgba(120,144,156,0.8)"></b>${esc(t.fees || "")}</span>` : ""}<span>${esc(unit)}</span></div>`;
     }
     const box = this._root.querySelector(".card");
     if (box.dataset.h === html) return;
@@ -1258,6 +1330,108 @@ class CozifyBarsCard extends HTMLElement {
   }
 }
 if (!customElements.get(BARS_TAG)) customElements.define(BARS_TAG, CozifyBarsCard);
+
+// The power and the price of the last 24 hours or 7 days, one point per quarter hour, from the record the integration keeps.
+// Where the record does not cover the window (or does not answer) the chart of the sensors' statistics is shown instead.
+class CozifySeriesCard extends HTMLElement {
+  setConfig(config) { this._c = config; this._data = null; this._fb = null; this._at = 0; this._load(true); this._paint(); }
+  set hass(hass) {
+    this._hass = hass; this._load(false); this._paint();
+    if (this._fb) this._fb.hass = hass;
+  }
+  getCardSize() { return 5; }
+  _load(force) {
+    const h = this._hass, c = this._c, now = Date.now();
+    if (!h || !c || this._busy) return;
+    if (!force && this._at && now - this._at < 60000) return;
+    this._busy = true; this._at = now;
+    h.callWS({ type: `${DOMAIN}/han_cost_series`, entry_id: c.entry_id, hours: c.hours })
+      .then((r) => { this._data = r; this._busy = false; this._paint(); }, () => { this._data = { rows: [], covers: false }; this._busy = false; this._paint(); });
+  }
+  async _fallback() {
+    if (this._fb || this._fbBusy || this._fbFailed) return;
+    this._fbBusy = true;
+    try {
+      const helpers = await window.loadCardHelpers();
+      this._fb = helpers.createCardElement(this._c.fallback);
+      this._fb.hass = this._hass;
+    } catch (e) { this._fbFailed = true; }          // the chart stays empty
+    this._fbBusy = false;
+    this._paint();
+  }
+  _paint() {
+    if (!this._c || !this._hass || !this._data) return;
+    if (!this._root) {
+      this._root = this.attachShadow({ mode: "open" });
+      this._root.innerHTML = `<style>:host { display: block; }
+        .card { border-radius: 16px; border: 1px solid rgba(255,255,255,0.10); padding: 10px 12px 8px; background: var(--ha-card-background, var(--card-background-color)); }
+        .title { font-size: 12px; font-weight: 700; letter-spacing: .5px; color: var(--secondary-text-color); }
+        .tip { min-height: 18px; font-size: 12px; font-weight: 600; color: var(--primary-text-color); margin: 2px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        svg { display: block; touch-action: pan-y; max-width: 100%; }
+        .legend { display: flex; gap: 12px; margin-top: 4px; font-size: 11px; color: var(--secondary-text-color); }
+        .legend b { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; }
+        .fb { display: block; }</style><div class="card"></div><div class="fb"></div>`;
+    }
+    const card = this._root.querySelector(".card"), fb = this._root.querySelector(".fb");
+    const rows = this._data.rows || [];
+    if (!this._data.covers || rows.length < 4) {                          // the record does not reach back far enough: the statistics
+      card.style.display = "none"; fb.style.display = "block";
+      this._fallback();
+      if (this._fb && !fb.contains(this._fb)) fb.replaceChildren(this._fb);
+      return;
+    }
+    fb.style.display = "none"; card.style.display = "block";
+    const c = this._c, t = c.texts || {}, loc = this._hass.locale || {}, lang = loc.language || "en";
+    const num = (v, dg) => fmtNum(v, dg, lang, loc.number_format);
+    const W = Math.max(240, Math.round(this.getBoundingClientRect().width || 340)), H = 190, L = 34, R = c.price ? 38 : 8, T = 8, B = 22, pw = W - L - R, ph = H - T - B;
+    const t0 = rows[0][0], t1 = rows[rows.length - 1][0] + 900, span = Math.max(1, t1 - t0);
+    const maxKw = Math.max(0.5, ...rows.map((r) => r[1])), prices = rows.map((r) => r[2]).filter((v) => v !== null);
+    const maxP = Math.max(1, ...prices), minP = Math.min(0, ...prices);
+    const X = (ts) => L + ((ts - t0) / span) * pw;
+    const Yk = (v) => T + ph - (v / maxKw) * ph;
+    const Yp = (v) => T + ph - ((v - minP) / (maxP - minP)) * ph;
+    let kw = "", price = "", area = "";
+    rows.forEach((r, i) => {
+      kw += `${i ? "L" : "M"}${X(r[0]).toFixed(1)},${Yk(r[1]).toFixed(1)}`;
+      if (r[2] !== null) price += `${price ? "L" : "M"}${X(r[0]).toFixed(1)},${Yp(r[2]).toFixed(1)}L${X(r[0] + 900).toFixed(1)},${Yp(r[2]).toFixed(1)}`;
+    });
+    area = `${kw}L${X(rows[rows.length - 1][0]).toFixed(1)},${T + ph}L${X(t0).toFixed(1)},${T + ph}Z`;
+    const ticks = [];
+    const stepH = c.hours > 24 ? 24 : 6;
+    for (let ts = Math.ceil(t0 / (stepH * 3600)) * stepH * 3600; ts < t1; ts += stepH * 3600) {
+      const d = new Date(ts * 1000);
+      ticks.push(`<text x="${X(ts).toFixed(1)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="var(--secondary-text-color)">${c.hours > 24 ? d.toLocaleDateString(lang, { weekday: "short" }) : d.toLocaleTimeString(lang, { hour: "2-digit", minute: "2-digit" })}</text>`);
+    }
+    const grid = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W - R}" y1="${(T + ph - f * ph).toFixed(1)}" y2="${(T + ph - f * ph).toFixed(1)}" stroke="rgba(255,255,255,0.08)"/>`
+      + `<text x="${L - 4}" y="${(T + ph - f * ph + 3).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--secondary-text-color)">${num(maxKw * f, maxKw < 5 ? 1 : 0)}</text>`
+      + (c.price ? `<text x="${W - R + 4}" y="${(T + ph - f * ph + 3).toFixed(1)}" font-size="10" fill="var(--secondary-text-color)">${num(minP + (maxP - minP) * f, 0)}</text>` : "")).join("");
+    const sel = this._sel !== undefined && rows[this._sel] ? rows[this._sel] : null;
+    const mark = sel ? `<line x1="${X(sel[0]).toFixed(1)}" x2="${X(sel[0]).toFixed(1)}" y1="${T}" y2="${T + ph}" stroke="rgba(255,255,255,0.55)" stroke-dasharray="3 3"/>` : "";
+    const tip = sel ? `${new Date(sel[0] * 1000).toLocaleString(lang, { weekday: "short", hour: "2-digit", minute: "2-digit" })}: ${num(sel[1], 2)} ${t.kw || "kW"}${sel[2] !== null && c.price ? ` · ${num(sel[2], 1)} ${t.cprice || "c/kWh"}` : ""}` : "";
+    const html = `<div class="title">${esc(c.title || "")}</div><div class="tip">${esc(tip)}</div>
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+        <defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="rgb(255,167,38)" stop-opacity="0.35"/><stop offset="1" stop-color="rgb(255,167,38)" stop-opacity="0"/></linearGradient></defs>
+        ${grid}<path d="${area}" fill="url(#g)"/><path d="${kw}" fill="none" stroke="rgb(255,167,38)" stroke-width="1.8" stroke-linejoin="round" style="filter: drop-shadow(0 0 3px rgba(255,167,38,0.6))"/>
+        ${c.price ? `<path d="${price}" fill="none" stroke="rgb(66,165,245)" stroke-width="1.6" stroke-linejoin="round"/>` : ""}${mark}${ticks.join("")}</svg>
+      <div class="legend"><span><b style="background:rgb(255,167,38)"></b>${esc(t.kw || "kW")}</span>${c.price ? `<span><b style="background:rgb(66,165,245)"></b>${esc(t.cprice || "c/kWh")}</span>` : ""}</div>`;
+    if (card.dataset.h !== html) {
+      card.dataset.h = html; card.innerHTML = html;
+      const svg = card.querySelector("svg");
+      const pick = (ev) => {
+        const box = svg.getBoundingClientRect(), x = ((ev.clientX - box.left) / box.width) * W;
+        const ts = t0 + ((x - L) / pw) * span;
+        let best = 0;
+        rows.forEach((r, i) => { if (Math.abs(r[0] + 450 - ts) < Math.abs(rows[best][0] + 450 - ts)) best = i; });
+        if (this._sel !== best) { this._sel = best; this._paint(); }
+      };
+      svg.addEventListener("pointermove", pick);
+      svg.addEventListener("pointerdown", pick);
+      svg.addEventListener("pointerleave", (ev) => { if (ev.pointerType === "mouse" && this._sel !== undefined) { this._sel = undefined; this._paint(); } });
+    }
+  }
+}
+if (!customElements.get(SERIES_TAG)) customElements.define(SERIES_TAG, CozifySeriesCard);
+
 
 const earlier = customElements.get(`ll-strategy-dashboard-${TYPE}`);
 if (earlier && earlier !== CozifyHanDashboardStrategy) {

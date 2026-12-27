@@ -110,6 +110,17 @@ class Chats:
         t["ids"] = merged[:MAX_IDS]
         return t
 
+    def about(self, name: str, now: float | None = None) -> dict:
+        """The conversation about one of the owner's appliances, apart from those about events; made when there is none."""
+        for t in self.threads:
+            if t.get("app") == name:
+                return t
+        self._n += 1
+        t = {"id": f"t{self._n}", "group": False, "ids": [], "turns": [], "summary": "", "rejected": [],
+             "at": now or time.time(), "app": name}
+        self.threads.append(t)
+        return t
+
     def add(self, t: dict, question: str, answer: str, now: float | None = None) -> None:
         now = now or time.time()
         t["turns"].append([now, clip(question, MAX_TURN_CHARS), clip(answer, MAX_TURN_CHARS)])

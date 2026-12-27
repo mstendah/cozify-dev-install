@@ -86,6 +86,7 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
   const N = texts.fmtJs || `((v, d) => Number(v).toFixed(d).replace('.', '${comma}'))`;
   const collecting = texts.collecting || "collecting history";
   const since = texts.since || "Counting from {0}";
+  const missing = texts.missing || "Some hours are missing";
   return {
     type: "custom:button-card",
     entity: periodEntity,
@@ -101,7 +102,7 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
       // The sensors of a month or a year say when the adding up began (attribute since) and whether the period is whole
       // (partial): then the line says "Counting from 7 Dec"; a 24 hour or 7 day window that has no history for all of it says
       // "collecting history".
-      sub: `[[[ const e=${s}[entity.state]; const c=${v}[entity.state]; const ca=((states[c]||{}).attributes||{}), ea=((states[e]||{}).attributes||{}); const part=ca.partial||ea.partial; const long=entity.state==='month'||entity.state==='year'; const d=ca.since?new Date(ca.since+'T12:00:00'):null; const sinceTxt=(part&&long&&d&&!isNaN(d))?'${since}'.replace('{0}', d.toLocaleDateString(((typeof hass!=='undefined'&&hass&&hass.locale)||{}).language||undefined,{day:'numeric',month:'short'})):''; const note=sinceTxt||(part?'${collecting}':''); if(!e) return note; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'${collecting}':${N}(x,1)+' ${subUnit}'+(note?' · '+note:''); ]]]`,
+      sub: `[[[ const e=${s}[entity.state]; const c=${v}[entity.state]; const ca=((states[c]||{}).attributes||{}), ea=((states[e]||{}).attributes||{}); const part=ca.partial||ea.partial; const miss=ca.missing_hours||ea.missing_hours; const long=entity.state==='month'||entity.state==='year'; const d=ca.since?new Date(ca.since+'T12:00:00'):null; const sinceTxt=(part&&long&&d&&!isNaN(d))?'${since}'.replace('{0}', d.toLocaleDateString(((typeof hass!=='undefined'&&hass&&hass.locale)||{}).language||undefined,{day:'numeric',month:'short'})):''; const note=miss?'${missing}':(sinceTxt||(part?'${collecting}':'')); if(!e) return note; const x=parseFloat((states[e]||{}).state); return isNaN(x)?'${collecting}':${N}(x,1)+' ${subUnit}'+(note?' · '+note:''); ]]]`,
     },
     styles: {
       grid: [
@@ -129,15 +130,23 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
 //   chart   apexcharts configuration without graph_span and span
 //           (series, yaxis, apex_config). For kind "live", group_by or statistics is added to
 //           each series.
-export function periodCharts({ periodEntity, kind, title, chart, texts = {} }) {
+//   chart.overrides  optional { month: [cards], year: [cards] } or a function(card) -> [cards] for a period: cards shown instead of the chart for that period (for a
+//                    period the statistics of the sensors do not cover, but our own record does)
+//   chart.title_extra optional { month: " · from 5 Nov", ... }: added to the title of the chart for that period
+export function periodCharts({ periodEntity, kind, title, chart: whole, texts = {} }) {
   const suffix = { ...TITLE_SUFFIX, ...(texts.suffix || {}) };
+  const { overrides = {}, title_extra: extra = {}, ...chart } = whole;
   return PERIODS.map((period) => {
+    if (Array.isArray(overrides[period])) {
+      return { type: "conditional", conditions: [{ condition: "state", entity: periodEntity, state: period }],
+        card: { type: "vertical-stack", cards: overrides[period] } };
+    }
     const p = SPANS[kind][period];
     const card = {
       type: "custom:apexcharts-card",
       ...chart,
       graph_span: p.graph_span,
-      header: { show: true, show_states: false, title: `${title} · ${(p.suffix && suffix[p.suffix]) || p.suffix || suffix[period]}` },
+      header: { show: true, show_states: false, title: `${title} · ${(p.suffix && suffix[p.suffix]) || p.suffix || suffix[period]}${extra[period] || ""}` },
     };
     if (p.span) card.span = p.span;
     if (kind === "live") {
@@ -147,6 +156,10 @@ export function periodCharts({ periodEntity, kind, title, chart, texts = {} }) {
         else if (!out.curve || out.curve !== "stepline") out.group_by = p.group;
         return out;
       });
+    }
+    if (typeof overrides[period] === "function") {         // a card of our own that falls back to this chart
+      return { type: "conditional", conditions: [{ condition: "state", entity: periodEntity, state: period }],
+        card: { type: "vertical-stack", cards: overrides[period](card) } };
     }
     // The chart sits in a vertical-stack: an apexcharts card directly in a conditional card
     // sometimes stays "loading" when the condition turns true (the card is taken out of the page

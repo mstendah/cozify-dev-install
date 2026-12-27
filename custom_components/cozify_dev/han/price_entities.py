@@ -30,11 +30,11 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 from .pricing import FLAT, TARIFF_STATES, CostMeter, Pricing, RollingMeter, cheap_now, cheapest_period, price_at
 from .entity import CozifyBaseEntity
-from .quarters import LOAD_DAYS, Ledger, QuarterStore, day_bounds
+from .quarters import LOAD_DAYS, Ledger, QuarterStore
 from .sensor import MINOR_UNITS
 
 FLUSH_EVERY = timedelta(seconds=60)
-PeriodSum = namedtuple("PeriodSum", "cost kwh since partial complete source")
+PeriodSum = namedtuple("PeriodSum", "cost kwh since partial complete source missing")    # missing: hours are missing inside a period that did begin at its start
 
 
 def quarter_db_path(hass) -> str:
@@ -177,31 +177,29 @@ class PriceRuntime:
         meter = {"day": self.day, "month": self.month, "year": self.year}[kind]
         if self.ledger.loaded:
             today = datetime.fromtimestamp(dt_util.now().timestamp(), self.ledger.tz).date()
-            t = self.ledger.period_totals(kind, today, self.currency)
-            if t.n and self._ledger_covers(kind, today, meter, t):
-                return PeriodSum(t.cost, t.kwh, t.since, t.partial, t.complete, "quarters")
+            t = self.ledger.period_totals(kind, today, self.currency, dt_util.now().timestamp())
+            if t.n and self._ledger_covers(meter, t):
+                return PeriodSum(t.cost, t.kwh, t.since, t.partial, t.complete, "quarters", bool(t.holes and not t.late))
         if meter.key is None:
             return None
-        return PeriodSum(meter.cost, meter.energy, meter.since, _partial(meter), True, "meter")
+        return PeriodSum(meter.cost, meter.energy, meter.since, _partial(meter), True, "meter", False)
 
-    def _ledger_covers(self, kind: str, today, meter, t) -> bool:
-        """The quarters take over a period when they hold all of it: their first quarter is at or before the period's
-        local start. When both began inside the period (an update in the middle of a day) the running sum stays until
-        the quarters hold at least as much energy as it does, so a total never drops on the day of the update."""
-        if meter.key is None:
-            return True
-        start = today if kind == "day" else today.replace(day=1) if kind == "month" else today.replace(month=1, day=1)
-        if t.first is not None and t.first <= day_bounds(start, self.ledger.tz)[0]:
-            return True
-        return t.kwh >= meter.energy - max(0.01, 0.01 * meter.energy)
+    @staticmethod
+    def _holds_as_much(kwh: float, running: float) -> bool:
+        return kwh >= running - max(0.05, 0.005 * running)
+
+    def _ledger_covers(self, meter, t) -> bool:
+        """The quarters take over a period only when they hold at least as much energy as the running sum does, always:
+        an update in the middle of a day, or an import of some other month, must not make a total drop to a few kWh."""
+        return meter.key is None or self._holds_as_much(t.kwh, meter.energy)
 
     def window(self, hours: int) -> tuple[float, float, bool, bool]:
         """(kWh, cost, partial, cost known) over the last hours."""
         now, roll = dt_util.now(), self.rolling
         if self.ledger.loaded:
             w = self.ledger.window_totals(now.timestamp(), hours, self.currency)
-            began = min(roll.hours) if roll.hours else None
-            if w.n and (began is None or (w.first is not None and w.first <= began)):
+            running = roll.window(now, hours)[0] if roll.hours else 0.0
+            if w.n and self._holds_as_much(w.kwh, running):
                 return w.kwh, w.cost, w.partial, w.complete
         kwh, cost, partial = roll.window(now, hours)
         return kwh, cost, partial, roll.cost_known(now, hours)
@@ -397,6 +395,7 @@ class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
         if self._meter.period in ("month", "year"):
             attrs["fixed_fees"] = self._fees_since(since)
             attrs["partial"] = t.partial if t else _partial(self._meter)
+            attrs["missing_hours"] = bool(t and t.missing)
         if t:
             attrs["source"], attrs["complete"] = t.source, t.complete
         return attrs
@@ -436,6 +435,7 @@ class EnergySensor(_PriceEntity, SensorEntity):
         attrs = {"since": t.since if t else self._meter.since}
         if self._meter.period in ("month", "year"):
             attrs["partial"] = t.partial if t else _partial(self._meter)
+            attrs["missing_hours"] = bool(t and t.missing)
         return attrs
 
 

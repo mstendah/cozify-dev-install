@@ -23,12 +23,13 @@ LIVE_GAP_S = 3600               # a step over a longer break than this is marked
 MAX_SPREAD_S = 48 * 3600        # a step over a longer break than this is put in the quarter it was seen in
 MAX_STEP_KWH = 100.0            # the same limit as CostMeter: a larger jump is a meter change, not consumption
 LOAD_DAYS = 800                 # how far back a meter keeps its rows in memory
+MISSING_OK = 4                  # quarters that may be missing inside a period before it counts as partial
 KEEP_BACKUPS = 30               # a year imported month by month can be undone month by month, and then some
 
 # kwh, energy price, total price, cost, currency, source
 KWH, ENERGY, TOTAL, COST, CUR, SRC = range(6)
 
-Totals = namedtuple("Totals", "kwh cost complete first partial since n")
+Totals = namedtuple("Totals", "kwh cost complete first partial since n late holes")
 
 
 def quarter_start(ts: float) -> int:
@@ -116,6 +117,29 @@ class Ledger:
         self._touch(q)
         self._first = min(self.rows) if self.rows else None
 
+    def set_rows(self, rows: dict[int, list | None], dirty: bool = False) -> None:
+        """Put many rows as they are (an import or a restore), or take them away (None), in one go: the first quarter is
+        found once and only the days that were touched are forgotten. (One at a time it was a scan of every row per
+        row: seconds for a month's import.)"""
+        if not rows:
+            return
+        removed = False
+        for q, row in rows.items():
+            if row is None:
+                removed = self.rows.pop(q, None) is not None or removed
+            else:
+                self.rows[q] = list(row)
+            if dirty:
+                self.dirty.add(q)
+        for key in {day_of(q, self.tz).isoformat() for q in rows}:
+            self._days.pop(key, None)
+        if removed or self._first is None:
+            self._first = min(self.rows) if self.rows else None
+        else:
+            lowest = min(q for q, row in rows.items() if row is not None) if any(r is not None for r in rows.values()) else None
+            if lowest is not None and (self._first is None or lowest < self._first):
+                self._first = lowest
+
     def live(self, ts: float, meter_kwh: float | None, price_fn, cur: str) -> None:
         """A reading of the meter's import counter: what it grew by since the last one is put in the quarters
         in between, split by time, each at the price of its own quarter (price_fn(quarter) -> (energy, total) or None).
@@ -161,13 +185,16 @@ class Ledger:
         got = self._days.get(key)
         if got is None:
             lo, hi = day_bounds(day, self.tz)
-            got = {"kwh": 0.0, "cost": {}, "priced": {}, "unpriced": 0.0, "n": 0}
+            got = {"kwh": 0.0, "cost": {}, "priced": {}, "unpriced": 0.0, "n": 0, "price": 0.0, "price_n": 0}
             for q in range(lo, hi, QUARTER):
                 r = self.rows.get(q)
                 if r is None:
                     continue
                 got["n"] += 1
                 got["kwh"] += r[KWH]
+                if r[TOTAL] is not None:
+                    got["price"] += r[TOTAL]
+                    got["price_n"] += 1
                 if r[COST] is None:
                     if r[KWH] > 0:
                         got["unpriced"] += r[KWH]
@@ -192,7 +219,43 @@ class Ledger:
             day += timedelta(days=1)
         return kwh, cost, unpriced <= 1e-9 and foreign <= 1e-9, n
 
-    def period_totals(self, kind: str, today: date, cur: str) -> Totals:
+    def _holes(self, lo: int, hi: int, n: int) -> bool:
+        """Whether quarters are missing from the stretch [lo, hi) after the first stored one (more than a few: a
+        short break in the readings is normal, a month imported without its middle is not). `n` is how many are there."""
+        if self._first is None:
+            return False
+        begin = max(lo, self._first)
+        return hi > begin and (hi - begin) // QUARTER - n > MISSING_OK
+
+    def _means(self, first_day: date, last_day: date) -> tuple[float | None, float | None]:
+        """The average power (kW) and the average total price (c/kWh), over the quarters that are there, from day to day."""
+        kwh = price = 0.0
+        n = price_n = 0
+        day = first_day
+        while day <= last_day:
+            a = self._day(day)
+            n, kwh, price, price_n = n + a["n"], kwh + a["kwh"], price + a["price"], price_n + a["price_n"]
+            day += timedelta(days=1)
+        return (round(kwh * 4.0 / n, 4) if n else None), (round(price / price_n, 4) if price_n else None)
+
+    def series(self, now_ts: float, hours: int, cur: str) -> dict:
+        """One row per quarter of the last `hours`: [start (epoch s), average kW, total price c/kWh or None], only the rows
+        priced in `cur` (or not priced at all). `covers` says whether the record holds the whole window."""
+        hi = quarter_start(now_ts) + QUARTER
+        lo = hi - hours * 4 * QUARTER
+        rows, n = [], 0
+        for q in range(lo, hi, QUARTER):
+            r = self.rows.get(q)
+            if r is None:
+                continue
+            n += 1
+            if r[CUR] not in (None, cur):
+                continue
+            rows.append([q, round(r[KWH] * 4.0, 4), None if r[TOTAL] is None else round(r[TOTAL], 4)])
+        covers = self._first is not None and self._first <= lo + QUARTER and not self._holes(lo, hi, n)
+        return {"rows": rows, "covers": covers}
+
+    def period_totals(self, kind: str, today: date, cur: str, now_ts: float | None = None) -> Totals:
         """The day, the month or the year up to today. `since` is the day the figures begin (the period's first day,
         or the first stored quarter if that is later: then the period is not whole)."""
         start = today if kind == "day" else today.replace(day=1) if kind == "month" else today.replace(month=1, day=1)
@@ -201,8 +264,11 @@ class Ledger:
         since = max(start, first) if first else start
         # partial: the first stored quarter comes after the period began (compared as times, not dates: a record that
         # began at noon today does not hold today's morning)
-        partial = self._first is None or self._first > day_bounds(start, self.tz)[0]
-        return Totals(kwh, cost, complete, self._first, partial, since.isoformat(), n)
+        lo, hi = day_bounds(start, self.tz)[0], day_bounds(today, self.tz)[1]
+        if now_ts is not None:
+            hi = min(hi, quarter_start(now_ts) + QUARTER)
+        late, holes = self._first is None or self._first > lo, self._holes(lo, hi, n)
+        return Totals(kwh, cost, complete, self._first, late or holes, since.isoformat(), n, late, holes)
 
     def window_totals(self, now_ts: float, hours: int, cur: str) -> Totals:
         """The last `hours` hours as whole quarters, the one now included (24 h: 96 quarters)."""
@@ -224,10 +290,11 @@ class Ledger:
             else:
                 foreign += r[KWH]
         complete = unpriced <= 1e-9 and foreign <= 1e-9
-        return Totals(kwh, cost, complete, self._first, self._first is None or self._first > start,
-                      day_of(max(start, self._first or start), self.tz).isoformat(), n)
+        late, holes = self._first is None or self._first > start, self._holes(start, end + QUARTER, n)
+        return Totals(kwh, cost, complete, self._first, late or holes,
+                      day_of(max(start, self._first or start), self.tz).isoformat(), n, late, holes)
 
-    def bars(self, kind: str, today: date, count: int, cur: str) -> list[dict]:
+    def bars(self, kind: str, today: date, count: int, cur: str, now_ts: float | None = None) -> list[dict]:
         """The last `count` days, weeks (Monday to Sunday) or months, each with its kWh and cost in this currency.
         The bars are cut at today. `days` lists the days of a bar so the caller can add the fixed fees per day."""
         if kind == "day":
@@ -249,9 +316,13 @@ class Ledger:
         out = []
         for s, e in zip(starts, ends):
             kwh, cost, complete, n = self.span(s, e, cur)
-            out.append({"start": s.isoformat(), "end": e.isoformat(), "kwh": round(kwh, 4), "cost": round(cost, 5),
+            lo, hi = day_bounds(s, self.tz)[0], day_bounds(e, self.tz)[1]
+            if now_ts is not None:
+                hi = min(hi, quarter_start(now_ts) + QUARTER)
+            avg_kw, avg_price = self._means(s, e)
+            out.append({"avg_kw": avg_kw, "avg_price": avg_price, "start": s.isoformat(), "end": e.isoformat(), "kwh": round(kwh, 4), "cost": round(cost, 5),
                         "complete": complete, "quarters": n,
-                        "partial": self._first is None or self._first > day_bounds(s, self.tz)[0]})
+                        "partial": self._first is None or self._first > lo or self._holes(lo, hi, n)})
         return out
 
 

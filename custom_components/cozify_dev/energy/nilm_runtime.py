@@ -58,6 +58,7 @@ CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wal
                                "vänster", "höger", "vasen", "oikea", "laddare", "laddbox", "lataus", "latauspiste", "auto", "bil"})
 CHARGE_FACTOR_MAX = 3.0   # a day's booked sessions are scaled up to the charger's own counter by at most this much
 BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
+NOTE_APART = "plugs_apart"  # the note with pairs of plugs that turned out to be two loads
 MIXED = "mixed"          # the group of a signature that is several appliances running together
 MIX_JOIN = " + "
 MIXED_HINT_W = 10000.0   # more than any single home appliance draws
@@ -166,7 +167,8 @@ ASK_TIME_S = 75         # and takes at most this long in all
 MAX_REPLY = 1200        # the longest answer the one box shows, several remarks answered together
 UNDO_S = 600.0         # a naming or an ignoring can be taken back for this long
 GUEST_CAR = {"en": "Guest car", "sv": "Gästbil", "fi": "Vieras auto"}      # a charging session of a car that is not ours
-EDIT_OPEN_S = 300       # the details of a picked appliance close after this long
+EDIT_OPEN_S = 1800      # the details of a picked appliance close after this long (longer than writing a question takes)
+ASK_ABOUT = re.compile(r"^(?:About|Om|Laitteesta) [^\n]{1,120}?: ")      # how the box of an appliance begins its messages
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
 THERMAL_EVERY_S = 600   # how often the temperature series of fridges and freezers are read again
 CHOICES = 3             # one-tap names offered for an unknown event
@@ -254,6 +256,8 @@ class NilmRuntime:
         self._device_name: dict[str, str] = {}
         self.meters.known_twins = store.load_twins()
         self.meters.on_twin = self._on_twin
+        self.meters.apart = {frozenset(p) for p in store.note(NOTE_APART) or [] if len(p) == 2}
+        self.meters.on_apart = self._on_apart
         self.notes = changes.load(store)            # facts to remember, stopped and wanted devices
         self.meters.pinned = set(self.notes["pinned"])
         self._stopped: dict[str, tuple] = {}        # sensors stopped since the start, to take back
@@ -587,6 +591,13 @@ class NilmRuntime:
         self.store.save_twin(a, b)
         _LOGGER.info("%s and %s measure the same load and are counted once", a, b)
         self._name_group(a)
+        self.hass.loop.call_soon_threadsafe(lambda: self.hass.async_create_task(self.async_appliances_changed()))
+
+    def _on_apart(self, a: str, b: str) -> None:
+        """Two plugs taken for one load are two: both are shown and counted from now on, also after a restart."""
+        self.store.drop_twin(a, b)
+        self.store.set_note(NOTE_APART, sorted(sorted(p) for p in self.meters.apart))
+        _LOGGER.info("%s and %s are two loads and are counted on their own", a, b)
         self.hass.loop.call_soon_threadsafe(lambda: self.hass.async_create_task(self.async_appliances_changed()))
 
     def _save_meter(self, m) -> None:
@@ -2338,6 +2349,40 @@ class NilmRuntime:
         self.fix, self.fix_text = {"state": "done", "action": act}, ""
         self._write_naming()
 
+    def appliance_facts(self, name: str) -> dict:
+        """Executor: what the page shows of an appliance, for a question about it: use, cost, runs and how it runs."""
+        def used(kwh: float, cost: float | None) -> dict:
+            return {"kwh": round(kwh, 2), **({"cost": round(cost, 2)} if cost is not None else {})}
+
+        out: dict = {"name": name, "currency": self._currency_now(), "running_now": self.running(name),
+                     "today": used(self.energy_kwh(name), self.cost_of(name)),
+                     "last_7_days": used(self.period_kwh("week", name), self.period_cost("week", name)),
+                     "this_month": used(self.period_kwh("month", name), self.period_cost("month", name)),
+                     "known_by": {"named": "named by the owner", "measured": "measured by its own device",
+                                  "derived": "seen in its temperature"}.get(self.source(name), "recognised, not confirmed")}
+        def clock(ts: float) -> str:
+            return when_text(dt_util.as_local(dt_util.utc_from_timestamp(ts)), dt_util.now())
+
+        run = self.run_of(name)
+        if run.get("count"):
+            out["runs_today"] = run["count"]
+        if self.source(name) == "measured":
+            return out                  # its runs before today are not counted from the house meter's events
+        hold, starts, end = self._hold(name), [], 0.0
+        for r in self.store.named_cycles(_now() - 7 * 86400):
+            if self._alias.get(r["label"], r["label"]) != name:
+                continue
+            if not starts or r["start"] - end > hold:
+                starts.append(r["start"])
+            end = max(end, r["end"])
+        out["runs_last_7_days"] = len(starts)
+        out["latest_starts"] = [clock(t) for t in starts[-5:]]
+        got = self.pattern_of(name)
+        if got:
+            out["usual_run"] = {"minutes": got["minutes"], "power_kw": round((got.get("power_w") or 0) / 1000, 1),
+                                **({"phase": got["lines"]} if got.get("lines") else {})}
+        return out
+
     async def async_ask_send(self) -> None:
         """The one box: the AI Task works out what the message is (ask.py) and the matching, checked code takes
         over. A question is answered, a statement is used as evidence and its facts are kept at once; anything that
@@ -2353,16 +2398,20 @@ class NilmRuntime:
         self.ask = {"state": "reading", "kind": None, "answer": "", "name": ""}
         self._report_offer = None
         self._ask_pending = text
-        self._ask_for = self.subject_key()
+        app = self.editing.get("name") if ASK_ABOUT.match(text) else None        # the box in an appliance's details
+        self._ask_for = f"app:{app}" if app else self.subject_key()
         self._write_naming()
-        ev = self.unknown_event(self.naming.get("cycle_id"))
+        about = await self.hass.async_add_executor_job(self.appliance_facts, app) if app else None
+        if app:
+            self.async_edit()           # its details stay open while they are talked about
+        ev = None if app else self.unknown_event(self.naming.get("cycle_id"))
         facts = None
         if ev is not None:
             facts = self._facts_for(ev)
         self._undo = []
         known = changes.devices(self)
-        thread = self._thread()
-        ids, _group = self._subject_ids()
+        thread = self.chats.about(app, _now()) if app else self._thread()
+        ids = [] if app else self._subject_ids()[0]
         ctx = HomeContext(self)
         allow_home = self.ai_home_on
         context = await ctx.basics(ids)
@@ -2387,7 +2436,8 @@ class NilmRuntime:
                 got = await ask_mod.async_parse(
                     self.hass, entity, sentence, sorted(self.appliances()), facts,
                     devices=known, remembered=told, last=chat_mod.Chats.shown_to_ai(thread), context=context or None,
-                    results=results or None, rejected=list(thread.get("rejected") or []), allowed=allowed, can_look=can_look)
+                    results=results or None, rejected=list(thread.get("rejected") or []), allowed=allowed, can_look=can_look,
+                    about=about)
                 wanted = (got or {}).get("lookups") or []
                 if got and wanted and can_look:
                     carried += list(got.get("facts") or []) + [i["b"] for i in got.get("items") or [] if i["do"] == "remember"]
@@ -2528,7 +2578,11 @@ class NilmRuntime:
 
     async def async_ask_new(self) -> None:
         """A new question: forget the conversation so far and empty the box."""
-        if self.naming.get("cycle_id") is not None:
+        app = self.editing.get("name")
+        if app and self._ask_for == f"app:{app}":
+            self.chats.clear(self.chats.about(app, _now()))
+            await self._save_chats()
+        elif self.naming.get("cycle_id") is not None:
             self.chats.clear(self._thread())
             await self._save_chats()
         self._ask_pending = ""
@@ -2557,7 +2611,7 @@ class NilmRuntime:
         view["subject"] = self._ask_for          # the event this answer was given for: it belongs in that event's chat only
         if self._ask_pending:
             view["pending"] = self._ask_pending
-        if self._report_offer and self._ask_for == self.subject_key():
+        if self._report_offer and (self._ask_for == self.subject_key() or str(self._ask_for).startswith("app:")):
             view["report"] = self._report_offer
         return view
 

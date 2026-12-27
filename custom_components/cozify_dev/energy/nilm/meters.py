@@ -42,6 +42,10 @@ COUNTER_MIN_KWH = 0.02      # two energy counters above this that both moved ...
 COUNTER_MOVE_KWH = 0.001    # ... by at least this since the last reading ...
 COUNTER_TOL = (0.002, 0.02) # ... and read the same (max(0.002 kWh, 2 %)) are one load too
 SAME_TOL = (2.0, 0.02)      # ... to the same value (max(2 W, 2 %)) show one load: indoor units of one outdoor unit
+APART_ON_W = 50.0           # two plugs taken for one load: one draws at least this much ...
+APART_OFF_W = 5.0           # ... while the other shows at most this ...
+APART_MIN = 30              # ... for this many minutes on end: they are two loads after all ...
+APART_HITS = 60             # ... and only this many matching minutes make them one load again
 SESSION_LAG_S = 900.0       # a car's cloud sensor may report this long after its charger ...
 SESSION_MIN_S = 600.0       # ... a charging session is at least this long ...
 SESSION_HITS = 2            # ... and two sessions that match make them one charging source
@@ -100,6 +104,7 @@ class Meter:
     sessions: deque = field(default_factory=lambda: deque(maxlen=12))   # ... and the last ones (start, end, W)
     last_ts: float = 0.0         # when the last reading came
     last_report: float = 0.0     # a car: when it last said anything (a late cloud sensor is told from a silent one)
+    silent: bool = False        # unavailable now: its power is not known
     lost_at: float = 0.0         # a car: when its charging reading turned unknown or unavailable (0: it did not)
     session_wh: float = 0.0      # a charger: the energy of the session going on
     charges: deque = field(default_factory=lambda: deque(maxlen=60))   # a charger: closed sessions (start, end, W, kWh)
@@ -161,6 +166,9 @@ class Meters:
         self.on_twin: Callable[[str, str], None] | None = None
         self.pinned: set[str] = set()       # devices the user wants shown, whatever they have drawn
         self._twin_miss: dict[frozenset, int] = {}
+        self.apart: set[frozenset] = set()              # plugs once taken for one load that are not (kept over a restart)
+        self.on_apart: Callable[[str, str], None] | None = None
+        self._apart_min: dict[frozenset, int] = {}      # minutes on end that a pair has disagreed
         self._session_hits: dict[frozenset, int] = {}
         self._minute: int | None = None
         self._acc_han = [0.0, 0.0, 0.0]
@@ -185,6 +193,7 @@ class Meters:
             c.origin = m.origin
         out.known_twins = set(self.known_twins)
         out._twin_miss = dict(self._twin_miss)
+        out.apart = set(self.apart)
         return out
 
     # --- inputs -------------------------------------------------------------
@@ -200,6 +209,7 @@ class Meters:
         m = self.meters.get(entity_id)
         if m is None:
             return
+        m.silent = False
         delta = watts - m.watts
         if abs(delta) >= MIN_CHANGE_W:
             m.changes.append((ts, delta))
@@ -369,6 +379,7 @@ class Meters:
         dev = {k: v / n for k, v in self._acc_dev.items()}
         self._check_mirrors(han, dev)
         self._check_twins(dev)
+        self._check_apart(dev)
         shown = sum(dev.get(m.entity_id, 0.0) for m in self.shown())
         self._quiet.append(max(0.0, sum(han) - shown))
         if len(self._quiet) == BASE_MINUTES:
@@ -429,6 +440,29 @@ class Meters:
                 elif abs(va - vb) > TWIN_TOL * top:
                     pair = frozenset((a, b))
                     self._twin_miss[pair] = self._twin_miss.get(pair, 0) + 1
+
+    def _check_apart(self, dev: dict[str, float]) -> None:
+        """Two plugs that happened to show the same power a few times are not one load: one of them would then be hidden
+        for good, and its electricity with it. When one draws power for half an hour while the other shows nothing, the
+        pair is undone. Chargers, cars and heat pump units are left alone: a car's own sensor is often silent or late."""
+        for pair in [p for p in self.known_twins if all(e in dev and e in self.meters for e in p)]:
+            a, b = (self.meters[e] for e in pair)
+            if {a.role, b.role} & ONE_LOAD_ROLES or a.estimates or b.estimates:
+                continue
+            low, high = sorted((dev[a.entity_id], dev[b.entity_id]))
+            if a.silent or b.silent or not a.seen or not b.seen or low > APART_OFF_W or high < APART_ON_W:
+                self._apart_min.pop(pair, None)
+                continue
+            self._apart_min[pair] = self._apart_min.get(pair, 0) + 1
+            if self._apart_min[pair] < APART_MIN:
+                continue
+            del self._apart_min[pair]
+            self.known_twins.discard(pair)
+            self.apart.add(pair)
+            a.twins.pop(b.entity_id, None)
+            b.twins.pop(a.entity_id, None)
+            if self.on_apart:
+                self.on_apart(a.entity_id, b.entity_id)
 
     def _twin_hit(self, a: str, b: str) -> None:
         self.meters[b].twins[a] = self.meters[b].twins.get(a, 0) + 1
@@ -510,7 +544,7 @@ class Meters:
         if pair in self.known_twins:
             return True
         hits = ma.twins.get(b, 0)
-        return hits >= TWIN_HITS and hits > 4 * self._twin_miss.get(pair, 0)
+        return hits >= (APART_HITS if pair in self.apart else TWIN_HITS) and hits > 4 * self._twin_miss.get(pair, 0)
 
     @staticmethod
     def _two_chargers(a: Meter, b: Meter) -> bool:
@@ -595,6 +629,8 @@ class Meters:
         credit for whatever the house did in the next minute.
         """
         m = self.meters.get(entity_id)
+        if m is not None:
+            m.silent = True
         if m is not None and m.role == "vehicle" and m.session_start and not m.lost_at:
             m.lost_at = ts      # a car that stays unknown after charging never says 0: this is when it went quiet
         if m is not None and m.watts >= MIN_CHANGE_W:
