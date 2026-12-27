@@ -1657,7 +1657,7 @@ class CozifyAskCard extends HTMLElement {
     }
     const chips = this._root.querySelector(".chips"), asking = pick && pick.attributes.ai_state === "asking";
     // Ready-made questions to begin with: a tap sends the question into the chat, where the answer comes like any other
-    const want = (this._log().items.length ? [] : [["suggest", "mdi:help-circle-outline", L.suggest], ["explain", "mdi:lightbulb-outline", L.explain]])
+    const want = (this._log().items.length ? [] : [["suggest", "mdi:help-circle-outline", L.suggest], ...(pick && pick.attributes.guessed === false ? [] : [["explain", "mdi:lightbulb-outline", L.explain]])])
       .filter(([k]) => c.entities[k] && h.states[c.entities[k]] && h.states[c.entities[k]].state !== "unavailable");
     const key = JSON.stringify(want);
     if (chips.dataset.k !== key) {
