@@ -749,6 +749,10 @@ function sensorPanel(g, l) {
   const card = luxPanel({ entity: update[0], update, htmlJs: body, rgbJs: alarmJs });
   card.styles.card.push({ padding: "10px 14px" });
   card.styles.custom_fields.body.push({ "pointer-events": "auto" });
+  // the body is empty when no row answers, but the frame (padding, background, border) belongs to the card: so the card itself is hidden
+  // by a visibility rule that is true as soon as one row's entity answers, and it comes back by itself when a sensor answers again
+  const answering = (id) => ({ condition: "and", conditions: [{ condition: "state", entity: id, state_not: "unavailable" }, { condition: "state", entity: id, state_not: "unknown" }] });
+  card.visibility = [{ condition: "or", conditions: g.rows.map((r) => r.entity).filter(Boolean).map(answering) }];
   return card;
 }
 
