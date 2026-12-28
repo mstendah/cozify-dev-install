@@ -30,7 +30,7 @@ const TITLE = "Cozify Energy";
 
 const STR = {
   en: {
-    now: "Now", teach: "Teach", appliances: "Appliances", banner_n: "{0} events need a name", banner_d: "About a minute. Tap to answer.", teach_done: "All events are named. Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today so far", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
+    now: "Now", teach: "Teach", appliances: "Appliances", banner_n: "{0} things need a name", banner_n1: "1 thing needs a name", banner_d: "About a minute. Tap to answer.", teach_done: "All events are named. Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today so far", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
     none_named: "No appliances named yet. Name an event below and it gets its own card here.", name_events: "Name events",
     pick: "Event to name", name: "Name", category: "Category", do_name: "Name it", do_ignore: "Ignore", unknown: "Unknown events",
     unknown_help: "Pick an event, write what it was and press Name it. Give the same name to the same appliance, even if the power differs.",
@@ -96,9 +96,9 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.",
     today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month",
     flow_unknown: "Unidentified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
-    q_waiting: "{0} more waiting", t_all: "Show all", unused_today: "{0} not used today", unused_week: "{0} not used in 7 days", unused_month: "{0} not used this month",
+    q_waiting: "{0} more to name", t_all: "Show all", unused_today: "{0} not used today", unused_week: "{0} not used in 7 days", unused_month: "{0} not used this month",
     g_title: "{0} similar events", g_same: "{0} times on {1} between {2} and {3}: something drew about {4} for {5}", g_span: "{0} times between {1} {2} and {3} {4}: something drew about {5} for {6}",
-    g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_s: "{0} s", g_r_runs: "{0} runs on {1} days. ", g_r_block1: "One steady block of about {0}.", g_r_blocks: "A steady block of about {0} each time.", g_r_heat: "A block of about {0}, then short pulses about every {1}.", g_r_pulses: "About {0} at a time, every {1}.", g_r_bursts: "Irregular bursts of about {0}.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
+    g_about: "about {0}", g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_s: "{0} s", g_r_runs: "{0} runs on {1} days. ", g_r_block1: "One steady block of about {0}.", g_r_blocks: "A steady block of about {0} each time.", g_r_heat: "A block of about {0}, then short pulses about every {1}.", g_r_pulses: "About {0} at a time, every {1}.", g_r_bursts: "Irregular bursts of about {0}.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
     ask_scope_group: "The AI Assistant sees these {0} events, the other groups of unnamed events and your appliances.", ask_name_all: "Name all {0} events {1}?", ask_do_all: "Do it for all {0}", ask_name_btn: "Name all {0}: {1}",
     r_name: "Named {0} events", r_name1: "Named 1 event", r_ignore: "Ignored {0} events", r_ignore1: "Ignored 1 event", r_changed: " ({0} had changed meanwhile)", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", running_w: "Running", off_w: "Off",
     today_w: "today", 
@@ -107,7 +107,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     meter_h: "House meter", no_hints: "No hints yet.",
   },
   sv: {
-    now: "Nu", teach: "Lär", appliances: "Apparater", banner_n: "{0} händelser behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Alla händelser har namn. Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
+    now: "Nu", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Alla händelser har namn. Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
     none_named: "Inga apparater döpta ännu. Döp en händelse nedan så får den ett eget kort här.", name_events: "Döp händelser",
     pick: "Händelse att döpa", name: "Namn", category: "Kategori", do_name: "Döp", do_ignore: "Ignorera",
     unknown: "Okända händelser",
@@ -174,9 +174,9 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.",
     today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad",
     flow_unknown: "Oidentifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag",
-    flow_total: "I dag", q_waiting: "{0} till väntar", t_all: "Visa alla", unused_today: "{0} oanvända i dag", unused_week: "{0} oanvända på 7 dagar", unused_month: "{0} oanvända den här månaden",
+    flow_total: "I dag", q_waiting: "{0} till att namnge", t_all: "Visa alla", unused_today: "{0} oanvända i dag", unused_week: "{0} oanvända på 7 dagar", unused_month: "{0} oanvända den här månaden",
     g_title: "{0} liknande händelser", g_same: "{0} gånger {1} mellan {2} och {3}: något drog ungefär {4} i {5}", g_span: "{0} gånger mellan {1} {2} och {3} {4}: något drog ungefär {5} i {6}",
-    g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_s: "{0} s", g_r_runs: "{0} körningar på {1} dagar. ", g_r_block1: "Ett jämnt block på cirka {0}.", g_r_blocks: "Ett jämnt block på cirka {0} varje gång.", g_r_heat: "Ett block på cirka {0}, sedan korta pulser ungefär var {1}.", g_r_pulses: "Cirka {0} åt gången, var {1}.", g_r_bursts: "Oregelbundna skurar på cirka {0}.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
+    g_about: "cirka {0}", g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_s: "{0} s", g_r_runs: "{0} körningar på {1} dagar. ", g_r_block1: "Ett jämnt block på cirka {0}.", g_r_blocks: "Ett jämnt block på cirka {0} varje gång.", g_r_heat: "Ett block på cirka {0}, sedan korta pulser ungefär var {1}.", g_r_pulses: "Cirka {0} åt gången, var {1}.", g_r_bursts: "Oregelbundna skurar på cirka {0}.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
     ask_scope_group: "AI-assistenten ser de här {0} händelserna, de andra grupperna av namnlösa händelser och dina apparater.", ask_name_all: "Namnge alla {0} händelser {1}?", ask_do_all: "Gör det för alla {0}", ask_name_btn: "Namnge alla {0}: {1}",
     r_name: "Namngav {0} händelser", r_name1: "Namngav 1 händelse", r_ignore: "Ignorerade {0} händelser", r_ignore1: "Ignorerade 1 händelse", r_changed: " ({0} hade ändrats under tiden)", q_today: "Idag", q_yesterday: "Igår", q_min: "min", running_w: "Igång",
     off_w: "Av", today_w: "i dag", 
@@ -185,7 +185,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
   },
   fi: {
-    now: "Nyt", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} tapahtumaa tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Kaikki tapahtumat on nimetty. Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
+    now: "Nyt", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Kaikki tapahtumat on nimetty. Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
     none_named: "Laitteita ei ole vielä nimetty. Nimeä tapahtuma alla, niin se saa oman korttinsa tähän.",
     name_events: "Nimeä tapahtumia", pick: "Nimettävä tapahtuma", name: "Nimi", category: "Luokka", do_name: "Nimeä",
     do_ignore: "Ohita", unknown: "Tuntemattomat tapahtumat",
@@ -254,9 +254,9 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.",
     today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi",
     flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään",
-    flow_total: "Tänään", q_waiting: "{0} odottaa vielä", t_all: "Näytä kaikki", unused_today: "{0} käyttämätöntä tänään", unused_week: "{0} käyttämätöntä 7 päivässä", unused_month: "{0} käyttämätöntä tässä kuussa",
+    flow_total: "Tänään", q_waiting: "{0} nimettävää vielä", t_all: "Näytä kaikki", unused_today: "{0} käyttämätöntä tänään", unused_week: "{0} käyttämätöntä 7 päivässä", unused_month: "{0} käyttämätöntä tässä kuussa",
     g_title: "{0} vastaavaa tapahtumaa", g_same: "{0} kertaa {1} välillä {2}–{3}: jokin veti noin {4} {5} ajan", g_span: "{0} kertaa välillä {1} {2} ja {3} {4}: jokin veti noin {5} {6} ajan",
-    g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_s: "{0} s", g_r_runs: "{0} jaksoa {1} päivänä. ", g_r_block1: "Yksi tasainen jakso, noin {0}.", g_r_blocks: "Tasainen jakso, noin {0} kerrallaan.", g_r_heat: "Noin {0} jakso, sitten lyhyitä pulsseja noin {1} välein.", g_r_pulses: "Noin {0} kerrallaan, {1} välein.", g_r_bursts: "Epäsäännöllisiä purskeita, noin {0}.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
+    g_about: "noin {0}", g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_s: "{0} s", g_r_runs: "{0} jaksoa {1} päivänä. ", g_r_block1: "Yksi tasainen jakso, noin {0}.", g_r_blocks: "Tasainen jakso, noin {0} kerrallaan.", g_r_heat: "Noin {0} jakso, sitten lyhyitä pulsseja noin {1} välein.", g_r_pulses: "Noin {0} kerrallaan, {1} välein.", g_r_bursts: "Epäsäännöllisiä purskeita, noin {0}.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
     ask_scope_group: "Tekoälyavustaja näkee nämä {0} tapahtumaa, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_name_all: "Nimetäänkö kaikki {0} tapahtumaa {1}?", ask_do_all: "Tee se kaikille {0}", ask_name_btn: "Nimeä kaikki {0}: {1}",
     r_name: "Nimettiin {0} tapahtumaa", r_name1: "Nimettiin 1 tapahtuma", r_ignore: "Ohitettiin {0} tapahtumaa", r_ignore1: "Ohitettiin 1 tapahtuma", r_changed: " ({0} oli ehtinyt muuttua)", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min",
     running_w: "Päällä", off_w: "Pois", today_w: "tänään", 
@@ -737,7 +737,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
       labels: { kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), started: T(l, "q_started"),
         for: T(l, "q_for"), min: T(l, "q_min"), changing: T(l, "tell_changing"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
-        gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gS: T(l, "g_s"), gRuns: T(l, "g_r_runs"), gBlock1: T(l, "g_r_block1"), gBlocks: T(l, "g_r_blocks"), gHeat: T(l, "g_r_heat"), gPulses: T(l, "g_r_pulses"), gBursts: T(l, "g_r_bursts"), gAll: T(l, "g_all"),
+        gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gAbout: T(l, "g_about"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gS: T(l, "g_s"), gRuns: T(l, "g_r_runs"), gBlock1: T(l, "g_r_block1"), gBlocks: T(l, "g_r_blocks"), gHeat: T(l, "g_r_heat"), gPulses: T(l, "g_r_pulses"), gBursts: T(l, "g_r_bursts"), gAll: T(l, "g_all"),
         uMin: T(l, "g_min"), uH1: T(l, "g_h1"), uH: T(l, "g_h"), uD1: T(l, "g_d1"), uD: T(l, "g_d"),
         showAll: T(l, "q_all"), hideAll: T(l, "q_hide"), noneYet: T(l, "q_none"), other: T(l, "q_other"), else: T(l, "q_else"), save: T(l, "q_save"),
         newsMore: T(l, "news_more"), newsGuess: T(l, "news_guess"), watchCard: T(l, "watch_card") } });
@@ -775,7 +775,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gFold: T(l, "g_fold"),
+      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
@@ -856,7 +856,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   if (e.nilm_unknown && e.nilm_pick) {
     cards.push({ type: "conditional", grid_options: { columns: "full", rows: "auto" }, conditions: [{ condition: "state", entity: e.nilm_pick, state_not: "–" }],
       card: luxButton({ entity: e.nilm_unknown, icon: "mdi:help-circle-outline", rgb: "255,193,7", edge: "255,193,7",
-        nameJs: `'${T(l, "banner_n")}'.replace('{0}', ((entity && entity.attributes.events) || []).filter((x) => !x.watching).length || '')`, desc: T(l, "banner_d"),
+        nameJs: `((n) => n === 1 ? '${T(l, "banner_n1")}' : '${T(l, "banner_n")}'.replace('{0}', n || ''))(entity && entity.attributes.questions != null ? entity.attributes.questions : ((entity && entity.attributes.events) || []).filter((x) => !x.watching && (x.group == null || x.group === x.id)).length)`, desc: T(l, "banner_d"),
         tap_action: { action: "navigate", navigation_path: "__TEACH__" } }) });
   }
   if (power.length) {
@@ -1442,7 +1442,9 @@ class CozifyEventCard extends HTMLElement {
           return a === 0 ? L.day[0].toLowerCase() : a === 1 ? L.day[1].toLowerCase() : t.getDate() + "." + (t.getMonth() + 1) + ".";
         }, clk = (t) => `${p(t.getHours())}:${p(t.getMinutes())}`;
         const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
-        const len = `<b>${m1 === m2 ? m1 : m1 + "–" + m2} ${esc(L.min)}</b>`;
+        // a wide range ("1–641 min") says nothing: the typical length instead
+        const lenText = m2 > 10 * m1 && g.dur_typ != null ? L.gAbout.replace("{0}", Math.max(1, Math.round(g.dur_typ / 60))) : m1 === m2 ? m1 : m1 + "–" + m2;
+        const len = `<b>${esc(lenText)} ${esc(L.min)}</b>`;
         const power = `<b class="kw">${powerText(g.power_typ, c.comma)}</b>`;
         const same = mid(d1) === mid(d2);
         const fill = (tpl, vals) => esc(tpl).replace(/\{(\d)\}/g, (_, i) => vals[Number(i)] ?? "");
@@ -2420,11 +2422,12 @@ class CozifyTeachCard extends HTMLElement {
       const exp = members.some((x) => x.sel) || !!this._open[g.rep];
       const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000);
       const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
+      const lenText = m2 > 10 * m1 && g.dur_typ != null ? L.gAbout.replace("{0}", Math.max(1, Math.round(g.dur_typ / 60))) : m1 === m2 ? m1 : m1 + "–" + m2;
       const span = mid(d1) === mid(d2) ? `${dayOf(d2)} ${clock(d1)}–${clock(d2)}` : `${dayOf(d1)} ${clock(d1)} – ${dayOf(d2)} ${clock(d2)}`;
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
       rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: L.gTitle.replace("{0}", g.n),
-        what: `${powerText(g.power_typ, dec)}${g.lines ? " · " + g.lines : ""} · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
+        what: `${powerText(g.power_typ, dec)}${g.lines ? " · " + g.lines : ""} · ${lenText} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     // the list is short: the first few events (a group with its single events is one), the open one always, the rest behind "Show all"
@@ -2454,8 +2457,9 @@ class CozifyTeachCard extends HTMLElement {
       if (!undo._bound) { undo._bound = true; undo.querySelector("button").addEventListener("click", () => this._hass.callService("button", "press", { entity_id: this._c.undo })); }
     }
     this._root.querySelector(".kick").textContent = (() => {
-      const ask = events.filter((x) => !x.watching).length;       // the ones kept without a name are listed, not asked about
-      return ask || !events.length ? L.header.replace("{0}", ask) : L.watchOnly.replace("{0}", events.length);
+      // things to name, not events: a group is one question (the backend counts them, also the ones not listed)
+      const ask = un && un.attributes.questions != null ? un.attributes.questions : groups.filter((g) => { const r = byId.get(g.rep); return r && !r.watching; }).length;
+      return ask === 1 ? L.header1 : ask || !events.length ? L.header.replace("{0}", ask) : L.watchOnly.replace("{0}", events.length);
     })();
     this._root.querySelector(".frame").hidden = !events.length;
     this._stack();

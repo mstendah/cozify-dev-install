@@ -86,7 +86,10 @@ class NilmUnknownSensor(_NilmBase):
     def extra_state_attributes(self):
         events = self._rt.stats.get("unknown_events", [])
         # the long lists of names belong to the picked event (the pick select), not to every row of the list
+        reps = [e for e in events if e.get("group", e["id"]) == e["id"] and not e.get("watching")]
         return {"events": [{k: v for k, v in e.items() if k not in ("candidates", "dp")} for e in events],
+                # the number of things to name (a group is one question), also the ones not listed; the state counts events
+                "questions": max(len(reps), self._rt.stats.get("questions_total") or 0),
                 "groups": self._rt.group_summaries(listed_only=True)}
 
 

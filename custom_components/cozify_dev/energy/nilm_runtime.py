@@ -37,7 +37,7 @@ from .nilm import groups as groups_mod
 from .nilm import runs as runs_mod
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
-from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, even_split, lines_text, name_fits, other_phase
+from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, even_split, lines_text, name_fits, other_phase, phases_fit, score, whole_load
 from .nilm.store import signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
@@ -996,6 +996,7 @@ class NilmRuntime:
         # The groups the user keeps watching come after those to ask about, and never push one of them out of the list.
         found = self._unknown_groups([e for e in recent if e["power_w"] >= LIST_MIN_W or not e["changing"]])
         ask, kept = groups_mod.ranked(found, _now(), LIST_MIN_W, watched)
+        # the small loads come last and are capped (groups.ranked), so a full list leaves them out before it leaves out a big one
         shown = ask[:groups_mod.MAX_GROUPS] + kept[:groups_mod.MAX_GROUPS]
         listed_ids = {i for g in ask + kept for i in g[1]["ids"]}
         unknown_events, self._patterns, full = [], {}, {}
@@ -1021,8 +1022,9 @@ class NilmRuntime:
             guesses = [n for n, _ in scored]
             e["guesses"] = [{"name": n, "score": round(sc, 2)} for n, sc in scored]   # what the AI is shown
             # the appliances you named that are on this event's phases come before the ones that never are
-            mine = list(dict.fromkeys(sig.name for sig in sorted(
-                own, key=lambda s: bool(got) and other_phase(s, got[0], self.engine.library.blind))))
+            # ... but only those the event could physically be (phases, and a power near one it has made): see _own_fit
+            fits = {n: self._own_fit(n, got[0]) for n in dict.fromkeys(sig.name for sig in own)} if got else {}
+            mine = sorted((n for n, f in fits.items() if f is not None), key=lambda n: (-fits[n][0], -fits[n][1], n.casefold()))
             names: list[str] = []
             ai_names = (self.ai_answers.get(e["id"]) or {}).get("names") or []
             # learning decides first; the AI's checked names fill what is left, then the appliances you named
@@ -1036,7 +1038,9 @@ class NilmRuntime:
                 if len(names) >= CHOICES:
                     break
                 n = self._alias.get(n, n)
-                if n not in names:
+                # an appliance you named is a button only when it could be this event; with nothing that fits the card has no
+                # buttons, only "Show all names" and the text box
+                if n not in names and (not got or n not in fits or fits[n] is not None):
                     names.append(n)
             e["choices"] = names[:CHOICES]
             e["candidates"] = cands
@@ -1049,6 +1053,7 @@ class NilmRuntime:
         self._mark_watched(unknown_events, watched, full)
         self.stats = {
             "unknown_events": unknown_events,
+            "questions_total": len(ask),            # the things to name, not their events: one question per group
             "unknown_small": sum(1 for e in recent if e["power_w"] < LIST_MIN_W and e["id"] not in listed_ids),
             "cycles": {s: self.store.count(s) for s in ("new", "auto", "labelled", "masked", "ignored")},
             "followed": kinds,
@@ -1108,6 +1113,26 @@ class NilmRuntime:
                 continue            # the guess from the library is the fridge we see in its temperature
             out.setdefault(name, category)
         return out
+
+    POWER_BAND = (0.5, 1.5)             # an own appliance is offered for an event this far from a power it has had ...
+    CHANGING_BAND = (0.4, 2.5)          # ... a little wider for a load that changes level
+
+    def _own_fit(self, name: str, cyc) -> tuple[float, int] | None:
+        """Whether an appliance the user named could be this event, and how well: (score, examples). None when its own
+        signatures do not accept the phases (a heater of three even phases is not a load on one phase: step 0, whole_load)
+        or the power is far from every power it has been seen at."""
+        lib, best = self.engine.library, None
+        for sig in lib.sigs:
+            if sig.source != "personal" or sig.name != name:
+                continue
+            if other_phase(sig, cyc, lib.blind) or not phases_fit(sig, cyc, lib.blind) or not whole_load(sig, cyc, lib.blind):
+                continue
+            low, high = self.CHANGING_BAND if sig.changing else self.POWER_BAND
+            if not low * sig.power_w <= cyc.total_w <= high * sig.power_w:
+                continue
+            cand = (score(sig, cyc, lib.blind), sig.n)
+            best = cand if best is None or cand > best else best
+        return best
 
     def _candidates(self, cyc, rejected: set[str]) -> list[str]:
         """Every name the user may pick for an unknown event without typing: the home's known appliances, the likeliest
