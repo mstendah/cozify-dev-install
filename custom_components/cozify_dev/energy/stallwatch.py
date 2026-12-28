@@ -26,7 +26,7 @@ from homeassistant.helpers.event import async_track_time_interval
 
 _LOGGER = logging.getLogger(__name__)
 
-ENABLED = False             # set True (or COZIFY_STALL_WATCH=1) to collect stack dumps of pauses
+ENABLED = True              # set True (or COZIFY_STALL_WATCH=1) to collect stack dumps of pauses
 BEAT_S = 0.1                # the loop's time stamp, and how often the thread looks
 LATE_S = 0.5                # a time stamp older than this is a pause
 MIN_GAP_S = 60.0            # at most one dump per minute
