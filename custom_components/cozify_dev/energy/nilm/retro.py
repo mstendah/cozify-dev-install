@@ -81,17 +81,32 @@ def rises(series: dict[float, float]) -> list[dict]:
     return out
 
 
-def plan(events: list[dict], series_by_name: dict[str, dict[float, float]]) -> list[dict]:
+def lines_ok(lines: frozenset | None, ph: frozenset) -> bool:
+    """A step is on the phases the device uses: a device on several phases owns only steps on those phases and on more than
+    one of them, a one-phase device a step on its phase. Where the device's phases are not known nothing is excluded."""
+    if not lines:
+        return True
+    if len(lines) > 1:
+        return len(ph) > 1 and ph <= lines
+    return ph == lines
+
+
+def plan(events: list[dict], series_by_name: dict[str, dict[float, float]], lines_by_name: dict | None = None,
+         no_wander: frozenset | set = frozenset(), blocked: frozenset | set = frozenset()) -> list[dict]:
     """Which unnamed events to name after which device: [{id, name, device_w, event_w, kwh, why}], strong evidence only.
 
     events: dicts with id, start, end, dp1..dp3 and `named` (True when the event carries any name or is set aside).
-    series_by_name: each measured device's own 5-minute means in W (one series per device name)."""
+    series_by_name: each measured device's own 5-minute means in W (one series per device name).
+    lines_by_name: the phases a device is known to use (frozenset of 1..3); no_wander: devices whose small steps are never
+    taken from their level alone (chargers and cars: a charge is big and steady, a small blip beside it is another load);
+    blocked: event ids that must not be named (the owner took the name back)."""
+    lines_by_name = lines_by_name or {}
     named = [e for e in events if e.get("named")]
     rises_of = {name: rises(s) for name, s in series_by_name.items() if s}
     out: list[dict] = []
     taken: set[tuple[str, float]] = set()
     for e in sorted(events, key=lambda e: e["start"]):
-        if e.get("named") or e.get("end") is None:
+        if e.get("named") or e.get("end") is None or e["id"] in blocked:
             continue
         w, ph = total_w(e), phases(e)
         if w < 20.0:
@@ -101,7 +116,7 @@ def plan(events: list[dict], series_by_name: dict[str, dict[float, float]]) -> l
             for r in rr:
                 if not r["t"] - BEFORE_S <= e["start"] <= r["t"] + BUCKET_S + AFTER_S or (name, r["t"]) in taken:
                     continue
-                if not fits(w, r["step_w"]):
+                if not fits(w, r["step_w"]) or not lines_ok(lines_by_name.get(name), ph):
                     continue
                 if r["fall_t"] is not None and e["end"] > r["fall_t"] + BUCKET_S + LONGER_THAN_RUN_S:
                     continue                           # the event goes on long after the device was back down
@@ -115,26 +130,30 @@ def plan(events: list[dict], series_by_name: dict[str, dict[float, float]]) -> l
         out.append({"id": e["id"], "name": name, "device_w": round(r["step_w"]), "event_w": round(w),
                     "kwh": w * max(e["end"] - e["start"], 0.0) / 3.6e6,
                     "why": f"{name} stepped up by {round(r['step_w'])} W in its own 5-minute figures at {int(r['t'])}; the event's step is {round(w)} W"})
-    return out + wander(events, series_by_name, {o["id"] for o in out}, rises_of)
+    return out + wander(events, series_by_name, {o["id"] for o in out}, lines_by_name, no_wander, blocked)
 
 
 WANDER_MIN_W = 100.0         # a device that wanders (a TV, a computer) counts as in use above this level ...
 WANDER_STANDBY = 1.8         # ... and above this many times its standby (the lowest level it keeps) ...
 WANDER_MAX_EVENT = 300.0     # ... the small steps it makes are at most this big ...
 WANDER_SHARE = 0.8           # ... and at most this share of its level
+WANDER_MIN_SHARE = 0.05      # ... and at least this share of it (under 5 % of its level is never taken this way)
 WANDER_MAX_S = 1800.0        # a wandering step is short
-WANDER_MOVE = 0.5            # the device's own level moved by at least this share of the step within the buckets around it
+WANDER_MOVE = (0.5, 2.0)     # the device's own power changed between two 5-minute means around the event by about the step: this share ...
+WANDER_MOVE_ADD_W = 30.0     # ... of it up to this many times it plus 30 W
 WANDER_SCORE = 0.3           # an event the library already guesses at this well is not taken (it may be the fridge)
 
 
-def wander(events: list[dict], series_by_name: dict[str, dict[float, float]], done: set, rises_of: dict) -> list[dict]:
-    """Small short steps while a measured device that wanders is in use: its own power moves up and down by as much as the
-    step does, around a level far above its standby. A TV cabinet at 250 W that goes to 330 W and back is the TV; a step
-    that the library knows (a fridge) or that the device's own power does not follow is left alone."""
+def wander(events: list[dict], series_by_name: dict[str, dict[float, float]], done: set, lines_by_name: dict,
+           no_wander: frozenset | set, blocked: frozenset | set) -> list[dict]:
+    """Small short steps while a measured device that wanders is in use: its own power changes by about the size of the step
+    around the time of the event, around a level far above its standby, and the step is on the phases it uses. A TV cabinet at
+    250 W that goes to 330 W and back is the TV; a step that the library knows (a fridge), that the device's own power
+    does not follow in size, that is on other phases or under 5 % of its level is left alone; chargers and cars never get one."""
     named = [e for e in events if e.get("named")]
     out: list[dict] = []
     for e in events:
-        if e.get("named") or e["id"] in done or e.get("end") is None or (e.get("score") or 0.0) >= WANDER_SCORE:
+        if e.get("named") or e["id"] in done or e["id"] in blocked or e.get("end") is None or (e.get("score") or 0.0) >= WANDER_SCORE:
             continue
         w, ph = total_w(e), phases(e)
         if not 20.0 <= w <= WANDER_MAX_EVENT or e["end"] - e["start"] > WANDER_MAX_S:
@@ -143,15 +162,18 @@ def wander(events: list[dict], series_by_name: dict[str, dict[float, float]], do
         last = e["end"] - e["end"] % BUCKET_S
         fit = []
         for name, series in series_by_name.items():
-            around = [series.get(b + k * BUCKET_S) for k in range(-2, 4)]
-            if series.get(b) is None or series.get(last) is None or any(v is None for v in around[1:5]):
+            if name in no_wander or not lines_ok(lines_by_name.get(name), ph):
+                continue
+            around = [series.get(b + k * BUCKET_S) for k in range(-1, 3)]
+            if series.get(b) is None or series.get(last) is None or any(v is None for v in around[1:3]):
                 continue
             standby = min(series.values())
             lvl = min(series[b], series[last])          # in use during the whole event, not only next to it
-            vals = [v for v in around if v is not None]
-            if lvl < max(WANDER_MIN_W, WANDER_STANDBY * standby) or w > WANDER_SHARE * lvl:
+            if lvl < max(WANDER_MIN_W, WANDER_STANDBY * standby) or not WANDER_MIN_SHARE * lvl <= w <= WANDER_SHARE * lvl:
                 continue
-            if max(vals) - min(vals) < WANDER_MOVE * w:
+            ts = [t for t in (b - BUCKET_S, b, last) if series.get(t) is not None and series.get(t + BUCKET_S) is not None]
+            change = max((abs(series[t + BUCKET_S] - series[t]) for t in ts), default=0.0)
+            if not WANDER_MOVE[0] * w <= change <= WANDER_MOVE[1] * w + WANDER_MOVE_ADD_W:
                 continue
             fit.append(name)
         if len(fit) != 1:
@@ -160,6 +182,5 @@ def wander(events: list[dict], series_by_name: dict[str, dict[float, float]], do
             continue
         out.append({"id": e["id"], "name": fit[0], "device_w": None, "event_w": round(w),
                     "kwh": w * max(e["end"] - e["start"], 0.0) / 3.6e6,
-                    "why": f"{fit[0]} was in use (far above its standby) and its own power moved by as much as the {round(w)} W step"})
+                    "why": f"{fit[0]} was in use (far above its standby) and its own power changed by about the {round(w)} W step"})
     return out
-

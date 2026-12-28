@@ -247,14 +247,47 @@ class Store:
 
     @_locked
     def name_metered(self, ids: list[int], name: str) -> int:
-        """Unnamed events that a measured device explains afterwards (nilm.retro): named after it, as if it had named them live."""
-        n = 0
+        """Unnamed events that a measured device explains afterwards (nilm.retro): named after it, as if it had named them live.
+        They are remembered (retro_named) so that they can be taken back like any teaching."""
+        n, done = 0, []
+        blocked = set(self.note("retro_back") or [])
         for cid in ids:
+            if cid in blocked:
+                continue
             cur = self.db.execute("UPDATE cycles SET label=?, label_src='metered', status='auto', sig_id=NULL, score=1.0"
                                   " WHERE id=? AND status='new' AND label IS NULL", (name, cid))
-            n += cur.rowcount
+            if cur.rowcount:
+                n += 1
+                done.append(cid)
         self.db.commit()
+        if done:
+            self.set_note("retro_named", ((self.note("retro_named") or []) + done)[-5000:])
         return n
+
+    @_locked
+    def retro_ids(self) -> set[int]:
+        """The events that the retro pass named: its own list and the teachings logged as "recognised automatically"."""
+        out = set(self.note("retro_named") or [])
+        for it in (self.note("teach_log") or {}).get("items") or []:
+            if it.get("source") == "recognised automatically":
+                out.update(it.get("ids") or [])
+        return out
+
+    @_locked
+    def unname_retro(self, ids: list[int]) -> list[int]:
+        """Take back the name the retro pass gave: the events are unnamed again and are never named by that pass again. Only
+        events that still carry such a name (a device's name, status auto) are touched; nothing else is."""
+        done, back = [], list(self.note("retro_back") or [])
+        for cid in dict.fromkeys(ids):
+            cur = self.db.execute("UPDATE cycles SET label=NULL, label_src=NULL, sig_id=NULL, score=NULL, status='new'"
+                                  " WHERE id=? AND label_src='metered' AND status='auto'", (cid,))
+            if cur.rowcount:
+                done.append(cid)
+            if cid not in back:
+                back.append(cid)
+        self.db.commit()
+        self.set_note("retro_back", back[-5000:])
+        return done
 
     @_locked
     def take_back(self, wrong: list[tuple[int, Cycle, str, str]], own: str, ask_since: float) -> int:

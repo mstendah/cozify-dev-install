@@ -63,7 +63,7 @@ CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wal
 CHARGE_FACTOR_MAX = 3.0   # a day's booked sessions are scaled up to the charger's own counter by at most this much
 BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
 NOTE_HEATERS = "heaters_checked"     # the note that the events named as a three-phase heater were checked once
-NOTE_STEPS = "steps_metered_checked"   # the note that the unnamed events were compared once with the devices' own 5-minute figures
+NOTE_STEPS = "steps_metered_checked_2"   # the note that the unnamed events were compared once with the devices' own 5-minute figures
 NOTE_LONG_METERED = "long_metered_checked"   # the note that the long events named after a measured device were compared with its own energy
 METERED_OVER = (1.5, 0.3)    # such an event may claim this many times the device's own energy, and this many kWh more
 METERED_COVER = 0.9          # ... when its figures cover this share of the event
@@ -2207,7 +2207,13 @@ class NilmRuntime:
         is rebuilt from the other examples, what only they taught goes, and the automatic names that came only from it are
         judged again. Nothing is put on the rejected list. Returns what changed."""
         def work() -> dict:
-            got = self.store.unlabel(ids, lambda t: self._day_of(t))
+            auto = self.store.retro_ids()
+            back = self.store.unname_retro([i for i in ids if i in auto])       # what the retro pass named: back to unnamed
+            rest = [i for i in ids if i not in set(back)]
+            got = self.store.unlabel(rest, lambda t: self._day_of(t)) if rest else \
+                {"unnamed": [], "refused": [], "signatures_removed": [], "auto_cleared": []}
+            got["unnamed"] = [*back, *got["unnamed"]]
+            got["refused"] = [i for i in got["refused"] if i not in set(back)]
             self.engine.refresh_personal()
             self._apply_rejected()
             renamed = self.engine.reclassify() if got["unnamed"] or got["auto_cleared"] else 0
@@ -4374,15 +4380,15 @@ class NilmRuntime:
         await job(self.store.set_note, NOTE_LONG_METERED, True)
 
     async def _async_check_steps(self) -> None:
-        """Once: unnamed events that a measured device's own 5-minute figures explain (nilm.retro, strong evidence only) are named
-        after it, each device as one teaching ("recognised automatically") that can be taken back."""
+        """Once (this version of the rule): unnamed events that a measured device's own 5-minute figures explain (nilm.retro, strong
+        evidence only) are named after it, each device as one teaching ("recognised automatically") that can be taken back.
+        First the names the earlier version of the pass gave that this rule would not give are taken back, and only those."""
         from homeassistant.components.recorder import get_instance
         from homeassistant.components.recorder.statistics import statistics_during_period
 
-        from .nilm import retro
 
         job = self.hass.async_add_executor_job
-        since = dt_util.utcnow() - timedelta(days=10)
+        since = dt_util.utcnow() - timedelta(days=12)
         ids = {eid: m for eid, m in self.meters.meters.items() if not m.mirror}
         got = await get_instance(self.hass).async_add_executor_job(partial(
             statistics_during_period, self.hass, since, None, set(ids), "5minute", None, {"mean"}))
@@ -4394,23 +4400,55 @@ class NilmRuntime:
             name = ids[eid].name
             if sum(s.values()) > sum(series.get(name, {}).values()):
                 series[name] = s
+        lines: dict[str, frozenset] = {}
+        no_wander: set[str] = set()
+        for m in ids.values():
+            sh = m.shares()
+            if sh:
+                lines[m.name] = frozenset(i + 1 for i, x in enumerate(sh) if x >= 0.2)
+            if m.role in ("charger", "vehicle"):
+                no_wander.add(m.name)
 
-        def apply() -> dict[str, list[int]]:
-            plan = retro.plan(self.store.events_since(since.timestamp()), series)
-            by: dict[str, list[int]] = {}
-            for p in plan:
-                by.setdefault(p["name"], []).append(p["id"])
-            done: dict[str, list[int]] = {}
-            for name, cids in by.items():
-                if self.store.name_metered(cids, name):
-                    self._log_teaching("recognised automatically", name, cids)
-                    done[name] = cids
-            return done
-        done = await job(apply)
-        if done:
-            _LOGGER.info("Unnamed events explained afterwards by the devices' own figures: %s",
-                         {n: len(c) for n, c in done.items()})
+        done, gone = await job(self._retro_run, series, lines, no_wander, since.timestamp())
+        if done or gone:
+            _LOGGER.info("Unnamed events explained afterwards by the devices' own figures: %s; names taken back that the rule "
+                         "no longer gives: %s", {n: len(c) for n, c in done.items()}, len(gone))
         await job(self.store.set_note, NOTE_STEPS, True)
+
+    def _retro_run(self, series: dict, lines: dict, no_wander: set, since: float) -> tuple[dict[str, list[int]], list[int]]:
+        """Executor: take back the names the earlier pass gave that the rule no longer gives, then name what it gives now."""
+        from .nilm import retro
+
+        events = self.store.events_since(since)
+        old = self.store.retro_ids()
+        now = {e["id"]: e for e in events if e["id"] in old and e.get("label_src") == "metered" and e.get("status") == "auto"}
+        blind = [dict(e, named=False) if e["id"] in now else e for e in events]
+        again = {p["id"]: p["name"] for p in retro.plan(blind, series, lines, no_wander, self.store.note("retro_back") or [])}
+        gone = [i for i, e in now.items() if again.get(i) != e["label"]]
+        if gone:
+            self.store.unname_retro(gone)
+            self._retro_forget(gone)
+        plan = retro.plan(self.store.events_since(since), series, lines, no_wander, self.store.note("retro_back") or [])
+        by: dict[str, list[int]] = {}
+        for p in plan:
+            by.setdefault(p["name"], []).append(p["id"])
+        done: dict[str, list[int]] = {}
+        for name, cids in by.items():
+            if self.store.name_metered(cids, name):
+                self._log_teaching("recognised automatically", name, cids)
+                done[name] = cids
+        return done, gone
+
+    def _retro_forget(self, ids: list[int]) -> None:
+        """Executor: these events lost the name of the retro pass; the teachings that listed them no longer do (an empty one is undone)."""
+        gone = set(ids)
+        note = self.store.note(TEACH_LOG) or {"items": [], "n": 0}
+        for it in note.get("items") or []:
+            if it.get("source") == "recognised automatically" and gone & set(it.get("ids") or []):
+                it["ids"] = [i for i in it["ids"] if i not in gone]
+                if not it["ids"]:
+                    it["undone"] = True
+        self.store.set_note(TEACH_LOG, note)
 
     async def _async_charging_alone(self, events: list) -> list:
         """Of a heater's events, the long ones with none of its pulses near them while a car was charging: the car, which

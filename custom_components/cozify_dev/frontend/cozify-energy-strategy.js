@@ -105,7 +105,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
     meter_h: "House meter", no_hints: "No hints yet.",
-    fq_saved: "Saved {0} events as {1}, {2}, because {3}.", fq_saved1: "Saved 1 event as {1}, {2}, because {3}.", fq_undo: "Undo", fq_why_tap: "you tapped a name", fq_why_chat: "you answered in the chat", fq_why_statement: "you told it what was on", fq_why_notification: "you answered a notification", fq_why_service: "you ran an action", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
+    fq_saved: "Saved {0} events as {1}, {2}, because {3}.", fq_saved1: "Saved 1 event as {1}, {2}, because {3}.", fq_undo: "Undo", fq_why_tap: "you tapped a name", fq_why_chat: "you answered in the chat", fq_why_statement: "you told it what was on", fq_why_notification: "you answered a notification", fq_why_service: "you ran an action", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
     d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
     d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
     d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
@@ -212,7 +212,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
-    fq_saved: "Sparade {0} händelser som {1}, {2}, eftersom {3}.", fq_saved1: "Sparade 1 händelse som {1}, {2}, eftersom {3}.", fq_undo: "Ångra", fq_why_tap: "du tryckte på ett namn", fq_why_chat: "du svarade i chatten", fq_why_statement: "du berättade vad som var på", fq_why_notification: "du svarade på en avisering", fq_why_service: "du körde en åtgärd", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
+    fq_saved: "Sparade {0} händelser som {1}, {2}, eftersom {3}.", fq_saved1: "Sparade 1 händelse som {1}, {2}, eftersom {3}.", fq_undo: "Ångra", fq_why_tap: "du tryckte på ett namn", fq_why_chat: "du svarade i chatten", fq_why_statement: "du berättade vad som var på", fq_why_notification: "du svarade på en avisering", fq_why_service: "du körde en åtgärd", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
     d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
     d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
     d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
@@ -321,7 +321,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
     meter_h: "Talon mittari", no_hints: "Ei vielä vihjeitä.",
-    fq_saved: "Tallennettu {0} tapahtumaa nimellä {1}, {2}, koska {3}.", fq_saved1: "Tallennettu 1 tapahtuma nimellä {1}, {2}, koska {3}.", fq_undo: "Kumoa", fq_why_tap: "napautit nimeä", fq_why_chat: "vastasit chatissa", fq_why_statement: "kerroit mikä oli päällä", fq_why_notification: "vastasit ilmoitukseen", fq_why_service: "ajoit toiminnon", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
+    fq_saved: "Tallennettu {0} tapahtumaa nimellä {1}, {2}, koska {3}.", fq_saved1: "Tallennettu 1 tapahtuma nimellä {1}, {2}, koska {3}.", fq_undo: "Kumoa", fq_why_tap: "napautit nimeä", fq_why_chat: "vastasit chatissa", fq_why_statement: "kerroit mikä oli päällä", fq_why_notification: "vastasit ilmoitukseen", fq_why_service: "ajoit toiminnon", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
     d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
     d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
     d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
@@ -400,10 +400,10 @@ function teachTimes(t, lang) {
   return (today ? hm(a) : shortDate(a, lang, true)) + "–" + (a.toDateString() === b.toDateString() ? hm(b) : shortDate(b, lang, true));
 }
 function teachLine(L, lang, t) {
-  const why = L["why_" + t.source] || L.why_tap || "";
+  const why = L["why_" + (t.source === "recognised automatically" ? "auto" : t.source)] || L.why_tap || "";
   return (t.n === 1 ? L.saved1 : L.saved).split("{0}").join(String(t.n)).split("{1}").join(t.name).split("{2}").join(teachTimes(t, lang)).split("{3}").join(why);
 }
-function teachLabels(l) { return Object.fromEntries(["saved", "saved1", "undo", "why_tap", "why_chat", "why_statement", "why_notification", "why_service", "recent", "recent_d", "recent_none", "undone", "events", "events1"].map((k) => [k, T(l, "fq_" + k)])); }
+function teachLabels(l) { return Object.fromEntries(["saved", "saved1", "undo", "why_tap", "why_chat", "why_statement", "why_notification", "why_service", "why_auto", "recent", "recent_d", "recent_none", "undone", "events", "events1"].map((k) => [k, T(l, "fq_" + k)])); }
 function sizeKey(w) { return w < 300 ? "fq_small" : w > 2000 ? "fq_large" : "fq_medium"; }
 
 // --- luxury building blocks (custom:button-card, styles inline) ----------------
@@ -877,7 +877,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
         unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") }, detail: detailSection(e, l, true) }]
     : [{ type: "markdown", content: T(l, "none_named") }];
   const dayone = m.entry_id ? [{ type: `custom:${TYPE}-dayone-card`, entry_id: m.entry_id, comma, grid_options: { columns: "full", rows: "auto" },
-    labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^(d1_|ao_|sh_)/.test(k)).map((k) => [k.replace(/^d1_/, ""), T(l, k)])) }] : [];
+    labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^(d1_|ao_|sh_|pg_gain$)/.test(k)).map((k) => [k.replace(/^d1_|^pg_/, ""), T(l, k)])) }] : [];
   const progressLabels = Object.fromEntries(Object.keys(STR.en).filter((k) => /^(pg_|d1_step_|d1_next$)/.test(k)).map((k) => [k.replace(/^pg_/, "").replace(/^d1_/, ""), T(l, k)]));
   const progress = (compact) => m.entry_id ? [{ type: `custom:${TYPE}-progress-card`, entry_id: m.entry_id, comma, compact, grid_options: { columns: "full", rows: "auto" }, labels: progressLabels }] : [];
   const eurosCard = m.entry_id ? [{ type: `custom:${TYPE}-euros-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
@@ -2632,6 +2632,9 @@ if (!customElements.get(`${TYPE}-pairing-card`)) customElements.define(`${TYPE}-
 
 // --- What we already know about your home, and the always-on list (one card on Appliances) --------------------------
 const DAYONE_WS = `${DOMAIN}/energy_dayone`;
+const AO_KEY = "cozify_open_always_on";
+const AO_FLAG_SET = () => { try { sessionStorage.setItem(AO_KEY, String(Date.now())); } catch (err) { /* private mode */ } };
+const AO_FLAG_GET = () => { try { const v = Number(sessionStorage.getItem(AO_KEY)); if (v) sessionStorage.removeItem(AO_KEY); return v > 0 && Date.now() - v < 60000; } catch (err) { return false; } };
 const SHARE_WS = `${DOMAIN}/energy_share`;
 class CozifyDayOneCard extends HTMLElement {
   setConfig(config) { this._config = config; this._s = this._s || { data: null, share: null, showShare: false, open: false, adding: false, name: "", watts: "", busy: false, edit: {} }; this._render(); }
@@ -2641,7 +2644,20 @@ class CozifyDayOneCard extends HTMLElement {
     const s = this._s;
     try { s.data = await this._hass.callWS({ type: DAYONE_WS, entry_id: this._config.entry_id, op, ...(extra || {}) }); s.err = false; }
     catch (err) { s.err = true; }
-    s.busy = false; this._render();
+    s.busy = false;
+    if (op === "state" && !s.err && AO_FLAG_GET()) s.open = true, s.scroll = true;     // the next-step button on Teach asked for the list
+    this._render();
+  }
+  _reveal() {
+    // opens the fold this card sits in (it can be inside the stack of a fold card) and brings the list into view
+    let n = this;
+    for (let i = 0; i < 12 && n; i++) {
+      const r = n.getRootNode && n.getRootNode();
+      n = r && r.host;
+      if (n && typeof n.open === "function") { n.open(); break; }
+    }
+    const t = this.querySelector("[data-ao-list]") || this;
+    if (t.scrollIntoView) t.scrollIntoView({ block: "start", behavior: "smooth" });
   }
   async _loadShare() {
     try { this._s.share = await this._hass.callWS({ type: SHARE_WS, entry_id: this._config.entry_id }); } catch (err) { this._s.share = null; }
@@ -2692,7 +2708,7 @@ class CozifyDayOneCard extends HTMLElement {
         `<div style="font-size:13px;opacity:.75;margin:8px 0">${hhEsc(f("ao_preview", num(Math.round(floorW != null ? Math.min(sumW + (bk.explained_w || 0), floorW) : sumW)), num(Math.round(floorW != null ? floorW : sumW))))}</div>` +
         `<div style="display:flex;gap:8px;flex-wrap:wrap">${chip("data-okall", f("ao_all"), true, "129,199,132")}${chip("data-details", f("ao_details"), false)}</div>`
         : (done.length ? `<div style="font-size:14px;opacity:.7;margin-bottom:8px">${hhEsc(f("ao_confirmed"))}: ${done.length}</div>` : `<div style="font-size:14px;opacity:.7">${hhEsc(f("ao_none"))}</div>`) + `<div style="margin-top:8px">${chip("data-details", f("ao_details"), false)}</div>`) : "";
-      list = `<div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.1);padding-top:14px"><div style="font-size:16px;font-weight:500">${hhEsc(f("ao_title"))}</div>` +
+      list = `<div data-ao-list style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.1);padding-top:14px;scroll-margin-top:70px"><div style="font-size:16px;font-weight:500">${hhEsc(f("ao_title"))}</div>` +
         `<div style="font-size:13px;opacity:.7;margin:2px 0 10px">${hhEsc(f("ao_sub"))}</div>` +
         (ao.floor_w != null ? `<div style="font-size:13px;margin-bottom:10px">${hhEsc(f("ao_explained", num(Math.round(bk.explained_w || 0)), num(Math.round(ao.floor_w))))} · ${hhEsc(f("ao_left", num(Math.round(bk.unexplained_w == null ? ao.floor_w : bk.unexplained_w))))}</div>` : "") +
         (bk.over_floor ? `<div style="font-size:13px;color:#ffb74d;margin-bottom:10px">${hhEsc(f("ao_over"))}</div>` : "") +
@@ -2728,7 +2744,8 @@ class CozifyDayOneCard extends HTMLElement {
     const q = (sel) => this.querySelectorAll(sel);
     const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
     const set = (key, answer, watts) => { s.busy = true; this._load("always_on_set", { key, answer, ...(watts != null && watts !== "" ? { watts: Number(watts) } : {}) }); };
-    q("[data-show]").forEach((el) => act(el, () => { s.open = true; this._render(); }));
+    q("[data-show]").forEach((el) => act(el, () => { s.open = true; s.scroll = true; this._render(); }));
+    if (s.scroll && s.open) { s.scroll = false; setTimeout(() => this._reveal(), 0); }
     q("[data-shsee]").forEach((el) => act(el, () => { s.showShare = true; this._loadShare(); }));
     q("[data-shhide]").forEach((el) => act(el, () => { s.showShare = false; this._render(); }));
     q("[data-hide]").forEach((el) => act(el, () => { s.open = false; this._render(); }));
@@ -2801,7 +2818,7 @@ class CozifyProgressCard extends HTMLElement {
       `<div style="display:flex;align-items:center;gap:10px"><ha-icon icon="mdi:progress-check" style="color:rgb(129,199,132);flex:none"></ha-icon>` +
       `<div style="flex:1;min-width:0"><div style="font-size:${this._config.compact ? 15 : 17}px;font-weight:500">${hhEsc(head)}</div>` +
       (pg ? "" : `<div style="font-size:12px;opacity:.7">${hhEsc(f("learning_sub"))}</div>`) + `</div></div>` + bar + legend + next + `</ha-card>`;
-    this.querySelectorAll("[data-go]").forEach((el) => { const go = () => this._go(el.getAttribute("data-go")); el.addEventListener("click", go); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }); });
+    this.querySelectorAll("[data-go]").forEach((el) => { const go = () => { if (step === "always_on") AO_FLAG_SET(); this._go(el.getAttribute("data-go")); }; el.addEventListener("click", go); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }); });
   }
 }
 if (!customElements.get(`${TYPE}-progress-card`)) customElements.define(`${TYPE}-progress-card`, CozifyProgressCard);
@@ -2895,7 +2912,7 @@ class CozifyTeachingsCard extends HTMLElement {
     const L = this._c.labels, lang = this._c.lang || "en", items = this._items || [];
     const rows = items.map((t) => {
       const when = shortDate(new Date(t.at * 1000), lang, true), count = (t.n === 1 ? L.events1 : L.events.replace("{0}", t.n));
-      const why = L["why_" + t.source] || "";
+      const why = L["why_" + (t.source === "recognised automatically" ? "auto" : t.source)] || "";
       return `<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid rgba(255,255,255,0.08)${t.undone ? ";opacity:.55" : ""}">` +
         `<div style="min-width:0"><div style="font-size:15px;font-weight:500;overflow-wrap:anywhere">${hhEsc(t.name)} · ${hhEsc(count)}</div>` +
         `<div style="font-size:12px;opacity:.7;line-height:1.4">${hhEsc(teachTimes(t, lang))} · ${hhEsc(why)} · ${hhEsc(when)}</div></div>` +
@@ -3314,6 +3331,10 @@ class CozifyFoldCard extends HTMLElement {
     this._root.querySelector(".i").setAttribute("icon", config.icon || "mdi:pencil-outline");
   }
   getCardSize() { return 1; }
+  open() {
+    const body = this._root && this._root.querySelector(".body"), head = this._root && this._root.querySelector(".head");
+    if (body && body.hidden) { body.hidden = false; head.setAttribute("aria-expanded", "true"); }
+  }
   set hass(hass) {
     this._hass = hass;
     if (this._st) this._st.hass = hass;
