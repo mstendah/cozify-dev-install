@@ -1234,15 +1234,6 @@ class Store:
         return [dict(r) for r in self.db.execute("SELECT * FROM personal ORDER BY name, power_w")]
 
     @_locked
-    def trusted_counts(self) -> dict[str, int]:
-        """Per name the examples named while the event ran (trust level 2): what a contribution may stand on."""
-        out: dict[str, int] = {}
-        for r in self.db.execute("SELECT id, label, start, end, named_at FROM cycles WHERE label_src='user' AND end IS NOT NULL"):
-            if r["named_at"] is not None and r["start"] - 60 <= r["named_at"] <= r["end"] + NAMED_LIVE_S:
-                out[r["label"]] = out.get(r["label"], 0) + 1
-        return out
-
-    @_locked
     def personal_signatures(self):
         from .signatures import Signature, starter_block_max, without_parts
         block = starter_block_max()

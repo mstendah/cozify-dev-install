@@ -125,20 +125,6 @@ class SharedLibrary:
         self.refresh()
         return state
 
-    def apply_update(self, body: bytes, sha256: str | None) -> bool:
-        """Take a newer library file read some other way (the release, a file the owner chose): only when its checksum is
-        the pinned one, every entry is in the format and its version is newer. It goes under the bundled entries."""
-        from . import library_bundle
-        got = library_bundle.update_from(body, sha256, int(self.data.get("library_version") or 0))
-        if got is None:
-            return False
-        entries, version = got
-        self.pulled = entries
-        self.data.update(signatures=entries, library_version=version)
-        self._store.async_delay_save(lambda: self.data, 1)
-        self.refresh()
-        return True
-
     def start(self) -> None:
         """A random delay after the start, then about once a day. Nothing is scheduled without a repository."""
         if not core.LIBRARY_REPO:

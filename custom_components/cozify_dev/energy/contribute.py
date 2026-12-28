@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import secrets
-from pathlib import Path
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -23,16 +22,6 @@ from .const import DOMAIN
 from .naming import guess_type
 
 FILE_PREFIX = "cozify-signatures-"
-SHARE_LEARNED = "share_learned_anonymously"       # option of a meter's appliance learning, off by default
-MIN_TRUSTED = 3                                   # of a signature's examples, this many named while the event ran
-
-
-def integration_version() -> str:
-    try:
-        v = json.loads((Path(__file__).parent.parent / "manifest.json").read_text(encoding="utf-8")).get("version")
-    except (OSError, ValueError):
-        v = None
-    return v if isinstance(v, str) and core._VERSION.match(v) else "0"
 
 
 def _absent_kinds(options: dict) -> set[str]:
@@ -51,14 +40,10 @@ def candidates(rt) -> tuple[list[dict], dict[str, int]]:
     absent = _absent_kinds(options)
     blind = bool(rt.engine.library.blind)
     out: list[dict] = []
-    left = {"too_few_runs": 0, "no_type": 0, "phases": 0, "not_in_household": 0, "not_shareable": 0, "not_timed": 0}
-    trusted = rt.store.trusted_counts()
+    left = {"too_few_runs": 0, "no_type": 0, "phases": 0, "not_in_household": 0, "not_shareable": 0}
     for row in rt.store.personal_rows():
         if row["n"] < core.MIN_RUNS:
             left["too_few_runs"] += 1
-            continue
-        if trusted.get(row["name"], 0) < MIN_TRUSTED:
-            left["not_timed"] += 1             # only what the owner named while it ran (trust level 1-2) is shared
             continue
         details = rt.details_of(row["name"])
         kind = details["type"] if details["type"] in TYPE_KEY_SET else guess_type(row["name"])
@@ -78,9 +63,8 @@ def candidates(rt) -> tuple[list[dict], dict[str, int]]:
             watts = [total * s for s in shares]
         else:
             watts = [total]
-        split = sorted(shares, reverse=True) if row["phases"] == 3 and None not in shares else None   # never which phase
         numbers = (row["phases"], watts, row["q_ratio"], (row["dur_min"], row["dur_max"]), row["n"],
-                   "total" if blind else "phases", split, row.get("rise"), min(trusted.get(row["name"], 0), row["n"]))
+                   "total" if blind else "phases")
         item = core.candidate(kind, details["make"], details["model"], *numbers)
         if item is None and (details["make"] or details["model"]):
             item = core.candidate(kind, None, None, *numbers)           # unusable brand or model text: numbers only
@@ -92,31 +76,7 @@ def candidates(rt) -> tuple[list[dict], dict[str, int]]:
 
 
 def build(items: list[dict]) -> dict:
-    """The file: the entries, the integration version and a random id made for this export alone (no home id)."""
-    return {"schema": core.SCHEMA, "signatures": items, "export_id": secrets.token_hex(8), "version": integration_version()}
-
-
-def validate_contribution(data) -> list[dict] | None:
-    """The strict check of a file about to leave the home (or arriving at a maintainer): the library's check as a
-    contribution (no `approved`, `homes` or `documentation` claims), and nothing in it that the check would not
-    write itself, so an unknown key, an unrounded number or stray text is not possible."""
-    items = core.validate(data, approved=False)
-    if items is None or data.get("schema") != core.SCHEMA or not data.get("export_id") or not data.get("version"):
-        return None
-    if any(i.get("homes") or i.get("approved") or i.get("source") == "documentation" for i in items):
-        return None
-    clean = {"schema": core.SCHEMA, "signatures": items, "export_id": data["export_id"], "version": data["version"]}
-    return items if json.loads(json.dumps(data)) == clean else None
-
-
-def share_view(rt, enabled: bool) -> dict:
-    """What the switch shares, exactly: the file as it would be sent and what was left out and why. Nothing is sent
-    from here; with the switch off the file is still shown so the owner can read it before turning it on."""
-    items, left = candidates(rt)
-    data = build(items)
-    if validate_contribution(data) is None:             # never offer a file the strict check refuses
-        data, items = build([]), []
-    return {"enabled": bool(enabled), "count": len(items), "left_out": left, "file": data, "preview": preview(items)}
+    return {"schema": core.SCHEMA, "signatures": items}
 
 
 def preview(items: list[dict]) -> str:

@@ -105,19 +105,6 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
     meter_h: "House meter", no_hints: "No hints yet.",
-    d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded. Nothing to answer.", d1_learning: "Learning your home. Check back tomorrow.",
-    d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
-    d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
-    d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
-    d1_next: "Next best step", d1_step_always_on: "Confirm what is always on", d1_step_teach: "Name what the learning asks about",
-    d1_step_plug: "Add a smart plug to your biggest appliance", d1_step_wait: "Keep going: it gets better every day", d1_step_done: "Nothing needed. You are all set.",
-    ao_title: "Always on", ao_sub: "Things that use electricity all the time. Confirm, correct or remove each one.", ao_confirm: "Confirm", ao_remove: "Remove",
-    ao_add: "Add something that is always on", ao_name: "What is it?", ao_watts: "Watts (optional)", ao_save: "Add", ao_cancel: "Cancel",
-    ao_explained: "{0} W of {1} W explained", ao_left: "{0} W not yet explained", ao_over: "Your list is above what we measure, so it is scaled down.",
-    ao_typical: "typical {0} W", ao_none: "Nothing proposed yet.", ao_show: "Show the list", ao_hide: "Hide the list", ao_confirmed: "confirmed",
-    sh_see: "See exactly what is shared", sh_hide: "Hide what is shared", sh_title: "What would be shared", sh_off: "Sharing is off. Nothing leaves your home. This is the file that would be offered if you switched it on.",
-    sh_on: "Sharing is on.", sh_none: "Nothing yet. Only appliances you named while they were running, with a type, qualify.", sh_count: "{0} appliance(s) in the file",
-    sh_note: "Only type, brand, model, rounded power, duration and counts. No names, rooms, places, times or device ids.",
   },
   sv: {
     now: "Nu", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Alla händelser har namn. Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
@@ -196,19 +183,6 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
-    d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat. Inget att svara på.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
-    d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
-    d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
-    d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
-    d1_next: "Nästa bästa steg", d1_step_always_on: "Bekräfta vad som alltid är på", d1_step_teach: "Namnge det inlärningen frågar om",
-    d1_step_plug: "Lägg till ett smart uttag på din största apparat", d1_step_wait: "Fortsätt: det blir bättre varje dag", d1_step_done: "Inget behövs. Allt är klart.",
-    ao_title: "Alltid på", ao_sub: "Saker som använder el hela tiden. Bekräfta, ändra eller ta bort var och en.", ao_confirm: "Bekräfta", ao_remove: "Ta bort",
-    ao_add: "Lägg till något som alltid är på", ao_name: "Vad är det?", ao_watts: "Watt (valfritt)", ao_save: "Lägg till", ao_cancel: "Avbryt",
-    ao_explained: "{0} W av {1} W förklarat", ao_left: "{0} W ännu inte förklarat", ao_over: "Din lista är över det vi mäter, så den skalas ner.",
-    ao_typical: "typiskt {0} W", ao_none: "Inget föreslaget ännu.", ao_show: "Visa listan", ao_hide: "Dölj listan", ao_confirmed: "bekräftad",
-    sh_see: "Se exakt vad som delas", sh_hide: "Dölj vad som delas", sh_title: "Vad som skulle delas", sh_off: "Delning är av. Inget lämnar ditt hem. Det här är filen som skulle erbjudas om du slog på den.",
-    sh_on: "Delning är på.", sh_none: "Inget ännu. Bara apparater du namngav medan de gick, med en typ, räknas.", sh_count: "{0} apparat(er) i filen",
-    sh_note: "Bara typ, märke, modell, avrundad effekt, varaktighet och antal. Inga namn, rum, platser, tider eller enhets-id.",
   },
   fi: {
     now: "Nyt", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Kaikki tapahtumat on nimetty. Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
@@ -289,19 +263,6 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
     meter_h: "Talon mittari", no_hints: "Ei vielä vihjeitä.",
-    d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista. Ei tarvitse vastata mihinkään.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
-    d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
-    d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
-    d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
-    d1_next: "Paras seuraava askel", d1_step_always_on: "Vahvista, mikä on aina päällä", d1_step_teach: "Nimeä se, mitä oppiminen kysyy",
-    d1_step_plug: "Lisää älypistorasia suurimpaan laitteeseesi", d1_step_wait: "Jatka: paranee joka päivä", d1_step_done: "Mitään ei tarvita. Kaikki valmista.",
-    ao_title: "Aina päällä", ao_sub: "Asiat, jotka käyttävät sähköä koko ajan. Vahvista, korjaa tai poista kukin.", ao_confirm: "Vahvista", ao_remove: "Poista",
-    ao_add: "Lisää jotain, mikä on aina päällä", ao_name: "Mikä se on?", ao_watts: "Watteja (valinnainen)", ao_save: "Lisää", ao_cancel: "Peruuta",
-    ao_explained: "{0} W / {1} W selitetty", ao_left: "{0} W vielä selittämättä", ao_over: "Listasi on yli mitatun, joten se skaalataan alas.",
-    ao_typical: "tyypillisesti {0} W", ao_none: "Ei vielä ehdotuksia.", ao_show: "Näytä lista", ao_hide: "Piilota lista", ao_confirmed: "vahvistettu",
-    sh_see: "Katso tarkalleen, mitä jaetaan", sh_hide: "Piilota jaettava", sh_title: "Mitä jaettaisiin", sh_off: "Jakaminen on pois päältä. Mitään ei poistu kodistasi. Tämä on tiedosto, joka tarjottaisiin, jos kytkisit sen päälle.",
-    sh_on: "Jakaminen on päällä.", sh_none: "Ei vielä mitään. Vain laitteet, jotka nimesit niiden toimiessa ja joilla on tyyppi, kelpaavat.", sh_count: "{0} laitetta tiedostossa",
-    sh_note: "Vain tyyppi, merkki, malli, pyöristetty teho, kesto ja lukumäärät. Ei nimiä, huoneita, paikkoja, aikoja eikä laitetunnuksia.",
   },
 };
 
@@ -774,9 +735,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
         runningNow: T(l, "running_w"), off: T(l, "off_w"), none: T(l, "t_none"), noneOn: T(l, "t_none_on"), noneGuess: T(l, "t_none_guess"),
         unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") } }]
     : [{ type: "markdown", content: T(l, "none_named") }];
-  const dayone = m.entry_id ? [{ type: `custom:${TYPE}-dayone-card`, entry_id: m.entry_id, comma, grid_options: { columns: "full", rows: "auto" },
-    labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^(d1_|ao_|sh_)/.test(k)).map((k) => [k.replace(/^d1_/, ""), T(l, k)])) }] : [];
-  sections.push({ type: "grid", cards: [...dayone, heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...detailSection(e, l)] });
+  sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...detailSection(e, l)] });
 
   const naming = [];
   if (e.nilm_pick && e.nilm_unknown) {
@@ -2319,111 +2278,6 @@ class CozifyReportCard extends HTMLElement {
   }
 }
 if (!customElements.get(`${TYPE}-report-card`)) customElements.define(`${TYPE}-report-card`, CozifyReportCard);
-
-
-// --- What we already know about your home, and the always-on list (one card on Appliances) --------------------------
-const DAYONE_WS = `${DOMAIN}/energy_dayone`;
-const SHARE_WS = `${DOMAIN}/energy_share`;
-class CozifyDayOneCard extends HTMLElement {
-  setConfig(config) { this._config = config; this._s = this._s || { data: null, share: null, showShare: false, open: false, adding: false, name: "", watts: "", busy: false, edit: {} }; this._render(); }
-  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._load("state"); }
-  getCardSize() { return 4; }
-  async _load(op, extra) {
-    const s = this._s;
-    try { s.data = await this._hass.callWS({ type: DAYONE_WS, entry_id: this._config.entry_id, op, ...(extra || {}) }); s.err = false; }
-    catch (err) { s.err = true; }
-    s.busy = false; this._render();
-  }
-  async _loadShare() {
-    try { this._s.share = await this._hass.callWS({ type: SHARE_WS, entry_id: this._config.entry_id }); } catch (err) { this._s.share = null; }
-    this._render();
-  }
-  _go(path) {
-    const parts = location.pathname.split("/"); parts[parts.length - 1] = path;
-    history.pushState(null, "", parts.join("/")); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-  }
-  _render() {
-    if (!this._config) return;
-    const L = this._config.labels || {}, s = this._s, d = s.data, pic = d && d.picture, ao = d && d.always_on;
-    const rgb = "100,181,246", f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
-    if (!d) { this.style.display = s.err ? "none" : ""; if (!s.err) this.innerHTML = ""; return; }
-    this.style.display = "";
-    const num = (n) => String(n).replace(".", this._config.comma || ".");
-    const money = (v, cur) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "EUR", maximumFractionDigits: 0 }).format(v); } catch (e) { return `${v} ${cur || ""}`; } };
-    const tile = (label, value, sub, c) => `<div style="padding:12px 14px;border-radius:16px;border:1px solid rgba(${c},0.35);background:linear-gradient(135deg,rgba(${c},0.14),rgba(${c},0.02));min-width:0">` +
-      `<div style="font-size:12px;opacity:.75">${hhEsc(label)}</div><div style="font-size:22px;font-weight:300;line-height:1.25;margin:2px 0">${hhEsc(value)}</div>` +
-      `<div style="font-size:12px;opacity:.7">${hhEsc(sub || "")}</div></div>`;
-    const chip = (attr, label, strong, c = rgb) => `<div role="button" tabindex="0" ${attr} style="display:inline-block;cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;min-height:22px;border:1px solid rgba(${c},${strong ? 0.95 : 0.3});background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(label)}</div>`;
-    let tiles = "";
-    if (!pic || !pic.ready) tiles = `<div style="font-size:14px;opacity:.8;padding:6px 0">${hhEsc(f("learning"))}</div>`;
-    else {
-      const a = pic.always_on, car = pic.car, hv = pic.heavy_days, id = pic.identified;
-      const aSub = a ? (a.cost_year != null ? f("always_cost", num(a.kwh_year), money(a.cost_year, a.currency)) : f("always_year", num(a.kwh_year))) : "";
-      const cValue = !car || car.share == null ? f("car_none") : car.estimated ? f("car_atleast", Math.round(car.share * 100)) : f("car_pct", Math.round(car.share * 100));
-      tiles = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px">` +
-        (a ? tile(f("always"), f("always_w", a.watts), aSub + (a.estimated ? " · " + f("est") : ""), "255,202,40") : "") +
-        tile(f("car"), cValue, car && car.estimated && car.share != null ? f("est") : "", "77,182,172") +
-        (hv ? tile(f("heavy"), f("heavy_val", hv.days, hv.of), "", "255,112,67") : "") +
-        (id ? tile(f("ident"), f("ident_val", Math.round(id.share * 100)), "", "129,199,132") : "") + `</div>`;
-      const step = pic.next;
-      tiles += `<div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-size:12px;opacity:.7;width:100%">${hhEsc(f("next"))}</div>` +
-        chip(step === "always_on" ? "data-show" : step === "teach" ? "data-teach" : "", f("step_" + step), step === "always_on" || step === "teach") + `</div>`;
-    }
-    let list = "";
-    if (s.open && ao) {
-      const bk = ao.booking || {}, rows = ao.rows || [];
-      list = `<div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.1);padding-top:14px"><div style="font-size:16px;font-weight:500">${hhEsc(f("ao_title"))}</div>` +
-        `<div style="font-size:13px;opacity:.7;margin:2px 0 10px">${hhEsc(f("ao_sub"))}</div>` +
-        (ao.floor_w != null ? `<div style="font-size:13px;margin-bottom:10px">${hhEsc(f("ao_explained", num(bk.explained_w || 0), num(ao.floor_w)))} · ${hhEsc(f("ao_left", num(bk.unexplained_w == null ? ao.floor_w : bk.unexplained_w)))}</div>` : "") +
-        (bk.over_floor ? `<div style="font-size:13px;color:#ffb74d;margin-bottom:10px">${hhEsc(f("ao_over"))}</div>` : "") +
-        (rows.length ? rows.map((r) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,0.06)"><div style="flex:1;min-width:140px"><div style="font-size:15px">${hhEsc(r.name)}</div>` +
-          `<div style="font-size:12px;opacity:.65">${hhEsc(r.state === "confirmed" ? f("ao_confirmed") : (r.low != null ? f("ao_typical", r.watts) : ""))}</div></div>` +
-          `<input data-w="${hhEsc(r.key)}" inputmode="numeric" value="${hhEsc(s.edit[r.key] != null ? s.edit[r.key] : Math.round(r.watts || 0))}" style="width:64px;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;text-align:right"><span style="font-size:13px;opacity:.7">W</span>` +
-          chip(`data-ok="${hhEsc(r.key)}"`, f("ao_confirm"), r.state !== "confirmed", "129,199,132") + chip(`data-rm="${hhEsc(r.key)}"`, f("ao_remove"), false, "239,154,154") + `</div>`).join("")
-          : `<div style="font-size:14px;opacity:.7">${hhEsc(f("ao_none"))}</div>`) +
-        (s.adding ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><input data-f="name" placeholder="${hhEsc(f("ao_name"))}" maxlength="40" value="${hhEsc(s.name)}" style="flex:2;min-width:150px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">` +
-          `<input data-f="watts" inputmode="numeric" placeholder="${hhEsc(f("ao_watts"))}" value="${hhEsc(s.watts)}" style="flex:1;min-width:110px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">` +
-          chip("data-save", f("ao_save"), true) + chip("data-cancel", f("ao_cancel"), false) + `</div>`
-          : `<div style="margin-top:12px">${chip("data-add", f("ao_add"), false)}</div>`) + `</div>`;
-    }
-    let shareBox = "";
-    if (s.showShare && s.share) {
-      const sh = s.share;
-      shareBox = `<div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.1);padding-top:12px"><div style="font-size:16px;font-weight:500">${hhEsc(f("sh_title"))}</div>` +
-        `<div style="font-size:13px;opacity:.75;margin:4px 0">${hhEsc(sh.enabled ? f("sh_on") : f("sh_off"))}</div><div style="font-size:13px;opacity:.75;margin-bottom:6px">${hhEsc(f("sh_note"))}</div>` +
-        `<div style="font-size:14px;margin-bottom:6px">${hhEsc(sh.count ? f("sh_count", sh.count) : f("sh_none"))}</div>` +
-        `<pre style="margin:0;padding:10px;border-radius:12px;background:rgba(255,255,255,0.05);font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto">${hhEsc(JSON.stringify(sh.file, null, 1))}</pre></div>`;
-    }
-    const shareChip = `<div style="margin-top:10px">${chip(s.showShare ? "data-shhide" : "data-shsee", f(s.showShare ? "sh_hide" : "sh_see"), false)}</div>`;
-    const keep = focusedField(this);
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
-      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:home-search-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>` +
-      `<div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + tiles +
-      (ao && !s.open ? `<div style="margin-top:12px">${chip("data-show", f("ao_show"), false)}</div>` : s.open ? `<div style="margin-top:10px">${chip("data-hide", f("ao_hide"), false)}</div>` : "") + list + shareChip + shareBox + `</ha-card>`;
-    const q = (sel) => this.querySelectorAll(sel);
-    const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
-    const set = (key, answer, watts) => { s.busy = true; this._load("always_on_set", { key, answer, ...(watts != null && watts !== "" ? { watts: Number(watts) } : {}) }); };
-    q("[data-show]").forEach((el) => act(el, () => { s.open = true; this._render(); }));
-    q("[data-shsee]").forEach((el) => act(el, () => { s.showShare = true; this._loadShare(); }));
-    q("[data-shhide]").forEach((el) => act(el, () => { s.showShare = false; this._render(); }));
-    q("[data-hide]").forEach((el) => act(el, () => { s.open = false; this._render(); }));
-    q("[data-teach]").forEach((el) => act(el, () => this._go("teach")));
-    q("[data-w]").forEach((el) => el.addEventListener("input", () => { s.edit[el.getAttribute("data-w")] = el.value; }));
-    q("[data-ok]").forEach((el) => act(el, () => { const k = el.getAttribute("data-ok"); const r = (ao.rows || []).find((x) => x.key === k); set(k, "confirmed", s.edit[k] != null ? s.edit[k] : r && r.watts); }));
-    q("[data-rm]").forEach((el) => act(el, () => set(el.getAttribute("data-rm"), "removed")));
-    q("[data-add]").forEach((el) => act(el, () => { s.adding = true; this._render(); }));
-    q("[data-cancel]").forEach((el) => act(el, () => { s.adding = false; s.name = ""; s.watts = ""; this._render(); }));
-    q("[data-f]").forEach((el) => el.addEventListener("input", () => { s[el.getAttribute("data-f")] = el.value; }));
-    q("[data-save]").forEach((el) => act(el, () => {
-      const name = (s.name || "").trim(); if (!name) return;
-      const key = "own:" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ":" + Date.now().toString(36);
-      s.adding = false; const w = s.watts; s.name = ""; s.watts = "";
-      s.busy = true; this._load("always_on_set", { key, answer: "confirmed", name, own: true, ...(w !== "" && w != null ? { watts: Number(w) } : {}) });
-    }));
-    refocusField(this, keep);
-  }
-}
-if (!customElements.get(`${TYPE}-dayone-card`)) customElements.define(`${TYPE}-dayone-card`, CozifyDayOneCard);
 
 // --- the appliance tiles: equal height, the period picked here and on Now, filters, a share bar on each tile ---------
 class CozifyTilesCard extends HTMLElement {
