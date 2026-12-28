@@ -32,6 +32,7 @@ LATE_S = 0.5                # a time stamp older than this is a pause
 MIN_GAP_S = 60.0            # at most one dump per minute
 MAX_CHARS = 12000           # a dump is cut at this size
 GC_SLOW_S = 0.5             # a garbage collection that takes longer than this is logged (at most one line a minute)
+CENSUS_EVERY_S = 600.0      # the exact number of gc-tracked objects is counted at most this often (counting them takes time itself)
 
 
 FLAG_FILE = "cozify_stall_watch"
@@ -71,6 +72,10 @@ class StallWatch:
         self.gc_lines = 0
         self._gc_start: float | None = None
         self._gc_logged = -1e12
+        self._pending_gc: str | None = None
+        self._census_at = -1e12
+        self._census_n: int | None = None
+        self._census_took = 0.0
 
     def start(self) -> None:
         self.last = self.clock()
@@ -97,13 +102,38 @@ class StallWatch:
             if started is None:
                 return
             took, now = self.clock() - started, self.clock()
-            if took > GC_SLOW_S and now - self._gc_logged >= self.min_gap_s:
+            if took > GC_SLOW_S and now - self._gc_logged >= self.min_gap_s and self._pending_gc is None:
                 self._gc_logged = now
                 self.gc_lines += 1
-                self.sink(f"Garbage collection of generation {info.get('generation')} took {took:.1f} s "
-                          f"(collected {info.get('collected')}, uncollectable {info.get('uncollectable')}).")
+                # only remembered here: the watching thread writes the line (and counts the objects), never this callback
+                self._pending_gc = (f"Garbage collection of generation {info.get('generation')} took {took:.1f} s "
+                                    f"(collected {info.get('collected')}, uncollectable {info.get('uncollectable')}).")
         except Exception:  # noqa: BLE001 - a debugging aid never raises
             pass
+
+    def census(self) -> str:
+        """What the interpreter holds, for a pause line. Runs in the watching thread, never on the loop. The exact number of
+        gc-tracked objects is counted at most every CENSUS_EVERY_S (the count takes time itself and holds the interpreter);
+        the other figures are free to read. No gc setting is read for change or changed."""
+        try:
+            now = self.clock()
+            if now - self._census_at >= CENSUS_EVERY_S:
+                t = time.perf_counter()
+                self._census_n = len(gc.get_objects())
+                self._census_took = time.perf_counter() - t
+                self._census_at = now
+            stats = "; ".join(f"gen{i}: {g.get('collections')} runs, {g.get('collected')} collected" for i, g in enumerate(gc.get_stats()))
+            return (f"gc-tracked objects {self._census_n} (counted in {self._census_took:.2f} s, {now - self._census_at:.0f} s ago); "
+                    f"allocated blocks {sys.getallocatedblocks()}; pending per generation {gc.get_count()}; since start {stats}")
+        except Exception:  # noqa: BLE001 - a debugging aid never raises
+            return "gc figures not available"
+
+    def _flush_gc(self) -> bool:
+        text, self._pending_gc = self._pending_gc, None
+        if not text:
+            return False
+        self.sink(f"{text} {self.census()}")
+        return True
 
     @callback
     def _beat(self, _now=None) -> None:
@@ -113,6 +143,7 @@ class StallWatch:
 
     def check(self) -> bool:
         """One look from the watching thread: dump when the loop is late and the last dump is old enough."""
+        flushed = self._flush_gc()
         now = self.clock()
         late = now - self.last
         if late <= self.late_s or now - self._last_dump < self.min_gap_s:
@@ -120,7 +151,7 @@ class StallWatch:
         self._last_dump = now
         self.dumps += 1
         names = {t.ident: t.name for t in threading.enumerate()}
-        self.sink(dump(dict(sys._current_frames()), names, late))
+        self.sink(dump(dict(sys._current_frames()), names, late) + "\n--- " + self.census())
         return True
 
     def _run(self) -> None:

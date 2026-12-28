@@ -163,3 +163,14 @@ async def async_alternative(hass, entity_id: str | None, verdict: dict) -> str:
         return ""
     text = ((result or {}).get("data") or {}).get("advice")
     return " ".join(re.sub(r"[<>`]", "", text).split())[:480] if isinstance(text, str) else ""
+
+
+def recognised_text(language: str, name: str, start, end, kwh: float) -> str:
+    """The plain answer to a statement about an appliance that the learning had already recognised for that time."""
+    a, b = start.strftime("%H:%M"), end.strftime("%H:%M")
+    k = f"{kwh:.1f}".replace(".", ",")
+    if language == "sv":
+        return f"Ja, jag såg {name} från {a} till {b}, ungefär {k} kWh. Inget att göra."
+    if language == "fi":
+        return f"Kyllä, näin laitteen {name} ajalla {a}–{b}, noin {k} kWh. Ei tehtävää."
+    return f"Yes, I saw {name} from {a} to {b}, about {k} kWh. Nothing to do."

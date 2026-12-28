@@ -1692,6 +1692,8 @@ class NilmRuntime:
             watts = round(floor)
             ao.update({"watts": watts, "kwh_year": round(watts * 8.76), "estimated": False, "source": "measured",
                        "cost_year": round(watts * 8.76 * ratio) if ratio else None})
+            if out.get("next") == day_one.STEP_ALWAYS_ON and "next_gain" in out:        # the gain of this step is the level shown above, not the estimate it was first worked out from
+                out["next_gain"] = round(watts * 24.0 / 1000.0, 1)
         else:
             ao.update({"estimated": True, "source": "recorded hours"})
         book = always_on.booking(self.always_on_rows(), self.always_on_floor())
@@ -2951,16 +2953,45 @@ class NilmRuntime:
 
     async def _tell_assess(self, req: dict) -> None:
         self._tell_timer = None
-        rows = await self.hass.async_add_executor_job(
-            self.store.unknown_between, req["start"].timestamp() - 60, req["end"].timestamp() + 60)
+        lo, hi = req["start"].timestamp() - 60, req["end"].timestamp() + 60
+        rows = await self.hass.async_add_executor_job(self.store.unknown_between, lo, hi)
+        seen = await self.hass.async_add_executor_job(self.store.cycles_between, lo - 3600, hi + 3600)
+        names = set(req["appliances"])
+        # what is already recognised as these appliances (by the learning or by the owner), as one span per session
+        mine = sorted((c["start"], c["start"] + c["minutes"] * 60, float(c["power_w"] or 0.0)) for c in seen
+                      if c["label"] and self._alias.get(c["label"], c["label"]) in names)
+        sessions: list[list[float]] = []
+        for a, b, w in mine:
+            if sessions and a - sessions[-1][1] <= 900:
+                sessions[-1][1] = max(sessions[-1][1], b)
+                sessions[-1][2] += w * (b - a) / 3600.0 / 1000.0
+            else:
+                sessions.append([a, b, w * (b - a) / 3600.0 / 1000.0])
+        here = [x for x in sessions if x[0] <= hi and x[1] >= lo]
+        if len(names) == 1 and here:        # already recognised for that time: say so plainly and propose nothing
+            first, last = min(x[0] for x in here), max(x[1] for x in here)
+            kwh = sum(x[2] for x in here)
+            local = lambda ts: dt_util.as_local(dt_util.utc_from_timestamp(ts))      # noqa: E731
+            text = tell.recognised_text(self.hass.config.language, next(iter(names)), local(first), local(last), kwh)
+            self.tell = {"state": "idle", "assign": [], "names": [], "advice": ""}
+            self.tell_text = ""
+            self._ask_for = self.subject_key()
+            self.ask = {"state": "answer", "kind": "answer", "answer": text, "name": "", "noted": []}
+            self._write_naming()
+            return
+        # short pulses inside a recognised session are leftovers of it: never offered as examples
+        inside = lambda r: any(a - 120 <= r["start"] and r["end"] <= b + 120 for a, b, _w in mine)      # noqa: E731
         steps = [{"id": r["id"], "start": r["start"], "end": r["end"],
                   "power_w": round(abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])),
                   "phases": sum(1 for k in ("dp1", "dp2", "dp3")
                                 if abs(r[k]) > 0.25 * max(abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"]), 1))}
-                 for r in rows]
+                 for r in rows if not inside(r)]
         verdict = tell.assess(req, steps)
         self.tell["assign"] = verdict.get("assign") or []
         self.tell["facts"] = verdict.get("facts") or {}
+        ids = {cid for cid, _n in self.tell["assign"]}
+        picked = [x for x in steps if x["id"] in ids]
+        self.tell["span"] = [min(x["start"] for x in picked), max(x["end"] for x in picked)] if picked else None
         if verdict["ok"]:
             self._set_tell("proposal")
             return
@@ -3320,6 +3351,8 @@ class NilmRuntime:
         view = self._ask_state_view()
         if self.naming.get("group"):
             view["group"] = len(self.naming.get("group_ids") or [])         # a proposal applies to all of them
+            if view.get("kind") == "tell":                                  # a typed statement is about the home, never about the picked group
+                view["group"], view["general"] = 0, len(self.naming.get("group_ids") or [])
         ids, group = self._subject_ids()
         found = self.chats.find(ids, group) if ids else None
         view["thread"], view["turns_total"] = chat_mod.Chats.view(found)       # the last turns; the whole thread comes by websocket
@@ -3340,8 +3373,10 @@ class NilmRuntime:
                     "b": act.get("new_name") or act.get("type"), "merge": (act.get("new_name") or "") in self.appliances(),
                     "action": act.get("action")}
         if kind == "tell":
+            span = self.tell.get("span") or [None, None]
             return {"state": self.tell["state"], "kind": kind, "a": ", ".join(self.tell["names"]),
-                    "count": len(self.tell["assign"]) or (1 if self.tell.get("live") else 0), "advice": self.tell["advice"]}
+                    "count": len(self.tell["assign"]) or (1 if self.tell.get("live") else 0), "advice": self.tell["advice"],
+                    "from": span[0], "to": span[1]}
         if kind == "changes":
             return {"state": self.ask["state"], "kind": kind, "undo": bool(self._undo),
                     "items": [{k: v for k, v in i.items() if k != "eid"} for i in self.ask.get("items") or []],
