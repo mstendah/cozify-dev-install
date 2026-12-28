@@ -53,6 +53,9 @@ VARY_BACK_W = 150.0     # ... and the phases are back within this of it when it 
 CHANGING_EXAMPLES = 3   # a load that changes level is named by itself once the user has named this many of its runs
 VARY_DIP_W = 100.0      # a reading this near the base inside it is a pause: a pulsing heater has many, a hob none
 VARY_DIP_SHARE = 0.15   # more than this share of pauses is not one load
+OFF_CHECK_S = 60.0      # a pair further apart than this is one load only if the meter carried its power in between ...
+OFF_FRACTION = 0.5      # ... a reading below this share of the step on most of its phases is one without the load ...
+OFF_READINGS = 3        # ... and this many of them, over VARY_DIP_SHARE of all, say it was off in between
 
 
 @dataclass
@@ -123,6 +126,7 @@ class NilmEngine:
         self._closed: list[tuple[float, float, list[float]]] = []   # the last closed pairs: (start, end, step)
         self.trace: list[tuple[float, float]] = []      # (time, load W after the measured devices) of the last hours
         self.phase_trace: list[tuple[float, tuple[float, ...]]] = []    # the same per phase
+        self.raw_trace: list[tuple[float, tuple[float, ...]]] = []      # the meter's own power, nothing taken off
         self.gone_since: dict[int, float] = {}          # a step just dropped as gone -> when the house power fell away
         self.skipped = 0                    # cycles not stored because they already were
         self.refresh_personal()
@@ -141,6 +145,9 @@ class NilmEngine:
         if any(x < 0 for x in p):
             self._low.clear()
             return []
+        self.raw_trace.append((ts, tuple(p)))
+        while ts - self.raw_trace[0][0] > MAX_OPEN_S:
+            self.raw_trace.pop(0)
         out = []
         seen: set[int] = set()
         for ev in self.open:
@@ -274,6 +281,17 @@ class NilmEngine:
         back = sum(1 for t, w in self.trace if on.ts < t < off_ts and w <= base + max(VARY_BACK_W, 0.25 * on.total))
         return back >= STALE_PAIRS
 
+    def _was_off(self, dp: list[float], start: float, end: float) -> bool:
+        """Between an on-step and an off-step the meter often showed less than the load itself draws: they are the start of
+        one pulse and the end of a later one (a sauna's thermostat), not one load. Measured on the meter's own power, so
+        that no other load and no measured device can make a running load look off; too few readings prove nothing."""
+        if end - start <= OFF_CHECK_S:
+            return False
+        lines = active_lines(dp)
+        inside = [p for t, p in self.raw_trace if start < t < end]
+        low = sum(2 * sum(p[i] < OFF_FRACTION * abs(dp[i]) for i in lines if i < len(p)) > len(lines) for p in inside)
+        return low >= OFF_READINGS and low > VARY_DIP_SHARE * len(inside)
+
     def _is_dip_end(self, ev: Event) -> bool:
         """An on-step that undoes an off-step of the same size seconds ago, while a bigger load is on, is the end of a
         dip in that load (an element switching off for a moment): neither step is an event."""
@@ -309,7 +327,8 @@ class NilmEngine:
                     if any(-sum(e.dp) < CHAIN_MIN * on.total for e in parts):
                         continue
                     merged = Event(ts=ev.ts, dp=[sum(e.dp[j] for e in parts) for j in range(3)])
-                    if abs(on.total + merged.total) <= CHAIN_TOL * on.total and self._pairs(on, merged):
+                    if abs(on.total + merged.total) <= CHAIN_TOL * on.total and self._pairs(on, merged) \
+                            and not self._was_off(on.dp, on.ts, min(e.ts for e in parts)):
                         self.open.pop(i)
                         for e in combo:
                             self.lone_offs.remove(e)
@@ -347,7 +366,7 @@ class NilmEngine:
             j = act[0]
             mine = Event(ts=ev.ts, dp=[ev.dp[k] if k == j else 0.0 for k in range(3)],
                          dq=[ev.dq[k] if k == j else 0.0 for k in range(3)])
-            if not self._pairs(on, mine) or self._stale(on, ev.ts):
+            if not self._pairs(on, mine) or self._stale(on, ev.ts) or self._was_off(on.dp, on.ts, ev.ts):
                 continue
             self.open.pop(i)
             out = self._close(Cycle(on.ts, ev.ts, on.dp, on.dq, on.rise_s))
@@ -367,7 +386,8 @@ class NilmEngine:
             return None
         # off-step: find the most recent open on-step that it undoes
         for i in range(len(self.open) - 1, -1, -1):
-            if self._pairs(self.open[i], ev) and not self._stale(self.open[i], ev.ts):
+            if self._pairs(self.open[i], ev) and not self._stale(self.open[i], ev.ts) \
+                    and not self._was_off(self.open[i].dp, self.open[i].ts, ev.ts):
                 on = self.open.pop(i)
                 return self._close(Cycle(on.ts, ev.ts, on.dp, on.dq, on.rise_s))
         # Three-phase loads often start phase by phase a few seconds apart:
@@ -381,7 +401,7 @@ class NilmEngine:
                                dp=[sum(e.dp[i] for e in combo) for i in range(3)],
                                dq=[sum(e.dq[i] for e in combo) for i in range(3)],
                                rise_s=max(e.rise_s for e in combo))
-                if self._pairs(merged, ev):
+                if self._pairs(merged, ev) and not self._was_off(merged.dp, max(e.ts for e in combo), ev.ts):
                     for e in combo:
                         self.open.remove(e)
                     return self._close(Cycle(merged.ts, ev.ts, merged.dp, merged.dq, merged.rise_s))
@@ -396,7 +416,8 @@ class NilmEngine:
                                dp=[sum(e.dp[i] for e in combo) for i in range(3)],
                                dq=[sum(e.dq[i] for e in combo) for i in range(3)])
                 for i in range(len(self.open) - 1, -1, -1):
-                    if self._pairs(self.open[i], merged):
+                    if self._pairs(self.open[i], merged) and not self._was_off(
+                            self.open[i].dp, self.open[i].ts, min(e.ts for e in combo)):
                         on = self.open.pop(i)
                         self.offs = [e for e in self.offs if e not in combo]
                         return self._close(Cycle(on.ts, merged.ts, on.dp, on.dq, on.rise_s))

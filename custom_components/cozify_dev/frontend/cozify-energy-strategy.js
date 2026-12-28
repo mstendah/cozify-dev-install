@@ -1633,7 +1633,7 @@ class CozifyAskCard extends HTMLElement {
   _log() {
     const all = (window.__cozifyDevAskChats = window.__cozifyDevAskChats || {});
     const k = this._subject();
-    return (all[k] = all[k] || { items: [], seen: "", dismissed: "", draft: "" });
+    return (all[k] = all[k] || { items: [], seen: "", dismissed: "", draft: "", n: 0, sending: 0 });
   }
   async _fresh() {
     const chat = this._log(), h = this._hass, c = this._c;
@@ -1654,7 +1654,10 @@ class CozifyAskCard extends HTMLElement {
     const { text, go } = this._c.entities;
     const chat = this._log(), key = this._subject();       // the integration keeps a conversation for each subject
     chat.items.push({ who: "me", text: v });
-    this._n = (this._n || 0) + 1;
+    // counted in the shared log, not in this element: the page may rebuild the card or show it twice, and the same answer
+    // must not be taken for a new one then
+    chat.n += 1;
+    chat.sending += 1;
     this._sending = true;
     this._paint();
     try {
@@ -1663,7 +1666,7 @@ class CozifyAskCard extends HTMLElement {
       if (!ready) { this._ta.value = ""; chat.draft = ""; this._grow(); this._btn.disabled = true; }
       await this._hass.callService("button", "press", { entity_id: go });
     } catch (err) { /* the answer area shows the state the integration reports */ }
-    setTimeout(() => { this._sending = false; this._paint(); }, 800);
+    setTimeout(() => { this._sending = false; chat.sending -= 1; this._paint(); }, 800);
   }
   set hass(hass) { this._hass = hass; if (this._root) this._paint(); }
   _paint() {
@@ -1738,8 +1741,8 @@ class CozifyAskCard extends HTMLElement {
     const out = this._root.querySelector(".out"), logEl = this._root.querySelector(".log");
     const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (ch) => "&#" + ch.charCodeAt(0) + ";");
     const state = x.state || "idle";
-    const busy = this._sending || state === "reading" || asking;
     const chat = this._log();
+    const busy = this._sending || chat.sending > 0 || state === "reading" || asking;
     // the conversation the integration kept (it survives a reload and a restart): shown when the page has none of its own
     const mineNow = !busy && state !== "idle" && replyBelongs(this._subject(), window.__cozifyDevAskLast, x, pa, !!scope);
     if (!chat.items.length && !chat.seeded && Array.isArray(x.thread) && x.thread.length && !busy && !mineNow && !scope) {
@@ -1772,7 +1775,7 @@ class CozifyAskCard extends HTMLElement {
       if (state === "waiting" || state === "delegated") reply = null;
       else reply = { who: "ai", state, text: t, lines, notes };
     }
-    this._sig = reply ? (this._n || 0) + "|" + JSON.stringify(reply) : "";
+    this._sig = reply ? chat.n + "|" + JSON.stringify(reply) : "";
     if (reply && this._sig !== chat.seen && this._sig !== chat.dismissed) { chat.items.push(reply); chat.seen = this._sig; }
     const msgs = chat.items.map((m) => m.who === "me"
       ? `<div class="m me">${esc(m.text)}</div>`

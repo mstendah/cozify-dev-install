@@ -197,6 +197,14 @@ class Store:
         return [(r["id"], got[0], r["label"]) for r in rows if (got := self.get_cycle(r["id"]))]
 
     @_locked
+    def long_steady(self, min_s: float) -> list[tuple[int, Cycle, str | None]]:
+        """The steady events at least this long that are unnamed or named by the learning itself, the oldest first."""
+        rows = self.db.execute(
+            "SELECT id, label FROM cycles WHERE end IS NOT NULL AND end-start>=? AND mean_w IS NULL"
+            " AND (status='new' OR (status='auto' AND label_src LIKE 'auto:%')) ORDER BY start", (min_s,)).fetchall()
+        return [(r["id"], got[0], r["label"]) for r in rows if (got := self.get_cycle(r["id"]))]
+
+    @_locked
     def take_back(self, wrong: list[tuple[int, Cycle, str, str]], own: str, ask_since: float) -> int:
         """Events that had an appliance's name by mistake, as (id, event, name, day): they lose the name and the day loses
         their energy and its share of the cost (kept under that name, or under the user's `own` for the same thing).

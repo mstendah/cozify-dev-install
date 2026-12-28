@@ -60,6 +60,11 @@ CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wal
 CHARGE_FACTOR_MAX = 3.0   # a day's booked sessions are scaled up to the charger's own counter by at most this much
 BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
 NOTE_HEATERS = "heaters_checked"     # the note that the events named as a three-phase heater were checked once
+NOTE_LONG = "long_events_checked"   # the note that the long events were compared with the meter's statistics once
+LONG_MIN_S = 1200           # an event at least this long is checked ...
+LONG_COVER_S = 600          # ... in the hours it was on for at least this long ...
+LONG_MARGIN = 0.08          # ... and is not one load when it needs this much more energy than the meter measured
+LONG_FINE_MIN = 3           # ... or, with 5-minute figures (at least this many inside it), when the power was away in most
 ASK_BACK_S = 14 * 86400     # an event that lost its name is asked about again when it is newer than this
 ALONE_MIN_S = 600           # a heater's event at least this long ...
 ALONE_GAP_S = 2 * 3600      # ... with no other this close may be a car charging
@@ -2119,6 +2124,62 @@ class NilmRuntime:
             facts["owner_did_not_know"] = {"kept_watching": True, "new_since_then": ev.get("news")}
         return facts
 
+    async def _async_facts(self, ev: dict) -> dict:
+        """The facts of one event with what the meter and the measured devices showed while it was on, so that the AI does
+        not have to ask the owner to look it up. The finest statistics there are, and they say how fine they are."""
+        facts = self._facts_for(ev)
+        start, end = ev["start"], ev.get("end") or ev["start"]
+        devices = {eid: m for eid, m in self.meters.meters.items() if not m.mirror}
+        phases = list(self.meter.power)
+        for period, length in (("5minute", 300), ("hour", 3600)):
+            got = await self._async_figures(start, end, {*phases, *devices}, period)
+            if not any(got.get(eid) for eid in phases):
+                continue
+            seen = {}
+            for i, eid in enumerate(phases):
+                if rows := got.get(eid):
+                    seen[f"L{i + 1}" if len(phases) > 1 else "total"] = {
+                        "lowest_w": round(min(r["min"] for r in rows)), "average_w": round(sum(r["mean"] for r in rows) / len(rows)),
+                        "highest_w": round(max(r["max"] for r in rows))}
+            facts["house_meter_during_event"] = {"figures_per": "5 minutes" if length == 300 else "hour", **seen}
+            used = []
+            for eid, m in devices.items():
+                rows = got.get(eid)
+                top = max((r["max"] for r in rows), default=0.0) if rows else 0.0
+                if rows and (top >= 50 or m.role == "charger"):
+                    used.append((m.role != "charger", -top, {
+                        "device": str(m.name)[:60], "role": m.role or "device", "highest_w": round(top),
+                        **({"drew_nothing": True} if top < 50 else {})}))
+            if used:
+                facts["measured_devices_during_event"] = [d for *_, d in sorted(used, key=lambda u: u[:2])[:8]]
+            break
+        return facts
+
+    async def _async_figures(self, start: float, end: float, ids: set[str], period: str) -> dict[str, list[dict]]:
+        """The recorder's figures (W: start, min, mean, max) of the periods that overlap a time, by entity; {} without any."""
+        if "recorder" not in self.hass.config.components:
+            return {}
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        length = 300 if period == "5minute" else 3600
+        first = start - start % length
+        try:
+            got = await get_instance(self.hass).async_add_executor_job(partial(
+                statistics_during_period, self.hass, dt_util.utc_from_timestamp(first),
+                dt_util.utc_from_timestamp(max(end, first + 1)), set(ids), period, None, {"min", "mean", "max"}))
+        except Exception as err:  # noqa: BLE001 - the figures are a help, never a condition
+            _LOGGER.debug("No figures for the event: %s", err)
+            return {}
+        out = {}
+        for eid, rows in (got or {}).items():
+            state = self.hass.states.get(eid)
+            unit = str((state.attributes.get("unit_of_measurement") if state else None) or "W").lower()
+            scale = 1000.0 if unit == "kw" else 1.0
+            out[eid] = [{"start": float(r["start"]), **{k: float(r[k]) * scale for k in ("min", "mean", "max")}}
+                        for r in rows if all(r.get(k) is not None for k in ("min", "mean", "max"))]
+        return out
+
     def _group_facts(self, g: dict) -> dict:
         """What the AI is told about a group: how many events, when, how big and how long, how far apart. Numbers
         and times only, in the words the AI is asked to use."""
@@ -2156,7 +2217,7 @@ class NilmRuntime:
             return
         self.ai_state = "asking"
         self._write_naming()
-        facts = self._facts_for(ev)
+        facts = await self._async_facts(ev)
         got = await async_suggest(self.hass, self._quick(), facts, self.ai_allowed_names())
         if got is None or not (got["names"] or got["note"]):
             self.ai_state = "failed"
@@ -2515,7 +2576,7 @@ class NilmRuntime:
         ev = None if app else self.unknown_event(self.naming.get("cycle_id"))
         facts = None
         if ev is not None:
-            facts = self._facts_for(ev)
+            facts = await self._async_facts(ev)
         self._undo = []
         known = changes.devices(self)
         thread = self.chats.about(app, _now()) if app else self._thread()
@@ -2812,7 +2873,7 @@ class NilmRuntime:
             return
         self.ai_state = "asking"
         self._write_naming()
-        facts = self._facts_for(ev)
+        facts = await self._async_facts(ev)
         facts["offered_names"] = list(ev.get("choices") or [])
         text = await async_explain(self.hass, self._quick(), facts)
         if not text:
@@ -3525,6 +3586,26 @@ class NilmRuntime:
                 _LOGGER.info("%s events could not be %s and lost the name", n, sig.name)
         await job(self.store.set_note, NOTE_HEATERS, True)
 
+    async def _async_check_long(self) -> None:
+        """Once: the long steady events of earlier versions that the meter's own statistics say were never one load (the
+        start of one pulse joined to the end of a much later one) are taken out, with their energy. Events the user named,
+        measured devices and events without statistics are left alone."""
+        phases = list(self.meter.power)
+        if "recorder" not in self.hass.config.components or not phases:
+            return
+        job = self.hass.async_add_executor_job
+        wrong: dict[str, list] = {}
+        for cid, cyc, name in await job(self.store.long_steady, LONG_MIN_S):
+            fine = await self._async_figures(cyc.start, cyc.end, set(phases), "5minute")
+            hours = await self._async_figures(cyc.start, cyc.end, set(phases), "hour")
+            if never_one_load(cyc, [fine.get(e) or [] for e in phases], [hours.get(e) or [] for e in phases]):
+                day = dt_util.as_local(dt_util.utc_from_timestamp(cyc.start)).date().isoformat()
+                wrong.setdefault(name or "", []).append((cid, cyc, name, day))
+        for name, rows in wrong.items():
+            await job(self.store.take_back, rows, name, float("inf"))
+            _LOGGER.info("%s long events (%s) were never one load and are left out", len(rows), name or "unnamed")
+        await job(self.store.set_note, NOTE_LONG, True)
+
     async def _async_charging_alone(self, events: list) -> list:
         """Of a heater's events, the long ones with none of its pulses near them while a car was charging: the car, which
         at 10 A on three phases draws what a sauna heater does (read from the chargers' hourly figures)."""
@@ -3567,6 +3648,8 @@ class NilmRuntime:
             return
         if not self.store.note(NOTE_HEATERS):
             await self._async_check_heaters()
+        if not self.store.note(NOTE_LONG):
+            await self._async_check_long()
         start = dt_util.start_of_local_day()
         if not self.meters.meters:
             await self._async_meter_today(start)
@@ -4178,6 +4261,7 @@ class NilmRuntime:
         first = self.engine.trace[0][0] if self.engine.trace else float("inf")
         self.engine.trace = [x for x in engine.trace if x[0] < first] + self.engine.trace   # what the load is measured against
         self.engine.phase_trace = [x for x in engine.phase_trace if x[0] < first] + self.engine.phase_trace
+        self.engine.raw_trace = [x for x in engine.raw_trace if x[0] < first] + self.engine.raw_trace
         taken = 0
         present = self._present_power()
         for ev in engine.open:
@@ -4395,6 +4479,35 @@ class NilmRuntime:
             self._tell_timer()
             self._tell_timer = None
         await self.hass.async_add_executor_job(self.store.close)
+
+
+def never_one_load(cyc: Cycle, fine: list[list[dict]], hours: list[list[dict]]) -> bool:
+    """Whether the meter's figures per phase ({start, min, mean, max} in W) rule out that this event was one steady load.
+
+    With 5-minute figures: in most of the periods wholly inside it, most of its phases were at some moment below half its
+    power. With hourly ones: the hour's energy cannot hold the event's and, outside it, the hour's lowest reading.
+    """
+    dp = [abs(x) for x in cyc.dp][:len(hours)] if len(hours) == 3 else [cyc.total_w]
+    lines = sorted(active_lines(dp))
+    if not lines or max(lines) >= len(hours):
+        return False
+    periods: dict[float, int] = {}
+    for i in lines:
+        for r in fine[i]:
+            if r["start"] >= cyc.start + 60 and r["start"] + 300 <= cyc.end - 60:
+                periods[r["start"]] = periods.get(r["start"], 0) + (1 if r["min"] < 0.5 * dp[i] else 0)
+    if len(periods) >= LONG_FINE_MIN:
+        return 2 * sum(2 * n > len(lines) for n in periods.values()) > len(periods)
+    by_hour = [{r["start"]: r for r in hours[i]} for i in lines]
+    for t in set.intersection(*(set(h) for h in by_hour)):
+        on = min(cyc.end, t + 3600) - max(cyc.start, t)
+        rows = [h[t] for h in by_hour]
+        if on < LONG_COVER_S or any(r["min"] < 0 for r in rows):        # (the sun may carry it: proves nothing)
+            continue
+        need = sum(dp[i] * on + max(0.0, r["min"]) * (3600 - on) for i, r in zip(lines, rows))
+        if need > (1 + LONG_MARGIN) * sum(r["mean"] for r in rows) * 3600:
+            return True
+    return False
 
 
 def subtract(p: list[float], groups: list[list[float]]) -> list[float]:
