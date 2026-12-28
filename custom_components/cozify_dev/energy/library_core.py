@@ -26,7 +26,8 @@ LIBRARY_BRANCH = "main"
 LIBRARY_PATH = "custom_components/cozify/energy/nilm/library/community.json"
 RAW_URL = "https://raw.githubusercontent.com"
 
-SCHEMA = 1
+SCHEMA = 2                      # 2 adds the shape of the step (split, rise, rhythm), the trust behind it and where it came from
+ACCEPTED = (1, 2)               # a library or a contribution of the first schema is still read
 MIN_RUNS = 5                    # confirmed cycles behind a signature (docs/SHARED_LIBRARY.md)
 MAX_BYTES = 1_000_000
 MAX_ENTRIES = 5000
@@ -35,6 +36,11 @@ POWER_RANGE = (50, 30000)
 MAX_MINUTES = 1440
 METERS = ("phases", "total")
 FIELDS = {"type", "brand", "model", "phases", "power_w", "reactive_ratio", "duration_min", "n", "meter", "approved"}
+FIELDS_V2 = FIELDS | {"split", "rise_s", "rhythm", "elements", "hours", "homes", "source", "confidence", "n_trusted"}
+SOURCES = ("documentation", "measured", "learned")
+TOP_KEYS = {"schema", "signatures", "export_id", "version", "library_version"}
+_ID = re.compile(r"^[0-9a-f]{16}$")
+_VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.\-+]{0,23}$")
 REQUIRED = {"type", "phases", "power_w", "duration_min", "n", "meter"}
 
 _TEXT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 \-_./+]*$")
@@ -71,11 +77,61 @@ def round_power(watts: float) -> int:
     return int(round(watts / POWER_STEP)) * POWER_STEP
 
 
-def validate_item(item: Any, approved: bool = False) -> dict | None:
+def _extras(item: dict, out: dict, approved: bool) -> bool:
+    """The fields of schema 2, each checked and rounded; False when one is outside its shape. Never a phase identity:
+    the split is the shares sorted from the largest, so it says how the power divides, not which phase carries what."""
+    if "split" in item:
+        sp = item["split"]
+        if not (isinstance(sp, list) and len(sp) == out["phases"] and all(_number(x) and 0 <= x <= 1 for x in sp)
+                and abs(sum(sp) - 1.0) <= 0.06):
+            return False
+        out["split"] = sorted((round(x, 2) for x in sp), reverse=True)
+    if "rise_s" in item:
+        if not _number(item["rise_s"]) or not 0 <= item["rise_s"] <= 900:
+            return False
+        out["rise_s"] = round(item["rise_s"], 1)
+    if "rhythm" in item:
+        r = item["rhythm"]
+        if not (isinstance(r, dict) and set(r) <= {"period_s", "duty", "pulses"} and r
+                and all(_number(v) for v in r.values())):
+            return False
+        if not (0 <= r.get("period_s", 0) <= 86400 and 0 <= r.get("duty", 0) <= 1 and 0 <= r.get("pulses", 0) <= 1000):
+            return False
+        out["rhythm"] = {k: round(v, 2) for k, v in sorted(r.items())}
+    if "elements" in item:
+        if not isinstance(item["elements"], bool):
+            return False
+        out["elements"] = item["elements"]
+    if "hours" in item:
+        h = item["hours"]
+        if not (isinstance(h, dict) and h and set(h) <= {"night", "day"} and all(_number(v) and 0 <= v <= 1 for v in h.values())):
+            return False
+        out["hours"] = {k: round(v, 2) for k, v in sorted(h.items())}       # a share of the use, never a time tied to a date
+    if "homes" in item:
+        if not approved or not isinstance(item["homes"], int) or isinstance(item["homes"], bool) or not 1 <= item["homes"] <= 10_000_000:
+            return False                                # how many homes stand behind it is only said by a library file
+        out["homes"] = item["homes"]
+    if "source" in item:
+        if item["source"] not in SOURCES or (item["source"] == "documentation" and not approved):
+            return False
+        out["source"] = item["source"]
+    if "confidence" in item:
+        if not _number(item["confidence"]) or not 0 <= item["confidence"] <= 1:
+            return False
+        out["confidence"] = round(item["confidence"], 2)
+    if "n_trusted" in item:
+        nt = item["n_trusted"]
+        if not isinstance(nt, int) or isinstance(nt, bool) or not 0 <= nt <= out["n"]:
+            return False
+        out["n_trusted"] = nt
+    return True
+
+
+def validate_item(item: Any, approved: bool = False, v2: bool = True) -> dict | None:
     """One signature, checked key by key and in its rounded form; None when anything is outside the shape.
     `approved` (Cozify checked this entry itself: it is a fact, no number of homes needed) is only taken from a
     library file, never from a contribution."""
-    if not isinstance(item, dict) or set(item) - FIELDS or REQUIRED - set(item):
+    if not isinstance(item, dict) or set(item) - (FIELDS_V2 if v2 else FIELDS) or REQUIRED - set(item):
         return None
     if "approved" in item and (not approved or item["approved"] is not True):
         return None
@@ -116,24 +172,42 @@ def validate_item(item: Any, approved: bool = False) -> dict | None:
         if not _number(ratio) or not 0 <= ratio <= 2:
             return None
         out["reactive_ratio"] = round(ratio, 2)
+    if not _extras(item, out, approved):
+        return None
     return out
 
 
 def validate(data: Any, approved: bool = False) -> list[dict] | None:
     """The entries of a library file or of a contribution; None when the file is not acceptable. One entry
-    that is wrong makes the whole file wrong: a file is taken as it is or not at all."""
-    if not isinstance(data, dict) or data.get("schema") != SCHEMA:
+    that is wrong makes the whole file wrong: a file is taken as it is or not at all. Only known keys are allowed at
+    the top of the file; an export id is 16 hex digits, a version short plain text."""
+    if not isinstance(data, dict) or data.get("schema") not in ACCEPTED or set(data) - TOP_KEYS:
+        return None
+    if "export_id" in data and not (isinstance(data["export_id"], str) and _ID.match(data["export_id"])):
+        return None
+    if "version" in data and not (isinstance(data["version"], str) and _VERSION.match(data["version"])):
+        return None
+    if "library_version" in data and (not isinstance(data["library_version"], int) or isinstance(data["library_version"], bool)
+                                      or not 0 <= data["library_version"] <= 10_000_000):
         return None
     items = data.get("signatures")
     if not isinstance(items, list) or len(items) > MAX_ENTRIES:
         return None
     out = []
     for item in items:
-        checked = validate_item(item, approved)
+        checked = validate_item(item, approved, v2=data["schema"] == 2)
         if checked is None:
             return None
         out.append(checked)
     return out
+
+
+def pinned(body: bytes, sha256: str | None) -> bool:
+    """A newer library file is taken only when its checksum is the one the release (or the index of the library)
+    names for its version. No pin given: not accepted. Numbers only, no code is ever run from a file."""
+    import hashlib
+    return isinstance(sha256, str) and bool(re.fullmatch(r"[0-9a-f]{64}", sha256)) and \
+        hashlib.sha256(bytes(body)).hexdigest() == sha256
 
 
 def decode(body: bytes) -> list[dict] | None:
@@ -147,7 +221,8 @@ def decode(body: bytes) -> list[dict] | None:
 
 
 def candidate(kind: str, brand: str | None, model: str | None, phases: int, watts: list[float],
-              ratio: float | None, seconds: tuple[float, float], n: int, meter: str) -> dict | None:
+              ratio: float | None, seconds: tuple[float, float], n: int, meter: str, split: list[float] | None = None,
+              rise_s: float | None = None, n_trusted: int | None = None) -> dict | None:
     """The shareable form of one learned signature, or None when it is too thin or not safe to share. The result
     went through the same check as a file that is read, so an export is always a file the library accepts."""
     item: dict = {"type": kind, "phases": phases, "power_w": [w for w in watts],
@@ -158,6 +233,13 @@ def candidate(kind: str, brand: str | None, model: str | None, phases: int, watt
             item["model"] = model
     if ratio is not None:
         item["reactive_ratio"] = ratio
+    if split and phases == 3 and None not in split:
+        item["split"] = list(split)
+    if rise_s is not None:
+        item["rise_s"] = rise_s
+    if n_trusted is not None:
+        item["n_trusted"] = n_trusted
+        item["source"] = "learned"
     return validate_item(item)
 
 

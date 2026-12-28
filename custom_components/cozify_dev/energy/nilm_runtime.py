@@ -24,6 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
+from . import always_on, day_one, turn_on
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
@@ -372,6 +373,8 @@ class NilmRuntime:
         self.naming: dict = self._blank_naming()
         self.big_steps: deque = deque(maxlen=20)   # the last readings that jumped by BIG_STEP_W or more (diagnostics)
         self._prev_sample: tuple[float, list[float], list[float]] | None = None
+        self._trace: deque = deque(maxlen=90)       # the last readings (ts, residual, q): the quiet that "turn it on now" measures against
+        self._turnon: turn_on.Session | None = None
         self._recent: deque = deque(maxlen=8)       # the last readings, kept with a big event
         self.flow_period = "today"                  # what the dashboard's flow chart shows (not kept over a restart)
         self.stats: dict = {}
@@ -678,6 +681,10 @@ class NilmRuntime:
         self.meters.meter_sample(ts, p)
         residual = self.meters.residual(p)
         self._note_big_step(ts, p, residual)
+        self._trace.append((ts, list(residual), list(q) if q else [0.0, 0.0, 0.0]))
+        sess = self._turnon
+        if sess is not None and not sess.final:
+            sess.feed(ts, residual, q)
         results = self.engine.feed(ts, residual, q)
         gone = self.engine.drop_gone(ts, p)     # an on-step that the house power says is over (its off-step was missed)
         if gone:                                # a load that changed level and never paired its off-step: one event
@@ -1487,6 +1494,110 @@ class NilmRuntime:
         hours = (dt_util.now() - dt_util.start_of_local_day()).total_seconds() / 3600.0
         return round(w), w * hours / 1000.0
 
+    async def _async_hours(self, days: int = 35) -> tuple[dict[float, float], float | None]:
+        """The home's energy per hour (kWh) over the last days, and the mean price of those hours (per kWh, in the
+        currency's main unit), from the statistics already recorded. Nothing recorded: ({}, None)."""
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        start = dt_util.start_of_local_day() - timedelta(days=days)
+        stats = partial(statistics_during_period, self.hass, start, None)
+        job = get_instance(self.hass).async_add_executor_job
+        hours: dict[float, float] = {}
+        if self.meter.energy:
+            eid = self.meter.energy
+            state = self.hass.states.get(eid)
+            wh = str((state.attributes.get("unit_of_measurement") if state else "kWh") or "kWh").lower() == "wh"
+            got = await job(partial(stats, {eid}, "hour", None, {"change"}))
+            for r in (got or {}).get(eid, []):
+                if r.get("change") is not None:
+                    hours[float(r["start"])] = max(0.0, r["change"] / (1000.0 if wh else 1.0))
+        elif self._power_ids():
+            got = await job(partial(stats, set(self._power_ids()), "hour", None, {"mean"}))
+            for t, w in self._power_rows(got, "mean"):
+                hours[t] = max(0.0, w) / 1000.0
+        price = None
+        if self.meter.price and hours:
+            got = await job(partial(stats, {self.meter.price}, "hour", None, {"mean"}))
+            vals = [r["mean"] for r in (got or {}).get(self.meter.price, []) if r.get("mean") is not None]
+            if vals:
+                price = sum(vals) / len(vals) * self.price.factor() / 100.0
+        return hours, price
+
+    async def async_day_one(self, force: bool = False) -> dict:
+        """What we already know about the home, from what is recorded: no questions. Kept for six hours."""
+        kept = self.store.note("day_one")
+        if kept and not force and _now() - kept.get("at", 0) < 6 * 3600:
+            return kept["picture"]
+        hours, price = await self._async_hours()
+        names = self.metered_appliances()
+        usage = await self.hass.async_add_executor_job(
+            self.store.usage_since, (dt_util.now() - timedelta(days=28)).date().isoformat())
+        total = (usage.get("__total__") or (0.0, None))[0]
+        named = sum(k for n, (k, _c) in usage.items() if not n.startswith("__") and n not in self.thermal)
+        chargers = sum(usage.get(n, (0.0, None))[0] for n, m in names.items() if m.role in ("charger", "vehicle"))
+        ask = int((self.stats or {}).get("questions_total") or 0)
+        book = always_on.booking(self.always_on_rows(), self.meters.base_w)
+        picture = await self.hass.async_add_executor_job(partial(
+            day_one.compute, hours, price, self._currency_now(),
+            charger_kwh=chargers if chargers > 0 else None,
+            identified=min(1.0, named / total) if total > 0 else None,
+            questions=ask, measured_devices=len(names), always_on_confirmed_w=book["explained_w"] or None))
+        if picture.get("ready") and book["rows"]:
+            picture["always_on"]["explained_w"] = book["explained_w"]
+        await self.hass.async_add_executor_job(self.store.set_note, "day_one", {"at": _now(), "picture": picture})
+        return picture
+
+    # -- the always-on list: devices that are on all the time, with watts the owner confirms ------------------------
+    def always_on_devices(self) -> list[dict]:
+        """What Home Assistant knows is in the home, as {id, name, text, domains}: devices of other integrations only."""
+        devs, ents = dr.async_get(self.hass), er.async_get(self.hass)
+        domains: dict[str, set[str]] = {}
+        for e in ents.entities.values():
+            if e.device_id:
+                domains.setdefault(e.device_id, set()).add(e.entity_id.split(".")[0])
+        out = []
+        for d in devs.devices.values():
+            if self.entry.entry_id in d.config_entries or d.disabled_by or d.entry_type == dr.DeviceEntryType.SERVICE:
+                continue
+            if any(DOMAIN == i[0] for i in d.identifiers):
+                continue
+            name = (d.name_by_user or d.name or "").strip()
+            out.append({"id": d.id, "name": name, "text": f"{d.manufacturer or ''} {d.model or ''}",
+                        "domains": sorted(domains.get(d.id, ()))})
+        return out
+
+    def always_on_rows(self) -> list[dict]:
+        measured = {*self.metered_appliances(), *self.thermal}
+        proposed = always_on.proposal(self.always_on_devices(), measured, cycling=bool(self.thermal))
+        return always_on.merge(proposed, self.store.note("always_on") or {})
+
+    def always_on_view(self) -> dict:
+        """What the page shows: the rows (proposed, confirmed, added) and the booking of the confirmed ones."""
+        rows = self.always_on_rows()
+        floor = self.meters.base_w
+        return {"rows": rows, "booking": always_on.booking(rows, floor),
+                "floor_w": None if floor is None else round(floor)}
+
+    async def async_always_on_set(self, key: str, state: str | None = None, watts=None, name: str | None = None,
+                                  own: bool = False) -> dict:
+        """The owner confirms, corrects or removes a row, or adds their own (own=True, a free-text name and optional watts)."""
+        saved = dict(self.store.note("always_on") or {})
+        key = str(key)[:80]
+        row = dict(saved.get(key) or {})
+        if state in (always_on.CONFIRMED, always_on.REMOVED, always_on.PROPOSED):
+            row["state"] = state
+        if watts not in (None, ""):
+            row["watts"] = always_on._watts(watts, None)
+            row.setdefault("state", always_on.CONFIRMED)
+        if own:
+            row["own"] = True
+            row["name"] = re.sub(r"[<>`]", "", str(name or "")).strip()[:40] or "Something always on"
+            row.setdefault("state", always_on.CONFIRMED)
+        saved[key] = row
+        await self.hass.async_add_executor_job(self.store.set_note, "always_on", saved)
+        return self.always_on_view()
+
     def today(self) -> dict:
         """Where today's electricity went: per appliance, always on, and the part not explained.
 
@@ -1516,8 +1627,15 @@ class NilmRuntime:
         rest = max(0.0, total - known)
         base_w, base_kwh = self.base_today()
         base_kwh = min(base_kwh, rest)          # always-on is part of what no appliance explains
-        return {"total_kwh": round(total, 2), "known_kwh": round(known, 2), "base_w": base_w,
-                "base_kwh": round(base_kwh, 2), "unknown_kwh": round(rest - base_kwh, 2), "appliances": rows}
+        out = {"total_kwh": round(total, 2), "known_kwh": round(known, 2), "base_w": base_w,
+               "base_kwh": round(base_kwh, 2), "unknown_kwh": round(rest - base_kwh, 2), "appliances": rows}
+        book = always_on.booking(self.always_on_rows(), self.meters.base_w)
+        if book["rows"]:        # the owner's confirmed always-on devices: identified, inside the measured floor
+            hours = (dt_util.now() - dt_util.start_of_local_day()).total_seconds() / 3600.0
+            out["always_on"] = {"explained_kwh": round(book["explained_w"] * hours / 1000.0, 2),
+                                "devices": always_on.today_kwh(book, hours), "over_floor": book["over_floor"],
+                                "unexplained_kwh": round(max(0.0, base_kwh - book["explained_w"] * hours / 1000.0), 2)}
+        return out
 
     def _currency_now(self) -> str | None:
         """The currency the price entity is in now (its unit): costs are stored with it, and a day in another one is
@@ -2437,6 +2555,81 @@ class NilmRuntime:
                        "changing": any(k and k[1]["mean_w"] for k in kept)}
         await self.async_appliances_changed()
         return {**out, **(await self.async_tell_refresh())}
+
+    # --- "Turn it on now" (guided teaching) ------------------------------------------------------
+    def turnon_state(self) -> dict:
+        sess = self._turnon
+        if sess is None:
+            return {"state": "idle"}
+        sess.expire(_now())
+        out = sess.view(_now())
+        if sess.state == turn_on.DONE:
+            out["result"] = sess.result()
+        return out
+
+    async def async_turnon(self, op: str, data: dict | None = None) -> dict:
+        """start (name, brand, model, text) / state / done (the owner says it is off) / cancel / save. Everything is plain
+        facts for the panel; nothing technical is asked."""
+        data = data or {}
+        if op == "start":
+            name = re.sub(r"[<>`]", "", str(data.get("name") or "")).strip()[:40]
+            if not name:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
+            self._turnon = turn_on.Session.start(name, _now(), list(self._trace))
+            self._turnon_info = {k: str(data.get(k) or "").strip()[:300 if k == "text" else 40] for k in ("brand", "model", "text")}
+        elif op == "done" and self._turnon is not None:
+            self._turnon.finish()
+        elif op == "cancel" and self._turnon is not None:
+            self._turnon.cancel()
+            self._turnon = None
+            return {"state": "idle"}
+        elif op == "save":
+            return await self._async_turnon_save()
+        return self.turnon_state()
+
+    def _turnon_store(self, sess: "turn_on.Session", res: dict) -> list[int]:
+        """Executor: the run becomes an example the owner named while it ran (trust level 2). An event the learning saw
+        itself at that power is named; else the run as watched is added (a small appliance the learning cannot see by
+        itself, or a run of pulses kept as one changing load)."""
+        from .nilm.signatures import Cycle
+        name = sess.name
+        category = self.appliances().get(name) or guess_category(name)
+        named_at = max(sess.started, res["start"] - 30.0)
+        self.store.allow(name)
+        ids: list[int] = []
+        if not res["pulsing"]:
+            for row in self.store.events_between(res["start"] - 60.0, res["end"] + 60.0):
+                total = sum(abs(row[k] or 0.0) for k in ("dp1", "dp2", "dp3"))
+                if res["power_w"] and abs(total - res["power_w"]) / res["power_w"] <= 0.3 and abs(row["start"] - res["start"]) <= 90.0:
+                    ids = [row["id"]]
+                    break
+        if ids:
+            cid = ids[0]
+        else:
+            cyc = Cycle(res["start"], res["end"], list(res["phases"]), list(res["reactive"]), res["rise_s"], changing=res["pulsing"])
+            cid = self.store.add_cycle(cyc, status="new", mean_w=float(res["power_w"]) if res["pulsing"] else None,
+                                       varied=res["pulsing"])
+            ids = [cid]
+        self.store.set_label(cid, name, "user", named_at)
+        if not res["pulsing"]:
+            self.engine._learn(name, category)
+        self.engine.refresh_personal()
+        self.engine.reclassify()
+        return ids
+
+    async def _async_turnon_save(self) -> dict:
+        sess = self._turnon
+        res = sess.result() if sess is not None and sess.state == turn_on.DONE else None
+        if res is None:
+            return {**self.turnon_state(), "saved": False}
+        info = getattr(self, "_turnon_info", {})
+        await self._async_household_add(sess.name, info.get("brand", ""), info.get("model", ""), info.get("text", ""))
+        ids = await self.hass.async_add_executor_job(self._turnon_store, sess, res)
+        sid = await self.hass.async_add_executor_job(self.store.add_statement, sess.name, "now", statement.STATE_APPLIED, res["start"])
+        await self.hass.async_add_executor_job(partial(self.store.update_statement, sid, cycle_ids=ids))
+        await self.async_appliances_changed()
+        self._turnon = None
+        return {"state": "saved", "saved": True, "name": sess.name, "id": sid, "result": res, **(await self.async_tell_refresh())}
 
     async def async_tell_undo(self, sid: int) -> dict:
         """Take a statement back: the events it named are unknown again, what the learning took from them is taken out,
@@ -4020,14 +4213,18 @@ class NilmRuntime:
                     if (m := self.meters.meters.get(eid)) is not None and m.name in self.metered_appliances()}
         if counters:
             got = await job(partial(stats, set(counters), "hour", None, {"change"}))
+            series: dict[str, dict[str, dict[int, tuple[str, float]]]] = {}      # name -> counter -> hour -> (day, kWh)
             for cid, name in counters.items():
                 for r in (got or {}).get(cid, []):
-                    if r.get("change") is None:
-                        continue
-                    used = measured_day_kwh([kwh(cid, r["change"])])
-                    acc = measured.setdefault(day_of(r), {}).setdefault(name, [0.0, 0.0])
-                    acc[0] += used
-                    acc[1] += used * prices.get(int(r["start"]) // 3600, 0.0) / 100.0
+                    if r.get("change") is not None:
+                        series.setdefault(name, {}).setdefault(cid, {})[int(r["start"])] = (
+                            day_of(r), measured_day_kwh([kwh(cid, r["change"])]))
+            for name, by_counter in series.items():
+                for cid in own_counters(by_counter):          # (the rooms of one heat pump show one counter, mirrored)
+                    for hour, (day, used) in by_counter[cid].items():
+                        acc = measured.setdefault(day, {}).setdefault(name, [0.0, 0.0])
+                        acc[0] += used
+                        acc[1] += used * prices.get(hour // 3600, 0.0) / 100.0
         def cycles():
             out: dict[str, dict[str, list[float]]] = {}
             for whole, begin, _end, total in self.store.cycle_spans(start.timestamp()):
@@ -4604,6 +4801,26 @@ def measured_day_kwh(changes) -> float:
     return round(sum(max(0.0, c) for c in changes), 6)
 
 
+def own_counters(series: dict[str, dict[int, tuple[str, float]]]) -> list[str]:
+    """The counters of one device that are really different: two that count the same energy (the rooms of one outdoor unit
+    each show the unit's counter) are one. Twins: about the same total and the same hour by hour."""
+    keep: list[str] = []
+    for cid in sorted(series, key=lambda c: -sum(v[1] for v in series[c].values())):
+        mine = {h: v[1] for h, v in series[cid].items()}
+        total = sum(mine.values())
+        for other in keep:
+            theirs = {h: v[1] for h, v in series[other].items()}
+            top = sum(theirs.values())
+            hours = [h for h in mine if mine[h] > 0.0 or theirs.get(h, 0.0) > 0.0]
+            same = sum(1 for h in hours if abs(mine.get(h, 0.0) - theirs.get(h, 0.0)) <= max(0.02, 0.1 * theirs.get(h, 0.0)))
+            busy = sum(1 for h in hours if mine.get(h, 0.0) >= 0.02 and theirs.get(h, 0.0) >= 0.02)      # (two idle plugs are not twins)
+            if top >= 0.2 and busy >= 6 and abs(total - top) <= 0.05 * top + 0.05 and same >= 0.9 * len(hours):
+                break
+        else:
+            keep.append(cid)
+    return keep
+
+
 def metered_overclaim(event_kwh: float, device_kwh: float) -> bool:
     """Whether an event named after a measured device claims more energy than the device itself drew in that time."""
     return event_kwh > METERED_OVER[0] * device_kwh + METERED_OVER[1]
@@ -4795,6 +5012,23 @@ def async_register_services(hass: HomeAssistant) -> None:
         hass.services.async_register(DOMAIN, "teaching_status", _teaching_status,
                                      vol.Schema({vol.Optional("entry_id"): cv.string}),
                                      supports_response=SupportsResponse.ONLY)
+    async def _always_on_get(call: ServiceCall) -> ServiceResponse:
+        return _runtime(call).always_on_view()
+
+    async def _always_on_set(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        return await _runtime(call).async_always_on_set(d["key"], d.get("state"), d.get("watts"), d.get("name"),
+                                                         bool(d.get("own")))
+
+    if not hass.services.has_service(DOMAIN, "always_on"):
+        hass.services.async_register(DOMAIN, "always_on", _always_on_get, vol.Schema({vol.Optional("entry_id"): cv.string}),
+                                     supports_response=SupportsResponse.ONLY)
+        hass.services.async_register(
+            DOMAIN, "always_on_set", _always_on_set,
+            vol.Schema({vol.Required("key"): cv.string, vol.Optional("state"): vol.In(["confirmed", "removed", "proposed"]),
+                        vol.Optional("watts"): vol.Any(None, "", vol.Coerce(float)), vol.Optional("name"): cv.string,
+                        vol.Optional("own"): cv.boolean, vol.Optional("entry_id"): cv.string}),
+            supports_response=SupportsResponse.ONLY)
     async def _unlabel(call: ServiceCall) -> ServiceResponse:
         ids = call.data["cycle_id"]
         return await _runtime(call).async_unlabel([ids] if isinstance(ids, int) else list(ids))

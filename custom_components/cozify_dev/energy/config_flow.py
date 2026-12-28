@@ -18,6 +18,7 @@ from .ai_decide import AI_DECIDE
 from .questions import ASK_PHONE
 from .const import ENERGY, ENTITY_NAMES, EXPORT, KIND, KIND_ENERGY, NAME, NAMES_ENGLISH, NAMES_LANGUAGE, POWER, PRICE
 from .const import REACTIVE, SOURCE, SOURCE_ENTITIES, TOTAL_POWER
+from .contribute import SHARE_LEARNED
 from .library_sync import SHARED_LIBRARY
 from .source import ENERGY_UNITS, POWER_UNITS
 
@@ -436,6 +437,7 @@ class LearningOptions:
             vol.Optional("appliance_auto_hints", default=opts.get("appliance_auto_hints", True)): bool,
             vol.Optional("appliance_exclude_entities", default=opts.get("appliance_exclude_entities", [])): many,
             vol.Optional(SHARED_LIBRARY, default=opts.get(SHARED_LIBRARY, False)): bool,
+            vol.Optional(SHARE_LEARNED, default=opts.get(SHARE_LEARNED, False)): bool,
             vol.Optional(AI_ENTITY, description={"suggested_value": opts.get(AI_ENTITY) or None}):
                 selector.EntitySelector(selector.EntitySelectorConfig(domain="ai_task")),
             vol.Optional(AI_DECIDE, default=opts.get(AI_DECIDE, False)): bool,
