@@ -73,11 +73,11 @@ class ApplianceSensor(EnergyEntity, BinarySensorEntity):
 
     @property
     def icon(self) -> str:
-        chosen = (self._rt.appliances().get(self._name) or "").lower()
+        category = self._rt.category_of(self._name)
         kind = guess_type(self._name)
-        if kind in TYPE_ICONS and chosen in ("", "other", TYPES[kind]):      # a group the user chose instead decides
+        if kind in TYPE_ICONS and category in ("", "other", TYPES[kind]):      # a group the user chose instead decides
             return TYPE_ICONS[kind]
-        return ICONS.get(self._rt.category_of(self._name), "mdi:power-plug")
+        return ICONS.get(category, "mdi:power-plug")
 
     @property
     def available(self) -> bool:

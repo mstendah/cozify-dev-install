@@ -82,7 +82,7 @@ PROGRAM_HOLD_S = 1200   # the steps of a wash or dish program this close togethe
 PROGRAM_WORDS = re.compile(r"disk|dish|astianpesu|tvätt|wash|pesukone|tork|dryer|kuivaus", re.I)
 RHYTHM_S = 1800         # an appliance that ran this recently is believed sooner when it starts again
 RESTORE_S = 4 * 3600   # at start, the last hours of the meter are replayed to find the loads already on
-ANSWER_V = 4             # the saved day-one picture and week-in-money answer are made again when a build changes how they are worked out
+ANSWER_V = 5             # the saved day-one picture and week-in-money answer are made again when a build changes how they are worked out
 HOLD_S = 300   # a named appliance counts as running this long after its last cycle
 # Sensors that are not real devices of their own (estimates, sums, this meter itself)
 EXCLUDED_PLATFORMS = {
@@ -1248,6 +1248,10 @@ class NilmRuntime:
         """The group of an appliance: the one it has, or the one its name says when it has none (a washer named by hand and never
         given a group is still laundry, with the laundry wording and icon)."""
         got = (self.appliances().get(name) or "").lower()
+        if got in KIND_TYPE:                                    # a kind picked by name ("washer") is the group of its type
+            got = category_of_type(KIND_TYPE[got])
+        elif got in TYPES:
+            got = TYPES[got]
         return got if got not in ("", "other") else guess_category(name)
 
     def _hold(self, name: str) -> float:
@@ -4340,7 +4344,7 @@ class NilmRuntime:
             self._unsub.append(async_track_time_interval(self.hass, self._async_ao_tick, timedelta(hours=1)))
             self._unsub.append(async_track_time_interval(self.hass, self._async_warn_tick, timedelta(minutes=5)))
             self._unsub.append(async_track_time_interval(self.hass, self._async_relay_tick, timedelta(hours=24)))
-            if stallwatch.wanted():
+            if stallwatch.wanted(self.hass):
                 self._stall = stallwatch.StallWatch(self.hass)
                 self._stall.start()
                 self._unsub.append(self._stall.stop)

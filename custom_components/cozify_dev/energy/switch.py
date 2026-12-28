@@ -6,6 +6,7 @@ from homeassistant.components.switch import SwitchEntity
 from homeassistant.const import EntityCategory
 
 from .entity import EnergyEntity
+from .questions import LOAD_ASK
 
 # Turning it starts the meter's entry again: one at a time
 PARALLEL_UPDATES = 1
@@ -14,7 +15,7 @@ PARALLEL_UPDATES = 1
 async def async_setup_entry(hass, entry, async_add_entities):
     """Every learning has its switch, also one that is off."""
     if hasattr(entry, "host_options"):
-        async_add_entities([LearningSwitch(entry), ShowSwitch(entry)])
+        async_add_entities([LearningSwitch(entry), ShowSwitch(entry), JustOnSwitch(entry)])
 
 
 class LearningSwitch(EnergyEntity, SwitchEntity):
@@ -68,3 +69,30 @@ class ShowSwitch(EnergyEntity, SwitchEntity):
             self.async_write_ha_state()
             from .dashboard import async_setup_dashboard
             self.hass.async_create_task(async_setup_dashboard(self.hass))
+
+
+class JustOnSwitch(EnergyEntity, SwitchEntity):
+    """On while "What just turned on?" may ask on the phone (off by default). Changed at once, the meter's entry is not
+    started again."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:flash-alert-outline"
+
+    def __init__(self, learning) -> None:
+        super().__init__(learning, None, "nilm_just_on")
+
+    @property
+    def is_on(self) -> bool:
+        return bool(self._entry.options.get(LOAD_ASK))
+
+    async def async_turn_on(self, **kwargs) -> None:
+        self._set(True)
+
+    async def async_turn_off(self, **kwargs) -> None:
+        self._set(False)
+
+    def _set(self, on: bool) -> None:
+        from .learning import async_save_quietly
+        if on != self.is_on:
+            async_save_quietly(self.hass, self._entry, {LOAD_ASK: on})
+            self.async_write_ha_state()

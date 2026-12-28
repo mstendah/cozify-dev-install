@@ -812,6 +812,12 @@
           "vacuum_cleaner": "Vacuum cleaner",
           "other": "Other (type it below)"
         }
+      },
+      "nilm_phone": {
+        "name": "Phone for questions",
+        "state": {
+          "off": "Off"
+        }
       }
     },
     "text": {
@@ -931,6 +937,9 @@
       },
       "nilm_show_in_dashboard": {
         "name": "Show in dashboard"
+      },
+      "nilm_just_on": {
+        "name": "What just turned on?"
       }
     },
     "event": {

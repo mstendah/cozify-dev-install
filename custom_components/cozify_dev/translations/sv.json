@@ -812,6 +812,12 @@
           "vacuum_cleaner": "Dammsugare",
           "other": "Annat (skriv nedan)"
         }
+      },
+      "nilm_phone": {
+        "name": "Telefon för frågor",
+        "state": {
+          "off": "Av"
+        }
       }
     },
     "text": {
@@ -931,6 +937,9 @@
       },
       "nilm_show_in_dashboard": {
         "name": "Visa på instrumentpanelen"
+      },
+      "nilm_just_on": {
+        "name": "Vad slogs just på?"
       }
     },
     "event": {

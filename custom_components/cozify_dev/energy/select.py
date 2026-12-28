@@ -2,8 +2,11 @@
 from __future__ import annotations
 
 from homeassistant.components.select import SelectEntity
+from homeassistant.const import EntityCategory
 
+from .entity import EnergyEntity
 from .nilm_runtime import MIXED_HINT_W
+from .questions import ASK_PHONE, phone_service
 from .naming import CATEGORIES, NONE, TYPE_KEYS, NamingEntity, event_option, group_option, runtime_of
 
 # Actions change the shared appliance learning state: one at a time
@@ -23,6 +26,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         EditSelect(entry, rt, "nilm_edit", "mdi:pencil"),
         EditTypeSelect(entry, rt, "nilm_edit_type", "mdi:shape-outline"),
         PeriodSelect(entry, rt, "nilm_period", "mdi:calendar-range"),
+        PhoneSelect(rt.entry, rt),
     ])
 
 
@@ -191,4 +195,31 @@ class PeriodSelect(NamingEntity, SelectEntity):
 
     async def async_select_option(self, option: str) -> None:
         self._rt.flow_period = option if option in PERIODS else "today"
+        self.async_write_ha_state()
+
+
+class PhoneSelect(EnergyEntity, SelectEntity):
+    """The phone that questions are sent to ("off" = none). Changed at once, the meter's entry is not started again."""
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_icon = "mdi:cellphone-message"
+
+    def __init__(self, learning, rt) -> None:
+        super().__init__(learning, rt, "nilm_phone")
+
+    @property
+    def current_option(self) -> str:
+        return phone_service(self._entry.options) or "off"
+
+    @property
+    def options(self) -> list[str]:
+        phones = {n for n in self.hass.services.async_services_for_domain("notify") if n.startswith("mobile_app_")}
+        chosen = phone_service(self._entry.options)
+        return ["off", *sorted(phones | ({chosen} if chosen else set()))]
+
+    async def async_select_option(self, option: str) -> None:
+        from .learning import async_save_quietly
+        if option != "off" and option not in self.options:
+            return
+        async_save_quietly(self.hass, self._entry, {ASK_PHONE: "" if option == "off" else option})
         self.async_write_ha_state()

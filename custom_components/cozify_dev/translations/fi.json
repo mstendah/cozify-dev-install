@@ -812,6 +812,12 @@
           "vacuum_cleaner": "Imuri",
           "other": "Muu (kirjoita alle)"
         }
+      },
+      "nilm_phone": {
+        "name": "Puhelin kysymyksille",
+        "state": {
+          "off": "Pois"
+        }
       }
     },
     "text": {
@@ -931,6 +937,9 @@
       },
       "nilm_show_in_dashboard": {
         "name": "Näytä kojelaudassa"
+      },
+      "nilm_just_on": {
+        "name": "Mikä juuri kytkeytyi päälle?"
       }
     },
     "event": {

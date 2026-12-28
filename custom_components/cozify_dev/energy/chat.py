@@ -222,6 +222,17 @@ def parse_fact(raw: str, now: float | None = None, tz=None) -> dict | None:
     return out
 
 
+def _plain_fact(text: str) -> str:
+    """The words of a fact without anything in brackets (entity names, "(dev)"), case and spacing: two facts with the same words are one."""
+    text = str(text or "")
+    while True:
+        cut = re.sub(r"\([^()]*\)", " ", text)
+        if cut == text:
+            break
+        text = cut
+    return re.sub(r"[\s.]+", " ", text.lower()).strip()
+
+
 class Memory:
     """The facts the owner has told the chat."""
 
@@ -238,9 +249,12 @@ class Memory:
         return {"facts": self.facts, "n": self._n}
 
     def add(self, fact: dict, now: float | None = None) -> tuple[dict, bool]:
-        """Keep a fact; (the fact, whether it is new)."""
+        """Keep a fact; (the fact, whether it is new). A fact that says the same once names in brackets and "(dev)" are left out
+        is the one already kept; nothing already stored is changed or removed."""
+        same = _plain_fact(fact["text"])
         for f in self.facts:
-            if f["text"].lower() == fact["text"].lower() and f.get("from") == fact.get("from") and f.get("to") == fact.get("to"):
+            if f.get("from") == fact.get("from") and f.get("to") == fact.get("to") and (
+                    f["text"].lower() == fact["text"].lower() or _plain_fact(f["text"]) == same):
                 return f, False
         self._n += 1
         row = {"id": f"f{self._n}", "text": fact["text"], "from": fact.get("from"), "to": fact.get("to"), "at": now or time.time()}

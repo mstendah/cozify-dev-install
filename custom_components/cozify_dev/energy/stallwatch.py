@@ -1,7 +1,9 @@
 """A debugging aid for pauses of the whole of Home Assistant: who holds the interpreter while the event loop waits.
 
 OFF by default and not shown to users. It is switched on by setting ENABLED below to True or by the environment variable
-COZIFY_STALL_WATCH=1 for the Home Assistant process. When it is on:
+COZIFY_STALL_WATCH=1 for the Home Assistant process, or (on a Home Assistant OS box, where no environment variable can be
+set) by an empty file named `cozify_stall_watch` in the configuration folder (next to configuration.yaml), checked once when the
+integration starts. Delete the file and restart to switch it off. When it is on:
   - a small task on the event loop writes a time stamp every 100 ms;
   - a separate daemon thread (never the loop) looks at that time stamp every 100 ms. When it is older than LATE_S, the thread
     writes the stack of every thread to the log at warning level, at most once per MIN_GAP_S.
@@ -10,6 +12,7 @@ shows what each thread was doing at that moment (the stack of the main thread is
 """
 from __future__ import annotations
 
+import gc
 import logging
 import os
 import sys
@@ -18,7 +21,7 @@ import time
 import traceback
 from datetime import timedelta
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_time_interval
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,10 +31,19 @@ BEAT_S = 0.1                # the loop's time stamp, and how often the thread lo
 LATE_S = 0.5                # a time stamp older than this is a pause
 MIN_GAP_S = 60.0            # at most one dump per minute
 MAX_CHARS = 12000           # a dump is cut at this size
+GC_SLOW_S = 0.5             # a garbage collection that takes longer than this is logged (at most one line a minute)
 
 
-def wanted() -> bool:
-    return ENABLED or os.environ.get("COZIFY_STALL_WATCH", "") in ("1", "true", "yes")
+FLAG_FILE = "cozify_stall_watch"
+
+
+def wanted(hass: HomeAssistant | None = None) -> bool:
+    if ENABLED or os.environ.get("COZIFY_STALL_WATCH", "") in ("1", "true", "yes"):
+        return True
+    try:
+        return bool(hass is not None and os.path.exists(hass.config.path(FLAG_FILE)))
+    except Exception:  # noqa: BLE001 - never fails the start
+        return False
 
 
 def dump(frames: dict[int, object], names: dict[int, str], late_s: float) -> str:
@@ -55,20 +67,48 @@ class StallWatch:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._unsub = None
+        self.beat_thread = None
+        self.gc_lines = 0
+        self._gc_start: float | None = None
+        self._gc_logged = -1e12
 
     def start(self) -> None:
         self.last = self.clock()
         self._unsub = async_track_time_interval(self.hass, self._beat, timedelta(seconds=self.beat_s))
         self._thread = threading.Thread(target=self._run, name="cozify-stall-watch", daemon=True)
         self._thread.start()
+        gc.callbacks.append(self._gc)           # only observes: no gc setting is changed
 
     def stop(self) -> None:
         self._stop.set()
+        if self._gc in gc.callbacks:
+            gc.callbacks.remove(self._gc)
         if self._unsub:
             self._unsub()
             self._unsub = None
 
+    def _gc(self, phase: str, info: dict) -> None:
+        """Called by the interpreter around every garbage collection: how long did it hold everything?"""
+        try:
+            if phase == "start":
+                self._gc_start = self.clock()
+                return
+            started, self._gc_start = self._gc_start, None
+            if started is None:
+                return
+            took, now = self.clock() - started, self.clock()
+            if took > GC_SLOW_S and now - self._gc_logged >= self.min_gap_s:
+                self._gc_logged = now
+                self.gc_lines += 1
+                self.sink(f"Garbage collection of generation {info.get('generation')} took {took:.1f} s "
+                          f"(collected {info.get('collected')}, uncollectable {info.get('uncollectable')}).")
+        except Exception:  # noqa: BLE001 - a debugging aid never raises
+            pass
+
+    @callback
     def _beat(self, _now=None) -> None:
+        """Runs on the event loop (a callback, not a job on a worker thread): the time stamp is the loop's own."""
+        self.beat_thread = threading.current_thread()
         self.last = self.clock()
 
     def check(self) -> bool:
