@@ -63,6 +63,7 @@ CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wal
 CHARGE_FACTOR_MAX = 3.0   # a day's booked sessions are scaled up to the charger's own counter by at most this much
 BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
 NOTE_HEATERS = "heaters_checked"     # the note that the events named as a three-phase heater were checked once
+NOTE_STEPS = "steps_metered_checked"   # the note that the unnamed events were compared once with the devices' own 5-minute figures
 NOTE_LONG_METERED = "long_metered_checked"   # the note that the long events named after a measured device were compared with its own energy
 METERED_OVER = (1.5, 0.3)    # such an event may claim this many times the device's own energy, and this many kWh more
 METERED_COVER = 0.9          # ... when its figures cover this share of the event
@@ -82,7 +83,7 @@ PROGRAM_HOLD_S = 1200   # the steps of a wash or dish program this close togethe
 PROGRAM_WORDS = re.compile(r"disk|dish|astianpesu|tvätt|wash|pesukone|tork|dryer|kuivaus", re.I)
 RHYTHM_S = 1800         # an appliance that ran this recently is believed sooner when it starts again
 RESTORE_S = 4 * 3600   # at start, the last hours of the meter are replayed to find the loads already on
-ANSWER_V = 5             # the saved day-one picture and week-in-money answer are made again when a build changes how they are worked out
+ANSWER_V = 6             # the saved day-one picture and week-in-money answer are made again when a build changes how they are worked out
 HOLD_S = 300   # a named appliance counts as running this long after its last cycle
 # Sensors that are not real devices of their own (estimates, sums, this meter itself)
 EXCLUDED_PLATFORMS = {
@@ -1906,6 +1907,19 @@ class NilmRuntime:
             row["name"] = re.sub(r"[<>`]", "", str(name or "")).strip()[:40] or "Something always on"
             row.setdefault("state", always_on.CONFIRMED)
         saved[key] = row
+        await self.hass.async_add_executor_job(self.store.set_note, "always_on", saved)
+        self._ao_rows = self._make_always_on_rows(saved)
+        return self.always_on_view()
+
+    async def async_always_on_confirm_many(self, keys: list[str]) -> dict:
+        """The owner confirms every proposed row of the list with one tap: the rows that are still only proposed become confirmed
+        with their own estimate (what they typed for a row stays), and the booked sum is scaled to the measured floor as always."""
+        saved = dict(await self.hass.async_add_executor_job(self.store.note, "always_on") or {})
+        for key in [str(k)[:80] for k in keys][:always_on.MAX_ROWS]:
+            row = dict(saved.get(key) or {})
+            if row.get("state") in (None, always_on.PROPOSED):
+                row["state"] = always_on.CONFIRMED
+                saved[key] = row
         await self.hass.async_add_executor_job(self.store.set_note, "always_on", saved)
         self._ao_rows = self._make_always_on_rows(saved)
         return self.always_on_view()
@@ -4359,6 +4373,45 @@ class NilmRuntime:
             _LOGGER.info("%s long events were not made by the device they were named after and are left out", len(wrong))
         await job(self.store.set_note, NOTE_LONG_METERED, True)
 
+    async def _async_check_steps(self) -> None:
+        """Once: unnamed events that a measured device's own 5-minute figures explain (nilm.retro, strong evidence only) are named
+        after it, each device as one teaching ("recognised automatically") that can be taken back."""
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        from .nilm import retro
+
+        job = self.hass.async_add_executor_job
+        since = dt_util.utcnow() - timedelta(days=10)
+        ids = {eid: m for eid, m in self.meters.meters.items() if not m.mirror}
+        got = await get_instance(self.hass).async_add_executor_job(partial(
+            statistics_during_period, self.hass, since, None, set(ids), "5minute", None, {"mean"}))
+        series: dict[str, dict[float, float]] = {}
+        for eid, rows in (got or {}).items():
+            state = self.hass.states.get(eid)
+            k = 1000.0 if str((state.attributes.get("unit_of_measurement") if state else None) or "W").lower() == "kw" else 1.0
+            s = {float(r["start"]): float(r["mean"]) * k for r in rows if r.get("mean") is not None}
+            name = ids[eid].name
+            if sum(s.values()) > sum(series.get(name, {}).values()):
+                series[name] = s
+
+        def apply() -> dict[str, list[int]]:
+            plan = retro.plan(self.store.events_since(since.timestamp()), series)
+            by: dict[str, list[int]] = {}
+            for p in plan:
+                by.setdefault(p["name"], []).append(p["id"])
+            done: dict[str, list[int]] = {}
+            for name, cids in by.items():
+                if self.store.name_metered(cids, name):
+                    self._log_teaching("recognised automatically", name, cids)
+                    done[name] = cids
+            return done
+        done = await job(apply)
+        if done:
+            _LOGGER.info("Unnamed events explained afterwards by the devices' own figures: %s",
+                         {n: len(c) for n, c in done.items()})
+        await job(self.store.set_note, NOTE_STEPS, True)
+
     async def _async_charging_alone(self, events: list) -> list:
         """Of a heater's events, the long ones with none of its pulses near them while a car was charging: the car, which
         at 10 A on three phases draws what a sauna heater does (read from the chargers' hourly figures)."""
@@ -4412,6 +4465,11 @@ class NilmRuntime:
                 await self._async_check_metered()
             except Exception as err:  # noqa: BLE001 - a check that failed is tried again at the next start
                 _LOGGER.warning("Long events could not be checked against the devices' own figures: %s", err)
+        if not await self.hass.async_add_executor_job(self.store.note, NOTE_STEPS) and self.meters.meters:
+            try:
+                await self._async_check_steps()
+            except Exception as err:  # noqa: BLE001 - a check that failed is tried again at the next start
+                _LOGGER.warning("Unnamed events could not be compared with the devices' own figures: %s", err)
         start = dt_util.start_of_local_day()
         if not self.meters.meters:
             await self._async_meter_today(start)

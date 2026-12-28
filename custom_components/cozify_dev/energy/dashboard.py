@@ -399,6 +399,7 @@ async def ws_report(hass, connection, msg) -> None:
     vol.Optional("watts"): vol.Any(None, vol.Coerce(float)),
     vol.Optional("name"): vol.All(str, vol.Length(max=40)),
     vol.Optional("own"): bool,
+    vol.Optional("keys"): vol.All([vol.All(str, vol.Length(max=80))], vol.Length(max=60)),
 })
 @websocket_api.async_response
 async def ws_dayone(hass, connection, msg) -> None:
@@ -409,7 +410,9 @@ async def ws_dayone(hass, connection, msg) -> None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
         return
     try:
-        if msg["op"] == "always_on_set" and msg.get("key"):
+        if msg["op"] == "always_on_set" and msg.get("keys"):
+            await rt.async_always_on_confirm_many(msg["keys"])
+        elif msg["op"] == "always_on_set" and msg.get("key"):
             await rt.async_always_on_set(msg["key"], msg.get("answer"), msg.get("watts"), msg.get("name"), bool(msg.get("own")))
         picture = await rt.async_day_one(force=msg["op"] != "state")
     except HomeAssistantError as err:

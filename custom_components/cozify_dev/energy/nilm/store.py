@@ -235,6 +235,28 @@ class Store:
         return len(ids)
 
     @_locked
+    def events_since(self, since: float) -> list[dict]:
+        """The events from `since` on, as dicts for nilm.retro: `named` is true when the event carries a name or is set aside."""
+        out = []
+        for r in self.db.execute("SELECT id,start,end,dp1,dp2,dp3,score,label,label_src,status FROM cycles WHERE start>=? ORDER BY start",
+                                 (since,)):
+            e = dict(r)
+            e["named"] = bool(e["label"]) or e["status"] != "new"
+            out.append(e)
+        return out
+
+    @_locked
+    def name_metered(self, ids: list[int], name: str) -> int:
+        """Unnamed events that a measured device explains afterwards (nilm.retro): named after it, as if it had named them live."""
+        n = 0
+        for cid in ids:
+            cur = self.db.execute("UPDATE cycles SET label=?, label_src='metered', status='auto', sig_id=NULL, score=1.0"
+                                  " WHERE id=? AND status='new' AND label IS NULL", (name, cid))
+            n += cur.rowcount
+        self.db.commit()
+        return n
+
+    @_locked
     def take_back(self, wrong: list[tuple[int, Cycle, str, str]], own: str, ask_since: float) -> int:
         """Events that had an appliance's name by mistake, as (id, event, name, day): they lose the name and the day loses
         their energy and its share of the cost (kept under that name, or under the user's `own` for the same thing).

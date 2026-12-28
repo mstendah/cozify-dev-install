@@ -114,7 +114,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     ao_title: "Always on", ao_sub: "Things that use electricity all the time. Confirm, correct or remove each one.", ao_confirm: "Confirm", ao_remove: "Remove",
     ao_add: "Add something that is always on", ao_name: "What is it?", ao_watts: "Watts (optional)", ao_save: "Add", ao_cancel: "Cancel",
     ao_explained: "{0} W of {1} W explained", ao_left: "{0} W not yet explained", ao_over: "Your list is above what we measure, so it is scaled down.",
-    ao_more: "Show {0} more", ao_fewer: "Show fewer", ao_typical: "typical {0} W", ao_none: "Nothing proposed yet.", ao_show: "Show the list", ao_hide: "Hide the list", ao_confirmed: "confirmed",
+    ao_more: "Show {0} more", ao_fewer: "Show fewer", ao_typical: "typical {0} W", ao_none: "Nothing proposed yet.", ao_show: "Show the list", ao_hide: "Hide the list", ao_all: "Confirm all", ao_details: "Show details", ao_nodetails: "Hide details", ao_preview: "Confirming all explains about {0} W of {1} W", ao_confirmed: "confirmed",
     sh_raw: "Show the raw file", sh_see: "See exactly what is shared", sh_hide: "Hide what is shared", sh_title: "What would be shared", sh_off: "Sharing is off. Nothing leaves your home. This is the file that would be offered if you switched it on.",
     sh_on: "Sharing is on.", sh_none: "Nothing yet. Only appliances you named while they were running, with a type, qualify.", sh_count: "{0} appliance(s) in the file",
     sh_note: "Only type, brand, model, rounded power, duration and counts. No names, rooms, places, times or device ids.",
@@ -221,7 +221,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     ao_title: "Alltid på", ao_sub: "Saker som använder el hela tiden. Bekräfta, ändra eller ta bort var och en.", ao_confirm: "Bekräfta", ao_remove: "Ta bort",
     ao_add: "Lägg till något som alltid är på", ao_name: "Vad är det?", ao_watts: "Watt (valfritt)", ao_save: "Lägg till", ao_cancel: "Avbryt",
     ao_explained: "{0} W av {1} W förklarat", ao_left: "{0} W ännu inte förklarat", ao_over: "Din lista är över det vi mäter, så den skalas ner.",
-    ao_more: "Visa {0} till", ao_fewer: "Visa färre", ao_typical: "typiskt {0} W", ao_none: "Inget föreslaget ännu.", ao_show: "Visa listan", ao_hide: "Dölj listan", ao_confirmed: "bekräftad",
+    ao_more: "Visa {0} till", ao_fewer: "Visa färre", ao_typical: "typiskt {0} W", ao_none: "Inget föreslaget ännu.", ao_show: "Visa listan", ao_hide: "Dölj listan", ao_all: "Bekräfta alla", ao_details: "Visa detaljer", ao_nodetails: "Dölj detaljer", ao_preview: "Att bekräfta alla förklarar ungefär {0} W av {1} W", ao_confirmed: "bekräftad",
     sh_raw: "Visa råfilen", sh_see: "Se exakt vad som delas", sh_hide: "Dölj vad som delas", sh_title: "Vad som skulle delas", sh_off: "Delning är av. Inget lämnar ditt hem. Det här är filen som skulle erbjudas om du slog på den.",
     sh_on: "Delning är på.", sh_none: "Inget ännu. Bara apparater du namngav medan de gick, med en typ, räknas.", sh_count: "{0} apparat(er) i filen",
     sh_note: "Bara typ, märke, modell, avrundad effekt, varaktighet och antal. Inga namn, rum, platser, tider eller enhets-id.",
@@ -330,7 +330,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     ao_title: "Aina päällä", ao_sub: "Asiat, jotka käyttävät sähköä koko ajan. Vahvista, korjaa tai poista kukin.", ao_confirm: "Vahvista", ao_remove: "Poista",
     ao_add: "Lisää jotain, mikä on aina päällä", ao_name: "Mikä se on?", ao_watts: "Watteja (valinnainen)", ao_save: "Lisää", ao_cancel: "Peruuta",
     ao_explained: "{0} W / {1} W selitetty", ao_left: "{0} W vielä selittämättä", ao_over: "Listasi on yli mitatun, joten se skaalataan alas.",
-    ao_more: "Näytä {0} lisää", ao_fewer: "Näytä vähemmän", ao_typical: "tyypillisesti {0} W", ao_none: "Ei vielä ehdotuksia.", ao_show: "Näytä lista", ao_hide: "Piilota lista", ao_confirmed: "vahvistettu",
+    ao_more: "Näytä {0} lisää", ao_fewer: "Näytä vähemmän", ao_typical: "tyypillisesti {0} W", ao_none: "Ei vielä ehdotuksia.", ao_show: "Näytä lista", ao_hide: "Piilota lista", ao_all: "Vahvista kaikki", ao_details: "Näytä tiedot", ao_nodetails: "Piilota tiedot", ao_preview: "Kaikkien vahvistaminen selittää noin {0} W / {1} W", ao_confirmed: "vahvistettu",
     sh_raw: "Näytä raakatiedosto", sh_see: "Katso tarkalleen, mitä jaetaan", sh_hide: "Piilota jaettava", sh_title: "Mitä jaettaisiin", sh_off: "Jakaminen on pois päältä. Mitään ei poistu kodistasi. Tämä on tiedosto, joka tarjottaisiin, jos kytkisit sen päälle.",
     sh_on: "Jakaminen on päällä.", sh_none: "Ei vielä mitään. Vain laitteet, jotka nimesit niiden toimiessa ja joilla on tyyppi, kelpaavat.", sh_count: "{0} laitetta tiedostossa",
     sh_note: "Vain tyyppi, merkki, malli, pyöristetty teho, kesto ja lukumäärät. Ei nimiä, huoneita, paikkoja, aikoja eikä laitetunnuksia.",
@@ -2681,20 +2681,33 @@ class CozifyDayOneCard extends HTMLElement {
     let list = "";
     if (s.open && ao) {
       const bk = ao.booking || {}, allRows = ao.rows || [], cut = s.allRows || ao.shown == null ? allRows.length : Math.min(ao.shown, allRows.length), rows = allRows.slice(0, cut);
+      // the short view first: what is still only proposed, grouped by kind (six Wi-Fi nodes are one line), one tap to confirm all of it;
+      // the single rows, with their own watts, confirm and remove, are behind "Show details"
+      const todo = allRows.filter((r) => r.state !== "confirmed" && r.source !== "owner"), done = allRows.filter((r) => r.state === "confirmed" || r.source === "owner");
+      const kinds = new Map(); todo.forEach((r) => { const k = r.label || r.name; if (!kinds.has(k)) kinds.set(k, []); kinds.get(k).push(r); });
+      const sumW = todo.reduce((a, r) => a + (r.watts || 0), 0), floorW = ao.floor_w != null ? ao.floor_w : null;
+      const brief = !s.details ? (kinds.size ? [...kinds].map(([k, rs]) => `<div style="display:flex;align-items:baseline;gap:8px;padding:8px 0;border-top:1px solid rgba(255,255,255,0.06)"><div style="flex:1;min-width:0"><div style="font-size:15px">${hhEsc(rs.length > 1 ? k + " (" + rs.length + ")" : rs[0].name)}</div>` +
+        (rs.length > 1 ? `<div style="font-size:12px;opacity:.65;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hhEsc(rs.slice(0, 4).map((r) => r.name).join(", ") + (rs.length > 4 ? ", …" : ""))}</div>` : "") +
+        `</div><div style="font-size:14px;white-space:nowrap">${hhEsc(num(Math.round(rs.reduce((a, r) => a + (r.watts || 0), 0))))} W</div></div>`).join("") +
+        `<div style="font-size:13px;opacity:.75;margin:8px 0">${hhEsc(f("ao_preview", num(Math.round(floorW != null ? Math.min(sumW + (bk.explained_w || 0), floorW) : sumW)), num(Math.round(floorW != null ? floorW : sumW))))}</div>` +
+        `<div style="display:flex;gap:8px;flex-wrap:wrap">${chip("data-okall", f("ao_all"), true, "129,199,132")}${chip("data-details", f("ao_details"), false)}</div>`
+        : (done.length ? `<div style="font-size:14px;opacity:.7;margin-bottom:8px">${hhEsc(f("ao_confirmed"))}: ${done.length}</div>` : `<div style="font-size:14px;opacity:.7">${hhEsc(f("ao_none"))}</div>`) + `<div style="margin-top:8px">${chip("data-details", f("ao_details"), false)}</div>`) : "";
       list = `<div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.1);padding-top:14px"><div style="font-size:16px;font-weight:500">${hhEsc(f("ao_title"))}</div>` +
         `<div style="font-size:13px;opacity:.7;margin:2px 0 10px">${hhEsc(f("ao_sub"))}</div>` +
         (ao.floor_w != null ? `<div style="font-size:13px;margin-bottom:10px">${hhEsc(f("ao_explained", num(Math.round(bk.explained_w || 0)), num(Math.round(ao.floor_w))))} · ${hhEsc(f("ao_left", num(Math.round(bk.unexplained_w == null ? ao.floor_w : bk.unexplained_w))))}</div>` : "") +
         (bk.over_floor ? `<div style="font-size:13px;color:#ffb74d;margin-bottom:10px">${hhEsc(f("ao_over"))}</div>` : "") +
-        (rows.length ? rows.map((r) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,0.06)"><div style="flex:1;min-width:140px"><div style="font-size:15px">${hhEsc(r.name)}</div>` +
+        brief +
+        (!s.details ? "" : rows.length ? rows.map((r) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,0.06)"><div style="flex:1;min-width:140px"><div style="font-size:15px">${hhEsc(r.name)}</div>` +
           `<div style="font-size:12px;opacity:.65">${hhEsc(r.state === "confirmed" ? f("ao_confirmed") : (r.low != null ? f("ao_typical", r.watts) : ""))}</div></div>` +
           `<input data-w="${hhEsc(r.key)}" inputmode="numeric" value="${hhEsc(s.edit[r.key] != null ? s.edit[r.key] : Math.round(r.watts || 0))}" style="width:64px;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;text-align:right"><span style="font-size:13px;opacity:.7">W</span>` +
           chip(`data-ok="${hhEsc(r.key)}"`, f("ao_confirm"), r.state !== "confirmed", "129,199,132") + chip(`data-rm="${hhEsc(r.key)}"`, f("ao_remove"), false, "239,154,154") + `</div>`).join("")
           : `<div style="font-size:14px;opacity:.7">${hhEsc(f("ao_none"))}</div>`) +
-        (allRows.length > cut ? `<div style="margin-top:10px">${chip("data-more", f("ao_more", allRows.length - cut), false)}</div>` : s.allRows && ao.shown != null && allRows.length > ao.shown ? `<div style="margin-top:10px">${chip("data-fewer", f("ao_fewer"), false)}</div>` : "") +
-        (s.adding ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><input data-f="name" placeholder="${hhEsc(f("ao_name"))}" maxlength="40" value="${hhEsc(s.name)}" style="flex:2;min-width:150px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">` +
+        (s.details ? `<div style="margin-top:10px">${chip("data-nodetails", f("ao_nodetails"), false)}</div>` : "") +
+        (s.details && allRows.length > cut ? `<div style="margin-top:10px">${chip("data-more", f("ao_more", allRows.length - cut), false)}</div>` : s.allRows && ao.shown != null && allRows.length > ao.shown ? `<div style="margin-top:10px">${chip("data-fewer", f("ao_fewer"), false)}</div>` : "") +
+        (s.details && s.adding ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><input data-f="name" placeholder="${hhEsc(f("ao_name"))}" maxlength="40" value="${hhEsc(s.name)}" style="flex:2;min-width:150px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">` +
           `<input data-f="watts" inputmode="numeric" placeholder="${hhEsc(f("ao_watts"))}" value="${hhEsc(s.watts)}" style="flex:1;min-width:110px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">` +
           chip("data-save", f("ao_save"), true) + chip("data-cancel", f("ao_cancel"), false) + `</div>`
-          : `<div style="margin-top:12px">${chip("data-add", f("ao_add"), false)}</div>`) + `</div>`;
+          : s.details ? `<div style="margin-top:12px">${chip("data-add", f("ao_add"), false)}</div>` : "") + `</div>`;
     }
     let shareBox = "";
     if (s.showShare && s.share) {
@@ -2723,6 +2736,9 @@ class CozifyDayOneCard extends HTMLElement {
     q("[data-w]").forEach((el) => el.addEventListener("input", () => { s.edit[el.getAttribute("data-w")] = el.value; }));
     q("[data-ok]").forEach((el) => act(el, () => { const k = el.getAttribute("data-ok"); const r = (ao.rows || []).find((x) => x.key === k); set(k, "confirmed", s.edit[k] != null ? s.edit[k] : r && r.watts); }));
     q("[data-rm]").forEach((el) => act(el, () => set(el.getAttribute("data-rm"), "removed")));
+    q("[data-okall]").forEach((el) => act(el, () => { s.busy = true; this._load("always_on_set", { keys: (ao.rows || []).filter((r) => r.state !== "confirmed" && r.source !== "owner").map((r) => r.key) }); }));
+    q("[data-details]").forEach((el) => act(el, () => { s.details = true; this._render(); }));
+    q("[data-nodetails]").forEach((el) => act(el, () => { s.details = false; this._render(); }));
     q("[data-more]").forEach((el) => act(el, () => { s.allRows = true; this._render(); }));
     q("[data-fewer]").forEach((el) => act(el, () => { s.allRows = false; this._render(); }));
     q("[data-add]").forEach((el) => act(el, () => { s.adding = true; this._render(); }));
