@@ -16,6 +16,7 @@ SHORT_S = 60.0       # ... where anything shorter than this counts as this long 
 MAX_GROUPS = 10      # groups shown at a time
 MAX_MEMBERS = 40     # events of one group kept in the list (the newest)
 ONE_OFF_DAYS = 14    # a kind of event seen once (one day, one run) older than this is not asked about any more
+ASK_MIN_KWH = 1.0    # a group is asked about only when it added up to this much energy in the window (else only counted)
 SMALL_DAYS = 7       # a small load is asked about when it happened on this many days ...
 SMALL_KWH = 5.0      # ... and added up to this much energy in the window
 SMALL_ASKED = 2      # ... and at most this many small loads are asked about at a time (the ones with the most energy)
@@ -73,24 +74,32 @@ def recurring(s: dict) -> bool:
 
 
 def ranked(found: list[tuple[list[dict], dict]], now: float, min_w: float, watched=()) -> tuple[list, list]:
-    """What to ask about, in order: kinds that came back (two days or two runs) first, the most energy first; then the
-    one-offs, newest first, and only the ones from the last ONE_OFF_DAYS days. A small load (under `min_w`) is asked about
-    only when it happened on SMALL_DAYS days and added up to SMALL_KWH. A group with an event the user keeps watching is
-    always kept, after the others. Returns (to ask about, the watched ones); the rest are only counted."""
-    ask, small, kept = [], [], []
+    """What to ask about: only what matters, and in the order of how much it matters.
+    A group is asked about when it added up to ASK_MIN_KWH in the window (a one-off must be that big too, and from the
+    last ONE_OFF_DAYS days). A small load (under `min_w`) must also have happened on SMALL_DAYS days and added up to
+    SMALL_KWH, and at most SMALL_ASKED of them are asked about (the ones with the most energy). The kinds that came back
+    (two days or two runs) and the small loads are in one list, the most energy first; the recent one-offs follow,
+    newest first. A group with an event the user keeps watching is always kept, after the others. Everything else is only
+    counted: it is still named by a later teaching. Returns (to ask about, the watched ones)."""
+    back, small, once, kept = [], [], [], []
     for g in found:
         s = g[1]
         if any(i in watched for i in s["ids"]):
             kept.append(g)
+        elif s["kwh"] < ASK_MIN_KWH:
+            continue
         elif s["power_typ"] < min_w:
             if (s.get("days") or 0) >= SMALL_DAYS and s["kwh"] >= SMALL_KWH and s.get("rhythm") is not None:
                 small.append(g)
-        elif recurring(s) or now - s["last"] <= ONE_OFF_DAYS * 86400:
-            ask.append(g)
-    ask.sort(key=lambda g: (0, -g[1]["kwh"]) if recurring(g[1]) else (1, -g[1]["last"]))
+        elif recurring(s):
+            back.append(g)
+        elif now - s["last"] <= ONE_OFF_DAYS * 86400:
+            once.append(g)
     small.sort(key=lambda g: -g[1]["kwh"])
+    first = sorted(back + small[:SMALL_ASKED], key=lambda g: -g[1]["kwh"])
+    once.sort(key=lambda g: -g[1]["last"])
     kept.sort(key=lambda g: -g[1]["kwh"])
-    return ask + small[:SMALL_ASKED], kept
+    return first + once, kept
 
 
 def _med(values: list[float]) -> int | None:

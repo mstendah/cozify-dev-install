@@ -777,7 +777,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
       cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
-    const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
+    const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, attribute: "questions", below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
     if (m.tell) cards.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
     if (m.tell && e.nilm_pick) cards.splice(1, 0, { type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });

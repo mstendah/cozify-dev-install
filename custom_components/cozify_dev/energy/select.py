@@ -54,7 +54,9 @@ class EventSelect(NamingEntity, SelectEntity):
         group = self._rt.group_view()
         reps = [e for e in self._events() if e.get("group", e["id"]) == e["id"]]    # a group counts as all its events
         listed = sum(e.get("similar", 1) for e in reps if not e.get("watching"))      # to ask about
-        questions = sum(1 for e in reps if not e.get("watching"))                     # ... as questions: one for each group
+        questions = self._rt.stats.get("questions_total")                             # ... as questions: one for each group worth asking
+        if questions is None:
+            questions = sum(1 for e in reps if not e.get("watching"))
         watching = sum(e.get("similar", 1) for e in reps) - listed
         return {"cycle_id": ev.get("id"), "subject": self._rt.subject_key(), "group": group,
                 "result": self._rt.last_result,
