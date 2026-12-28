@@ -43,7 +43,7 @@ FLAG_FILE = "cozify_stall_watch"
 def module_key(module: str | None) -> str:
     """The module a type belongs to, for counting: the top-level package, except that an integration stays apart
     (custom_components.<name>, homeassistant.components.<name>)."""
-    parts = (module or "?").split(".")
+    parts = (module if isinstance(module, str) and module else "?").split(".")
     if parts[0] == "custom_components":
         return ".".join(parts[:2])
     if parts[0] == "homeassistant" and len(parts) > 2 and parts[1] == "components":
@@ -60,9 +60,12 @@ def type_census(objects=None) -> str:
     total = 0
     for o in (gc.get_objects() if objects is None else objects):
         tp = type(o)
-        key = f"{tp.__module__}.{tp.__qualname__}" if tp.__module__ not in ("builtins", None) else tp.__qualname__
+        mod = tp.__module__
+        if not isinstance(mod, str):      # some types carry a descriptor here, not text
+            mod = None
+        key = f"{mod}.{tp.__qualname__}" if mod not in ("builtins", None) else tp.__qualname__
         by_type[key] = by_type.get(key, 0) + 1
-        mk = module_key(tp.__module__)
+        mk = module_key(mod)
         by_module[mk] = by_module.get(mk, 0) + 1
         total += 1
     top = lambda d, n: ", ".join(f"{k}={v}" for k, v in sorted(d.items(), key=lambda kv: -kv[1])[:n])  # noqa: E731
@@ -182,7 +185,10 @@ class StallWatch:
         now = self.clock()
         if not self.types_done and now - self.started >= TYPES_AT_S:
             self.types_done = True          # once only: counting holds the interpreter for a second or two
-            self.sink(type_census())
+            try:
+                self.sink(type_census())
+            except Exception:  # noqa: BLE001  a failed count must be seen, and must never stop the watching
+                _LOGGER.warning("Object census failed", exc_info=True)
         late = now - self.last
         if late <= self.late_s or now - self._last_dump < self.min_gap_s:
             return False
