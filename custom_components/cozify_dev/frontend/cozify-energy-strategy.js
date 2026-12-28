@@ -1339,15 +1339,15 @@ function settingsView(m, e, l, lux, advanced) {
 
 // Tab labels (the Cozify rule, same as the other Cozify dashboards): the name of the tab as text; with six tabs
 // or more they do not fit a phone, so then every tab gets an icon instead (the name stays as its label).
-const TAB_ICONS = { now: "mdi:speedometer", appliances: "mdi:home-lightning-bolt", teach: "mdi:brain", learning: "mdi:brain", settings: "mdi:tune-variant" };
+const TAB_ICONS = { now: "mdi:speedometer", appliances: "mdi:home-lightning-bolt", teach: "mdi:brain", learning: "mdi:brain", settings: "mdi:cog-outline" };
 function tabIcons(views) {
-  // four tabs: "Overview" is wider than "Now" was and the last tab (Settings) fell off the edge of a phone at 375-412 px, so every tab
-  // is an icon (the name stays as its label and tooltip); a wide screen has room for the names
-  const few = views.filter((v) => !v.subview).length;
-  if (few >= 4 && (window.innerWidth || 1000) < 700) { views.forEach((v) => { v.icon = TAB_ICONS[(v.path || "").replace(/^.*-(?=now$|appliances$|teach$|learning$|settings$)/, "")] || "mdi:view-dashboard"; }); return; }
-  if (views.filter((v) => !v.subview).length >= 6) { views.forEach((v) => { v.icon = TAB_ICONS[v.path] || "mdi:view-dashboard"; }); return; }
-  // a phone has no room for four names: the last tab, Settings, is a cog (its name stays as its label)
+  // four tabs on a phone: words for the first three (nobody should have to guess an icon) and the cog for Settings, the same cog as on a
+  // wide screen. "Overview" is wider than "Now" was, so at 400 px and below "Appliances" is the shorter "Devices": the cog can never
+  // fall off the edge. With six tabs (advanced) there is no room for words: every tab is an icon (its name stays as its label).
+  const few = views.filter((v) => !v.subview).length, w = window.innerWidth || 1000;
+  if (few >= 6) { views.forEach((v) => { v.icon = TAB_ICONS[v.path] || "mdi:view-dashboard"; }); return; }
   views.forEach((v) => { if (/(^|-)settings$/.test(v.path || "")) v.icon = "mdi:cog-outline"; });
+  if (few >= 4 && w < 400) views.forEach((v) => { if (/(^|-)appliances$/.test(v.path || "") && v.title === "Appliances") v.title = "Devices"; });      // the other languages' words are already short
 }
 
 // Buttons that open the Settings view of their own meter: its path is known once the views are named.
@@ -2928,14 +2928,14 @@ class CozifyCostGaugeCard extends HTMLElement {
       const tick = `<line x1="${(60 + 44 * Math.cos(Math.PI * 0.5)).toFixed(1)}" y1="${(58 - 44 * Math.sin(Math.PI * 0.5)).toFixed(1)}" x2="${T1[0].toFixed(1)}" y2="${T1[1].toFixed(1)}" stroke="var(--primary-text-color)" stroke-opacity="0.8" stroke-width="1.6"/>`;
       body = `<div style="${HERO_INNER}" title="${hhEsc((L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}"><svg viewBox="0 0 120 66" style="width:100%;max-width:104px;height:auto;flex:none">${dim}${lit}${tick}<circle cx="${K[0].toFixed(1)}" cy="${K[1].toFixed(1)}" r="5.5" fill="rgb(${col})" stroke="#fff" stroke-width="1.5"/></svg>` +
         `<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
-        `<div>${muted(L.label || "")}</div></div>`;
+        `<div>${muted(L.label || "")}</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15">${muted("| " + (L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}</div></div>`;
     } else if (known) {
       body = `<div style="${HERO_INNER}"><div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
         `<div style="margin-top:4px;font-size:12px;color:var(--secondary-text-color)">${hhEsc(num(total, 1))} kWh</div><div style="margin-top:4px">${muted(L.label || "")}</div></div>`;
     } else body = `<div style="${HERO_INNER}">${muted("–")}</div>`;
     // the frame is grey; it takes the colour of the zone only in the warning and the high zone
     const edge = usual && known && f > 0.5 ? `rgba(${col},0.6)` : "rgba(255,255,255,0.12)";
-    this.innerHTML = `<ha-card style="display:block;box-sizing:border-box;height:${GAUGE_H}px;padding:10px 8px;overflow:hidden;border-radius:18px;border:1px solid ${edge};background:var(--ha-card-background, var(--card-background-color));box-shadow:none">${body}</ha-card>`;
+    this.innerHTML = `<ha-card style="display:block;box-sizing:border-box;height:${GAUGE_H}px;padding:7px 8px;overflow:hidden;border-radius:18px;border:1px solid ${edge};background:var(--ha-card-background, var(--card-background-color));box-shadow:none">${body}</ha-card>`;
   }
 }
 if (!customElements.get(`${TYPE}-costgauge-card`)) customElements.define(`${TYPE}-costgauge-card`, CozifyCostGaugeCard);
