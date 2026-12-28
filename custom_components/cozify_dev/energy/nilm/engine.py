@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+from bisect import bisect_left, bisect_right
 from itertools import combinations
 from dataclasses import dataclass
 
@@ -288,7 +289,9 @@ class NilmEngine:
         if end - start <= OFF_CHECK_S:
             return False
         lines = active_lines(dp)
-        inside = [p for t, p in self.raw_trace if start < t < end]
+        first = bisect_right(self.raw_trace, start, key=lambda x: x[0])     # twelve hours of readings: only look between
+        last = bisect_left(self.raw_trace, end, key=lambda x: x[0])
+        inside = [p for _t, p in self.raw_trace[first:last]]
         low = sum(2 * sum(p[i] < OFF_FRACTION * abs(dp[i]) for i in lines if i < len(p)) > len(lines) for p in inside)
         return low >= OFF_READINGS and low > VARY_DIP_SHARE * len(inside)
 

@@ -235,6 +235,13 @@ SERVICE_EXPORT = vol.Schema({
 })
 
 
+def per_phase(dp, total_w) -> list[int]:
+    """How the total power of an event is shared over L1, L2 and L3, in watts (adding up to the total)."""
+    parts = [abs(x) for x in dp]
+    whole = sum(parts) or 1.0
+    return [round(total_w * x / whole) for x in parts]
+
+
 class NilmRuntime:
     """Owns the engine for one config entry."""
 
@@ -994,6 +1001,8 @@ class NilmRuntime:
              "lines": self.lines_of([r["dp1"], r["dp2"], r["dp3"]]),
              "suggestion": self._hint_name(r["label"]) if r["label_src"] == "context" and r["label"] else None}
             for r in rows]
+        for e in recent:
+            e["per"] = per_phase(e["dp"], e["power_w"]) if e["phases"] > 1 else None
         # Events of the same kind are one group (nilm/groups.py): the biggest group first, since one answer about a 7 kW
         # load is worth more than ten about 300 W. Every event of a shown group is listed, so that a group can be
         # answered as one; only the newest of a group (its representative) gets its own names worked out, the others
@@ -1029,6 +1038,7 @@ class NilmRuntime:
             # the appliances you named that are on this event's phases come before the ones that never are
             # ... but only those the event could physically be (phases, and a power near one it has made): see _own_fit
             fits = {n: self._own_fit(n, got[0]) for n in dict.fromkeys(sig.name for sig in own)} if got else {}
+            measured_now = set(self.metered_appliances()) | set(self.thermal)
             mine = sorted((n for n, f in fits.items() if f is not None), key=lambda n: (-fits[n][0], -fits[n][1], n.casefold()))
             names: list[str] = []
             ai_names = (self.ai_answers.get(e["id"]) or {}).get("names") or []
@@ -1045,8 +1055,14 @@ class NilmRuntime:
                 n = self._alias.get(n, n)
                 # an appliance you named is a button only when it could be this event; with nothing that fits the card has no
                 # buttons, only "Show all names" and the text box
-                if n not in names and (not got or n not in fits or fits[n] is not None):
-                    names.append(n)
+                if n in names:
+                    continue
+                if got and n in fits:
+                    if fits[n] is None:
+                        continue
+                elif n in measured_now:
+                    continue            # a device that measures itself has its own plug or meter: not a button for a leftover event
+                names.append(n)
             e["choices"] = names[:CHOICES]
             e["candidates"] = cands
         by_id = {e["id"]: e for e in unknown_events}
@@ -2186,7 +2202,8 @@ class NilmRuntime:
         now, local = dt_util.now(), lambda t: when_text(dt_util.as_local(dt_util.utc_from_timestamp(t)), dt_util.now())
         rng = lambda lo, hi, f=lambda v: v: [f(lo)] if lo == hi else [f(lo), f(hi)]      # noqa: E731
         out = {"events": g["n"], "first_event": local(g["first"]), "last_event": local(g["last"]),
-               "typical_power_kw": round(g["power_typ"] / 1000, 1),
+               "typical_power_kw": round(g["power_typ"] / 1000, 1),       # the total over all phases
+               "typical_power_per_phase_kw": {f"L{i + 1}": round(w / 1000, 1) for i, w in enumerate(g["per"]) if w} if g.get("per") else None,
                "power_kw": rng(g["power_min"], g["power_max"], lambda w: round(w / 1000, 1)),
                "minutes": rng(g["dur_min"], g["dur_max"], lambda sec: max(1, round(sec / 60))),
                "phase": g.get("lines") or None}
@@ -3649,7 +3666,10 @@ class NilmRuntime:
         if not self.store.note(NOTE_HEATERS):
             await self._async_check_heaters()
         if not self.store.note(NOTE_LONG):
-            await self._async_check_long()
+            try:
+                await self._async_check_long()
+            except Exception as err:  # noqa: BLE001 - a check that failed is tried again at the next start
+                _LOGGER.warning("Long events could not be checked against the meter's figures: %s", err)
         start = dt_util.start_of_local_day()
         if not self.meters.meters:
             await self._async_meter_today(start)

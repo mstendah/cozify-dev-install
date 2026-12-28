@@ -107,10 +107,10 @@ async def async_understand(hass, entity_id: str | None, name: str, model: str, t
 
 MAX_NOTE = 240
 # How the AI is to use the phase. In a home nearly every appliance stays on its phase.
-PHASE_HINT = ("The home has three supply phases, L1, L2 and L3, and an appliance stays on the phase it is connected to. `phase` "
-              "says which one(s) an event was on, and for a named appliance which one(s) it is on. An appliance that is on "
-              "other phases than the event is very unlikely to be it; one on the same phase with a like power is a strong "
-              "candidate. Never ask the owner about phases: they are not expected to know them.")
+PHASE_HINT = ("The home has three supply phases, L1, L2 and L3, and an appliance stays on its phase. `phase` says which "
+              "phase(s) an event was on, and for a named appliance which one(s) it is on. An appliance on other phases than the "
+              "event is very unlikely to be it; one on the same phase with a like power is a strong candidate. `power_kw` is the "
+              "total of all phases; `power_per_phase_kw` is each phase's share. Never ask the owner about phases.")
 MAX_SUGGESTIONS = 3
 
 
@@ -133,13 +133,15 @@ def event_facts(ev: dict, named: list[str], started: str, guesses: list[dict] | 
     `guesses` are what the built-in learning thinks, with its scores: the AI weighs them, it does not replace them.
     `started` is the local day and time of the start as people say it, to the minute (when_text): never rounded to the hour."""
     facts = {
-        "power_kw": round((ev.get("power_w") or 0) / 1000, 1),
+        "power_kw": round((ev.get("power_w") or 0) / 1000, 1),      # the total over all phases
         "minutes": max(1, round(((ev.get("end") or ev.get("start") or 0) - (ev.get("start") or 0)) / 60)),
         "phase": ev.get("lines") or None,       # "L2", "L1+L3": which of the home's three phases it was on
         "started_local": started,          # "yesterday 18:28" (see when_text): never an ISO date, the AI repeats what it is given
         "times_lately": ev.get("similar") or 1,
         "already_named": sorted(named)[:30],
     }
+    if ev.get("per"):                       # how the total is shared, when the event is on more than one phase
+        facts["power_per_phase_kw"] = {f"L{i + 1}": round(w / 1000, 1) for i, w in enumerate(ev["per"]) if w}
     if guesses:
         facts["learning_guesses"] = [{"name": str(g["name"])[:60], "score": g["score"]} for g in guesses[:3]]
     return facts

@@ -65,7 +65,7 @@ class EventSelect(NamingEntity, SelectEntity):
                 "guessed": bool(ev.get("suggestion") or ev.get("guesses")),      # is there a guess to explain
                 "cycle_id_": None, "suggestion": ev.get("suggestion"), "choices": ev.get("choices") or [], "candidates": ev.get("candidates") or [],
                 "similar": ev.get("similar"), "start": ev.get("start"), "end": ev.get("end"),
-                "power_w": ev.get("power_w"), "phases": ev.get("phases"), "lines": ev.get("lines") or "",
+                "power_w": ev.get("power_w"), "per": ev.get("per"), "phases": ev.get("phases"), "lines": ev.get("lines") or "",
                 "waiting": max(0, questions - (0 if ev.get("watching") else 1)) if ev else 0,      # other questions, not events
                 "questions": questions,
                 "watching_total": watching, "news": ev.get("news"), "watching": bool(ev.get("watching")),

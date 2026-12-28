@@ -1210,12 +1210,12 @@
     },
     "name_event": {
       "title": "What was this?",
-      "description": "An event of {power} kW lasted {seconds} s. Pick the best guess, or Other to name it yourself.",
+      "description": "An event of {power} kW{total} lasted {seconds} s. Pick the best guess, or Other to name it yourself.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "What was this?",
-            "description": "An event of {power} kW lasted {seconds} s. Pick the best guess, or Other to name it yourself.",
+            "description": "An event of {power} kW{total} lasted {seconds} s. Pick the best guess, or Other to name it yourself.",
             "menu_options": {
               "other": "Other"
             }

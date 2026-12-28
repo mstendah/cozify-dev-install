@@ -35,6 +35,7 @@ ANSWERS = ("same", "different", "not_sure")
 _STORE = "questions"
 SAME_ISSUE = "same_appliance"
 DECIDED_ISSUE = "decided_different"   # a quiet notice of what the AI decided, with Undo
+TOTAL_WORD = {"en": " in total", "sv": " totalt", "fi": " yhteensä"}      # said after the power of an event on more than one phase
 NAME_ISSUE = "name_event"           # only its texts are used (the notification)
 
 
@@ -175,7 +176,9 @@ async def _phone_name(hass: HomeAssistant, service: str, entry_id: str, payload:
         return
     texts = await _texts(hass, NAME_ISSUE)
     token = _token(hass, {"kind": "name", "entry_id": entry_id, "cycle_id": payload["cycle_id"], "names": names})
-    placeholders = {"power": f"{payload['power_w'] / 1000:.1f}".replace(".0", ""), "seconds": str(payload.get("duration_s", 0))}
+    placeholders = {"power": f"{payload['power_w'] / 1000:.1f}".replace(".0", ""), "seconds": str(payload.get("duration_s", 0)),
+                    # on more than one phase the power is the total over all of them: say so
+                    "total": TOTAL_WORD.get(hass.config.language, TOTAL_WORD["en"]) if "+" in (payload.get("lines") or "") else ""}
     actions = [{"action": f"{PREFIX}_{token}_{i}", "title": name} for i, name in enumerate(names)]
     actions.append({"action": "URI", "title": texts.get("fix_flow.step.init.menu_options.other", "Other"), "uri": "/"})
     await _send(hass, service, texts.get("title", "").format(**placeholders),

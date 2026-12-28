@@ -1210,12 +1210,12 @@
     },
     "name_event": {
       "title": "Vad var det här?",
-      "description": "En händelse på {power} kW varade {seconds} s. Välj bästa gissningen, eller Annat för att namnge den själv.",
+      "description": "En händelse på {power} kW{total} varade {seconds} s. Välj bästa gissningen, eller Annat för att namnge den själv.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Vad var det här?",
-            "description": "En händelse på {power} kW varade {seconds} s. Välj bästa gissningen, eller Annat för att namnge den själv.",
+            "description": "En händelse på {power} kW{total} varade {seconds} s. Välj bästa gissningen, eller Annat för att namnge den själv.",
             "menu_options": {
               "other": "Annat"
             }

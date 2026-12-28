@@ -106,6 +106,11 @@ def _med(values: list[float]) -> int | None:
     return round(median(values)) if values else None
 
 
+def _per_phase(members: list[dict]) -> list[int] | None:
+    shares = [e["per"] for e in members if e.get("per")]
+    return [round(median(p[i] for p in shares)) for i in range(3)] if shares else None
+
+
 def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=None) -> dict:
     """What one group looks like, in numbers: how many, over what period, how big and how long, how far apart.
     With its pattern also: runs, rhythm, plateau_s / pulse_s / period_s (medians over its runs, None where they mean
@@ -117,6 +122,7 @@ def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=No
     out = {
         "n": len(members), "ids": [e["id"] for e in members], "rep": members[0]["id"], "phases": members[0]["phases"],
         "lines": members[0].get("lines") or "",
+        "per": _per_phase(members),      # the typical share of each phase (W), for a group on more than one phase
         "first": starts[0], "last": starts[-1],
         "power_min": round(min(powers)), "power_max": round(max(powers)), "power_typ": round(median(powers)),
         "dur_min": round(min(durations)), "dur_max": round(max(durations)), "dur_typ": round(median(durations)),

@@ -83,7 +83,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     q_watch: "I don't know, keep watching", q_watch_d: "Stays in the learning. You are asked again when there is more to go on.", q_never_d: "Left out of the learning", watching: "watching", watch_only: "Watching {0} events you did not know",
     news_more: "You did not know this one. {0} more like it have been seen since then.", news_guess: "You did not know this one. There is a new guess: {0}.", watch_card: "You did not know this one. You are asked again when there is more to go on.",
     r_watch: "Watching {0} events", r_watch1: "Watching 1 event",
-    q_done: "All caught up. New events show up here when something unknown starts.", q_phase1: "one phase", q_phaseN: "{0} phases",
+    q_done: "All caught up. New events show up here when something unknown starts.", q_phase1: "one phase", q_phaseN: "{0} phases", ph_even: "{0} in total, about {1} on each of {2}", ph_uneven: "{0} in total: {1}", ph_part: "{1} on {0}", ph_and: "and", ph_total: "in total",
     set_features: "Features", set_on: "On", set_off: "Off", set_learn: "Use for learning", set_learn_d: "Learn the appliances from this meter.", set_learn_s: "Learning", set_show_s: "Dashboard",
     set_show: "Show in dashboard", set_show_d: "Gives this meter its own tab in the Cozify Energy dashboard.", set_hidden: "Meters not in use", set_unnamed: "Unnamed meter",
     set_rooms: "Rooms", set_rooms_d: "Which devices are in which room", choose_rooms: "Choose rooms",
@@ -161,7 +161,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     q_watch: "Vet inte, fortsätt bevaka", q_watch_d: "Stannar kvar i inlärningen. Du får frågan igen när det finns mer att gå på.", q_never_d: "Lämnas utanför inlärningen", watching: "bevakas", watch_only: "Bevakar {0} händelser du inte kände igen",
     news_more: "Du kände inte igen den här. {0} liknande har setts sedan dess.", news_guess: "Du kände inte igen den här. Det finns en ny gissning: {0}.", watch_card: "Du kände inte igen den här. Du får frågan igen när det finns mer att gå på.",
     r_watch: "Bevakar {0} händelser", r_watch1: "Bevakar 1 händelse",
-    q_done: "Allt är besvarat. Nya händelser visas här när något okänt startar.", q_phase1: "en fas", q_phaseN: "{0} faser",
+    q_done: "Allt är besvarat. Nya händelser visas här när något okänt startar.", q_phase1: "en fas", q_phaseN: "{0} faser", ph_even: "{0} totalt, cirka {1} på vardera av {2}", ph_uneven: "{0} totalt: {1}", ph_part: "{1} på {0}", ph_and: "och", ph_total: "totalt",
     set_features: "Funktioner", set_on: "På", set_off: "Av", set_learn: "Använd för inlärning", set_learn_d: "Lär sig apparaterna från den här mätaren.", set_learn_s: "Inlärning", set_show_s: "Dashboard",
     set_show: "Visa på dashboarden", set_show_d: "Ger mätaren en egen flik i dashboarden Cozify Energy.", set_hidden: "Mätare som inte används", set_unnamed: "Namnlös mätare",
     set_rooms: "Rum", set_rooms_d: "Vilka enheter som finns i vilket rum", choose_rooms: "Välj rum",
@@ -240,7 +240,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     q_watch: "En tiedä, jatka seuraamista", q_watch_d: "Pysyy mukana oppimisessa. Kysytään uudelleen, kun tietoa on enemmän.", q_never_d: "Jätetään pois oppimisesta", watching: "seurannassa", watch_only: "Seurataan {0} tapahtumaa, joita et tunnistanut",
     news_more: "Et tunnistanut tätä. Sen jälkeen on nähty {0} samanlaista lisää.", news_guess: "Et tunnistanut tätä. Uusi arvaus: {0}.", watch_card: "Et tunnistanut tätä. Kysytään uudelleen, kun tietoa on enemmän.",
     r_watch: "Seurataan {0} tapahtumaa", r_watch1: "Seurataan 1 tapahtumaa",
-    q_done: "Kaikkeen on vastattu. Uudet tapahtumat näkyvät tässä, kun jotain tuntematonta käynnistyy.", q_phase1: "yksi vaihe",
+    q_done: "Kaikkeen on vastattu. Uudet tapahtumat näkyvät tässä, kun jotain tuntematonta käynnistyy.", q_phase1: "yksi vaihe", ph_even: "{0} yhteensä, noin {1} jokaisessa vaiheessa ({2})", ph_uneven: "{0} yhteensä: {1}", ph_part: "{1} vaiheessa {0}", ph_and: "ja", ph_total: "yht.",
     q_phaseN: "{0} vaihetta",
     set_features: "Toiminnot", set_on: "Päällä", set_off: "Pois", set_learn: "Käytä oppimiseen", set_learn_d: "Opettele laitteet tästä mittarista.", set_learn_s: "Oppiminen", set_show_s: "Kojelauta",
     set_show: "Näytä kojelaudalla", set_show_d: "Antaa mittarille oman välilehden Cozify Energy -kojelaudalla.", set_hidden: "Käyttämättömät mittarit", set_unnamed: "Nimetön mittari",
@@ -446,6 +446,19 @@ let DEC = ".";
 // Bring what was just opened into view: on a phone its top under the header (what follows is still loading, so its height
 // says nothing yet), on a wide screen only as far as needed
 const reveal = (el) => { const wide = window.innerWidth >= 900; el.style.scrollMarginTop = "72px"; el.scrollIntoView({ behavior: "smooth", block: wide ? "nearest" : "start" }); };
+// The power of an event on more than one phase is the total: "2,7 kW in total, about 0,9 kW on each of L1, L2 and L3", or when uneven
+// "5,2 kW in total: 2,9 kW on L1, 2,3 kW on L3". Nothing for one phase (or when the shares are not known).
+const phaseSplit = (L, total, per, lines, dec) => {
+  if (!per || !lines || !(total > 0)) return "";
+  const act = per.map((w, i) => [w, "L" + (i + 1)]).filter(([w, n]) => w > 0 && lines.split("+").includes(n));
+  const sum = act.reduce((a, [w]) => a + w, 0);
+  if (act.length < 2 || !(sum > 0)) return "";
+  const names = act.map(([, n]) => n), list = names.slice(0, -1).join(", ") + " " + L.phAnd + " " + names[names.length - 1];
+  const t = powerText(total, dec), kw = (w) => (total >= 1000 ? `${(w / 1000).toFixed(1).replace(".", dec || DEC)} kW` : powerText(w, dec));      // the shares in the unit of the total
+  const tol = act.length === 3 ? 0.07 : 0.04;           // evenly: each phase close to its equal share (as the learning counts it, a bit tighter on two)
+  if (act.every(([w]) => Math.abs(w / sum - 1 / act.length) <= tol)) return L.phEven.replace("{0}", t).replace("{1}", kw(sum / act.length)).replace("{2}", list);
+  return L.phUneven.replace("{0}", t).replace("{1}", act.map(([w, n]) => L.phPart.replace("{0}", n).replace("{1}", kw(w))).join(", "));
+};
 const powerText = (w, dec) => (Math.round(w) < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toFixed(1).replace(".", dec || DEC)} kW`);
 const decimalMark = (hass, l) => {
   const nf = hass && hass.locale && hass.locale.number_format;
@@ -734,7 +747,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
       // the AI box is part of this card (one question, one card)
       ask: e.nilm_ask && e.nilm_ask_go ? { entry_id: m.entry_id, entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, fresh: e.nilm_ask_new, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick },
         labels: askLabels(l) } : undefined,
-      labels: { kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), started: T(l, "q_started"),
+      labels: { kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), phEven: T(l, "ph_even"), phUneven: T(l, "ph_uneven"), phPart: T(l, "ph_part"), phAnd: T(l, "ph_and"), phTotal: T(l, "ph_total"), started: T(l, "q_started"),
         for: T(l, "q_for"), min: T(l, "q_min"), changing: T(l, "tell_changing"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
         gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gAbout: T(l, "g_about"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gS: T(l, "g_s"), gRuns: T(l, "g_r_runs"), gBlock1: T(l, "g_r_block1"), gBlocks: T(l, "g_r_blocks"), gHeat: T(l, "g_r_heat"), gPulses: T(l, "g_r_pulses"), gBursts: T(l, "g_r_bursts"), gAll: T(l, "g_all"),
@@ -775,7 +788,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), gFold: T(l, "g_fold"),
+      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, attribute: "questions", below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
@@ -1426,6 +1439,8 @@ class CozifyEventCard extends HTMLElement {
       const kw = powerText(x.power_w, c.comma);
       const mins = Math.max(1, Math.round(((x.end || x.start) - x.start) / 60));
       const ph = x.lines || (x.phases === 1 ? L.p1 : L.pN.replace("{0}", x.phases));      // which phases: "L2", "L1+L3"
+      // on more than one phase: the power is the total, said with its share per phase on a small line under the headline
+      const g0 = x.group, splitLine = g0 ? phaseSplit(L, g0.power_typ, g0.per, g0.lines, c.comma) : phaseSplit(L, x.power_w, x.per, x.lines, c.comma);
       const choices = (x.choices || []).map((n, i) => [n, c.entities.choices[i]]).filter(([, id]) => id);
       // the rest of the home's known appliances, behind "Show all" (not while picking the parts of a mix)
       const cands = x.mixing ? [] : (x.candidates || []).filter((n) => !choices.some(([k]) => k === n));
@@ -1434,7 +1449,7 @@ class CozifyEventCard extends HTMLElement {
         (this._all ? cands.map((n, i) => `<button class="opt cand sm" data-n="${i}" type="button"><ha-icon icon="mdi:tag-outline"></ha-icon>${esc(tileName(h, n))}</button>`).join("") : "") : "";
       // A group is one card for all its events: how many, when, how big and how long, and that the answer covers them all
       const g = x.group;
-      let headInner = `${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw}</b> ${esc(L.for)} <b>${mins} ${esc(L.min)}</b> <span class="muted">(${esc(ph)})</span>`;
+      let headInner = `${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw}</b> ${esc(L.for)} <b>${mins} ${esc(L.min)}</b>${splitLine ? "" : ` <span class="muted">(${esc(ph)})</span>`}`;
       let groupLines = "";
       if (g) {
         const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000), dayOf = (t) => {
@@ -1449,7 +1464,7 @@ class CozifyEventCard extends HTMLElement {
         const same = mid(d1) === mid(d2);
         const fill = (tpl, vals) => esc(tpl).replace(/\{(\d)\}/g, (_, i) => vals[Number(i)] ?? "");
         headInner = (same ? fill(L.gSame, [g.n, esc(dayOf(d2)), clk(d1), clk(d2), power, len])
-          : fill(L.gSpan, [g.n, esc(dayOf(d1)), clk(d1), esc(dayOf(d2)), clk(d2), power, len])) + ` <span class="muted">(${esc(ph)})</span>`;
+          : fill(L.gSpan, [g.n, esc(dayOf(d1)), clk(d1), esc(dayOf(d2)), clk(d2), power, len])) + (splitLine ? "" : ` <span class="muted">(${esc(ph)})</span>`);
         // how far apart: said in minutes, hours or days as fits; "often" when the gaps vary widely; left out with too few events to tell
         const span2 = (sec) => { const m = Math.round(sec / 60); if (m < 90) return L.uMin.replace("{0}", Math.max(1, m)); const hh = Math.round(sec / 3600);
           if (hh < 48) return hh === 1 ? L.uH1 : L.uH.replace("{0}", hh); const dd = Math.round(sec / 86400); return dd === 1 ? L.uD1 : L.uD.replace("{0}", dd); };
@@ -1468,7 +1483,7 @@ class CozifyEventCard extends HTMLElement {
         groupLines = (gapLine ? `<div class="muted" style="padding-top:6px">${esc(gapLine)}</div>` : "") +
           `<div class="muted" style="padding-top:6px"><b>${esc(L.gAll.replace("{0}", g.n))}</b></div>`;
       }
-      html = `<div class="frame amber"><div class="kick">${esc(L.kicker)}</div><div class="head">${headInner}</div>` + groupLines +
+      html = `<div class="frame amber"><div class="kick">${esc(L.kicker)}</div><div class="head">${headInner}</div>` + (splitLine ? `<div class="muted" style="padding-top:4px">${esc(splitLine)}</div>` : "") + groupLines +
         (x.news || x.watching ? `<div class="muted" style="padding-top:6px"><b>${esc(x.watching ? L.watchCard : x.news.guess ? L.newsGuess.replace("{0}", names[x.news.guess] || x.news.guess) : L.newsMore.replace("{0}", x.news.more))}</b></div>` : "") +
         (!g && x.similar > 1 ? `<div class="muted" style="padding-top:6px">${esc(L.times.replace("{0}", x.similar))}</div>` : "") +
         (x.power_w >= (x.mixed_hint_w || 10000) ? `<div class="muted" style="padding-top:6px">${esc(L.big)}</div>` : "") +
@@ -2412,7 +2427,7 @@ class CozifyTeachCard extends HTMLElement {
       const d = new Date(ev.start * 1000);
       const opt = options.find((o) => String(o).startsWith("#" + ev.id + " "));
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
-      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${powerText(ev.power_w, dec)}${ev.lines ? " · " + ev.lines : ""} · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
+      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${powerText(ev.power_w, dec)}${(ev.lines || "").includes("+") ? " " + L.phTotal : ""}${ev.lines ? " · " + ev.lines : ""} · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
     };
     this._open = this._open || {};
     const rows = [];
@@ -2430,7 +2445,7 @@ class CozifyTeachCard extends HTMLElement {
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
       rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: L.gTitle.replace("{0}", g.n),
-        what: `${powerText(g.power_typ, dec)}${g.lines ? " · " + g.lines : ""} · ${lenText} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
+        what: `${powerText(g.power_typ, dec)}${(g.lines || "").includes("+") ? " " + L.phTotal : ""}${g.lines ? " · " + g.lines : ""} · ${lenText} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     // the list is short: the first few events (a group with its single events is one), the open one always, the rest behind "Show all"

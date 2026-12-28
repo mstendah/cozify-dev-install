@@ -1210,12 +1210,12 @@
     },
     "name_event": {
       "title": "Mikä tämä oli?",
-      "description": "{power} kW:n tapahtuma kesti {seconds} s. Valitse paras arvaus tai Muu nimetäksesi sen itse.",
+      "description": "Tapahtuma, jonka teho oli {power} kW{total}, kesti {seconds} s. Valitse paras arvaus tai Muu nimetäksesi sen itse.",
       "fix_flow": {
         "step": {
           "init": {
             "title": "Mikä tämä oli?",
-            "description": "{power} kW:n tapahtuma kesti {seconds} s. Valitse paras arvaus tai Muu nimetäksesi sen itse.",
+            "description": "Tapahtuma, jonka teho oli {power} kW{total}, kesti {seconds} s. Valitse paras arvaus tai Muu nimetäksesi sen itse.",
             "menu_options": {
               "other": "Muu"
             }
