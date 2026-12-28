@@ -25,7 +25,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from ..problem_report import (  # noqa: F401 - the kinds' reports share these
-    BEGIN, END, FILES_KEPT, LINK_VALID, LOG_LINES, MAILTO_MAX, PROBLEM_REPORT, SCHEMA, SUBJECT_WORD, SUPPORT, WHEN_EN,
+    BEGIN, END, FILES_KEPT, LINK_VALID, LOG_LINES, MAILTO_MAX, PLAIN_TEXT_OPTIONS, PROBLEM_REPORT, SCHEMA, SUBJECT_WORD, SUPPORT, WHEN_EN,
     WHENS, ReportView, _is_version, _Log, _serve, async_setup_report, encode, known_private, mailto, scrub,
 )
 from .api import token_expiry
@@ -106,10 +106,14 @@ def _runtime(entry):
 
 
 def _options(options: Mapping[str, Any]) -> dict[str, Any]:
-    """The settings: what is on or off as it is, lists as counts, addresses and the like as "set"."""
+    """The settings: what is on or off as it is, lists as counts, text (addresses, names, services) as "set"."""
     out: dict[str, Any] = {}
     for key, value in dict(options).items():
-        if _PRIVATE_KEY.search(key):
+        if key in PLAIN_TEXT_OPTIONS and isinstance(value, str):
+            out[key] = value[:40]
+        elif isinstance(value, str):
+            out[key] = bool(value)      # text is only said to be set or not set (a notify service holds a device name)
+        elif _PRIVATE_KEY.search(key):
             out[key] = bool(value) if not isinstance(value, (list, tuple, set, dict)) else len(value)
         elif isinstance(value, (list, tuple, set, dict)):
             out[key] = len(value)

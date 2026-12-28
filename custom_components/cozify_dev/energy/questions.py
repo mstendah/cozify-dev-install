@@ -27,6 +27,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+WEEKLY = "weekly_summary"         # option: the week in money on the same phone, Sundays at six in the evening; off by default
 ASK_PHONE = "ask_phone"             # option: the notify service of the phone (mobile_app_...), empty = off
 MAX_PER_HOUR = 4
 PREFIX = "COZIFY"

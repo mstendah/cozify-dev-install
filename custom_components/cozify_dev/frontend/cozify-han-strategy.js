@@ -447,6 +447,7 @@ const PANEL_JS = `const escH = ${ESC_JS};
 // --- the Power and Price gauges and the Phases tile of the Overview ---------------------------------------------------
 // The gauge itself is gauge_view.js, shared with the Energy dashboard.
 const luxGauge = makeLuxGauge({ luxPanel, sized });
+const HAN_ARC_PX = 84;      // the Power gauge has a line more than the Price gauge: both arcs are the size that fits it
 const gaugeMaxKw = (hass, e, phases, fallback) => fuseKw(hass, e.conf_fuse, phases, fallback);
 
 // The hero row of the Overview, as on the Energy dashboard's Now page: Power and Price gauges and a third tile of the same
@@ -463,7 +464,7 @@ function heroRow(m, e, l, hass, fuse) {
     const kwJs = `((entity && entity.state != null && !Number.isNaN(parseFloat(entity.state)) ? parseFloat(entity.state) : NaN) / (String(entity.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? 1 : 1000))`;
     const money = `((v, u) => ${N}(v, 2) + ' ' + (${JSON.stringify(CURRENCY)}[u] || u || ''))`;
     out.push(luxGauge({ entity: e.pi_0, update: [e.pi_0, e.cost_today].filter(Boolean), valueJs: kwJs,
-      max: gaugeMaxKw(hass, e, Math.max(phases.length, 1), 11), label: T(l, "power_now"),
+      max: gaugeMaxKw(hass, e, Math.max(phases.length, 1), 11), label: T(l, "power_now"), arcPx: HAN_ARC_PX,
       zones: [[0.5, "102,187,106"], [0.8, "255,179,0"], [1, "239,83,80"]],
       textJs: `((kw) => (Number.isNaN(kw) ? '–' : ${wattsJs(l)}(kw * 1000)))(${kwJs})`,
       subJs: `(() => { if (Number.isNaN(${kwJs})) return ${JSON.stringify(T(l, "no_answer"))}; ` + (e.cost_today
@@ -473,7 +474,7 @@ function heroRow(m, e, l, hass, fuse) {
   if (pr) {
     // cents per kWh; green below the low limit, blue up to the high one, red above (set in the HAN's price settings)
     const info = PRICE_JS(`states['${pr}']`), zJs = `((p) => (p ? p.z : NaN))(${info})`, top = hi * 1.5;
-    out.push(luxGauge({ entity: pr, update: [pr], valueJs: zJs, max: top, label: T(l, "price_now"),
+    out.push(luxGauge({ entity: pr, update: [pr], valueJs: zJs, max: top, label: T(l, "price_now"), arcPx: HAN_ARC_PX,
       zones: [[lo / top, "102,187,106"], [hi / top, "79,195,247"], [1, "239,83,80"]],
       textJs: `((p) => (p ? ${N}(p.v, p.d) + ' ' + p.unit : '–'))(${info})` }));
   }

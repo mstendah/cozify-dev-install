@@ -27,6 +27,15 @@ def device_entry_ids(device: dr.DeviceEntry) -> set[str]:
     return set(device.config_entries)
 
 
+def registry_devices(registry: dr.DeviceRegistry) -> list[dr.DeviceEntry]:
+    """Every device of the registry. Newer Home Assistant versions make `devices` a plain collection of devices (using it as
+    a mapping is deprecated); older ones give a mapping from the id, which is read the old way."""
+    items = list(registry.devices)
+    if items and isinstance(items[0], str):
+        return [registry.devices[i] for i in items]
+    return items
+
+
 def release_device(dev_reg: dr.DeviceRegistry, device: dr.DeviceEntry, entry_id: str) -> dr.DeviceEntry | None:
     """The device lets go of one config entry; a device left with none is removed. The device, or None."""
     if hasattr(device, "config_entry_id"):

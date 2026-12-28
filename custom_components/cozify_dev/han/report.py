@@ -24,7 +24,7 @@ from ..common import entries
 from .const import DOMAIN, KIND_HAN
 
 from ..problem_report import (  # noqa: F401 - the kinds' reports share these
-    BEGIN, END, EVENTS_FILE, EVENTS_MAIL, LINK_VALID, LOG_LINES, MAILTO_MAX, PROBLEM_REPORT, SCHEMA, SUBJECT_WORD, SUPPORT, WHEN_EN, WHENS, _PRIVATE, ReportView, _Log, _serve, async_setup_report, known_private, log_lines, scrub,
+    BEGIN, END, EVENTS_FILE, PLAIN_TEXT_OPTIONS, EVENTS_MAIL, LINK_VALID, LOG_LINES, MAILTO_MAX, PROBLEM_REPORT, SCHEMA, SUBJECT_WORD, SUPPORT, WHEN_EN, WHENS, _PRIVATE, ReportView, _Log, _serve, async_setup_report, known_private, log_lines, scrub,
 )
 
 PRODUCT = "han"
@@ -81,8 +81,12 @@ def _options(options) -> dict:
     for key, value in dict(options).items():
         if key in ("appliances", "described", "household_models", "household_heating", "household_appliances"):
             continue                    # left from appliance learning, which is no longer here
-        if any(p in key for p in _PRIVATE):
-            out[key] = len(value) if isinstance(value, (list, dict, str)) else bool(value)
+        if key in PLAIN_TEXT_OPTIONS and isinstance(value, str):
+            out[key] = value[:40]
+        elif isinstance(value, str):
+            out[key] = bool(value)      # text is only said to be set or not set (a notify service holds a device name)
+        elif any(p in key for p in _PRIVATE):
+            out[key] = len(value) if isinstance(value, (list, dict)) else bool(value)
         elif isinstance(value, (bool, int, float)) or value is None:
             out[key] = value
         elif isinstance(value, str):

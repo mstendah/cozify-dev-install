@@ -105,6 +105,35 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
     meter_h: "House meter", no_hints: "No hints yet.",
+    d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded. Nothing to answer.", d1_learning: "Learning your home. Check back tomorrow.",
+    d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
+    d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
+    d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
+    d1_next: "Next best step", d1_step_always_on: "Confirm what is always on", d1_step_teach: "Name what the learning asks about",
+    d1_step_plug: "Add a smart plug to your biggest appliance", d1_step_wait: "Keep going: it gets better every day", d1_step_done: "Nothing needed. You are all set.",
+    ao_title: "Always on", ao_sub: "Things that use electricity all the time. Confirm, correct or remove each one.", ao_confirm: "Confirm", ao_remove: "Remove",
+    ao_add: "Add something that is always on", ao_name: "What is it?", ao_watts: "Watts (optional)", ao_save: "Add", ao_cancel: "Cancel",
+    ao_explained: "{0} W of {1} W explained", ao_left: "{0} W not yet explained", ao_over: "Your list is above what we measure, so it is scaled down.",
+    ao_more: "Show {0} more", ao_fewer: "Show fewer", ao_typical: "typical {0} W", ao_none: "Nothing proposed yet.", ao_show: "Show the list", ao_hide: "Hide the list", ao_confirmed: "confirmed",
+    sh_see: "See exactly what is shared", sh_hide: "Hide what is shared", sh_title: "What would be shared", sh_off: "Sharing is off. Nothing leaves your home. This is the file that would be offered if you switched it on.",
+    sh_on: "Sharing is on.", sh_none: "Nothing yet. Only appliances you named while they were running, with a type, qualify.", sh_count: "{0} appliance(s) in the file",
+    sh_note: "Only type, brand, model, rounded power, duration and counts. No names, rooms, places, times or device ids.",
+    to_title: "Teach by switching it on", to_sub: "Name an appliance, switch it on, and watch it being learned.", to_name: "What are you switching on?", to_start: "Start",
+    to_waiting: "Switch it on now. Watching for the change…", to_running: "Seen it: about {0} W. Keep it going and tap the button when it is off.",
+    to_running_more: "Some appliances switch on and off by themselves, like a hob or an oven. Keep watching until it is really finished.",
+    to_off: "It is off now", to_cancel: "Cancel", to_done: "Seen: about {0} W{1}, for {2}.", to_pulsing: ", switching on and off", to_save: "Save it", to_again: "Try again",
+    to_saved: "Learned: {0}. Run it once more to make it surer.", to_more: "Once more", to_finish: "Finished", to_undo: "Undo",
+    to_not_seen: "Nothing changed that I could see. Check that it is really on, then try again.",
+    to_too_small: "That is too small to see reliably. Try again when the rest of the home is quiet.",
+    to_noisy: "The home is too busy right now to see a small change. Try again in a quiet moment.", to_timeout: "I lost the live readings. Try again.",
+    to_quiet: "Quiet level {0} W, a change must be at least {1} W", to_min: "{0} min", to_sec: "{0} s", to_own: "Not yet recognised:",
+    eu_title: "Your week in money", eu_sub: "The last seven whole days, from the hours and prices already recorded.", eu_week: "This week", eu_vs: "{0} % on the week before",
+    eu_top: "Cost most", eu_est: "estimated", eu_tips: "Cheaper time of day", eu_tip: "{0} usually starts at {1}:00. Starting at {2}:00 would cost {3} % less, about {4} a year.",
+    eu_kwh: "{0} kWh", eu_up: "{0} % more energy than the week before", eu_down: "{0} % less energy than the week before",
+    pf_title: "Devices found in your home", pf_sub: "Nothing to answer. This is what the learning found and what it uses each for.", pf_summary: "{0} found, {1} in use, {2} learning",
+    pf_using: "In use", pf_estimated: "In use (estimated)", pf_learning: "Learning which phase it is on. Switch it on and off once to speed it up.",
+    pf_mirror: "Shows your house meter, so it is not used", pf_fast: "Switches faster than it reports, so it is counted by its own energy",
+    pf_show: "Show the devices", pf_hide: "Hide the devices", pf_w: "{0} W", pf_none: "No device that measures its own power was found yet.",
   },
   sv: {
     now: "Nu", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Alla händelser har namn. Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
@@ -183,6 +212,35 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
+    d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat. Inget att svara på.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
+    d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
+    d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
+    d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
+    d1_next: "Nästa bästa steg", d1_step_always_on: "Bekräfta vad som alltid är på", d1_step_teach: "Namnge det inlärningen frågar om",
+    d1_step_plug: "Lägg till ett smart uttag på din största apparat", d1_step_wait: "Fortsätt: det blir bättre varje dag", d1_step_done: "Inget behövs. Allt är klart.",
+    ao_title: "Alltid på", ao_sub: "Saker som använder el hela tiden. Bekräfta, ändra eller ta bort var och en.", ao_confirm: "Bekräfta", ao_remove: "Ta bort",
+    ao_add: "Lägg till något som alltid är på", ao_name: "Vad är det?", ao_watts: "Watt (valfritt)", ao_save: "Lägg till", ao_cancel: "Avbryt",
+    ao_explained: "{0} W av {1} W förklarat", ao_left: "{0} W ännu inte förklarat", ao_over: "Din lista är över det vi mäter, så den skalas ner.",
+    ao_more: "Visa {0} till", ao_fewer: "Visa färre", ao_typical: "typiskt {0} W", ao_none: "Inget föreslaget ännu.", ao_show: "Visa listan", ao_hide: "Dölj listan", ao_confirmed: "bekräftad",
+    sh_see: "Se exakt vad som delas", sh_hide: "Dölj vad som delas", sh_title: "Vad som skulle delas", sh_off: "Delning är av. Inget lämnar ditt hem. Det här är filen som skulle erbjudas om du slog på den.",
+    sh_on: "Delning är på.", sh_none: "Inget ännu. Bara apparater du namngav medan de gick, med en typ, räknas.", sh_count: "{0} apparat(er) i filen",
+    sh_note: "Bara typ, märke, modell, avrundad effekt, varaktighet och antal. Inga namn, rum, platser, tider eller enhets-id.",
+    to_title: "Lär genom att slå på", to_sub: "Namnge en apparat, slå på den och se hur den lärs in.", to_name: "Vad slår du på?", to_start: "Starta",
+    to_waiting: "Slå på den nu. Jag väntar på ändringen…", to_running: "Såg den: ca {0} W. Låt den gå och tryck på knappen när den är av.",
+    to_running_more: "Vissa apparater slår av och på av sig själva, som en spis eller ugn. Fortsätt titta tills den verkligen är klar.",
+    to_off: "Den är av nu", to_cancel: "Avbryt", to_done: "Sett: ca {0} W{1}, i {2}.", to_pulsing: ", slår av och på", to_save: "Spara", to_again: "Försök igen",
+    to_saved: "Inlärt: {0}. Kör den en gång till för att bli säkrare.", to_more: "En gång till", to_finish: "Klart", to_undo: "Ångra",
+    to_not_seen: "Inget ändrades som jag kunde se. Kontrollera att den verkligen är på och försök igen.",
+    to_too_small: "Det är för litet för att ses säkert. Försök igen när resten av hemmet är lugnt.",
+    to_noisy: "Hemmet är för livligt just nu för att se en liten ändring. Försök igen i ett lugnt ögonblick.", to_timeout: "Jag tappade de levande mätvärdena. Försök igen.",
+    to_quiet: "Lugn nivå {0} W, en ändring måste vara minst {1} W", to_min: "{0} min", to_sec: "{0} s", to_own: "Inte igenkända ännu:",
+    eu_title: "Din vecka i pengar", eu_sub: "De sju senaste hela dagarna, från timmar och priser som redan är sparade.", eu_week: "Den här veckan", eu_vs: "{0} % mot veckan före",
+    eu_top: "Kostar mest", eu_est: "uppskattat", eu_tips: "Billigare tid på dygnet", eu_tip: "{0} startar oftast kl. {1}:00. Start kl. {2}:00 skulle kosta {3} % mindre, ca {4} per år.",
+    eu_kwh: "{0} kWh", eu_up: "{0} % mer energi än veckan före", eu_down: "{0} % mindre energi än veckan före",
+    pf_title: "Enheter som hittats i ditt hem", pf_sub: "Inget att svara på. Det här är vad inlärningen hittat och vad den använder var och en till.", pf_summary: "{0} hittade, {1} används, {2} lär sig",
+    pf_using: "Används", pf_estimated: "Används (uppskattad)", pf_learning: "Lär sig vilken fas den sitter på. Slå på och av den en gång för att gå snabbare.",
+    pf_mirror: "Visar husets mätare, så den används inte", pf_fast: "Slår om snabbare än den rapporterar, så den räknas med sin egen energi",
+    pf_show: "Visa enheterna", pf_hide: "Dölj enheterna", pf_w: "{0} W", pf_none: "Ingen enhet som mäter sin egen effekt har hittats ännu.",
   },
   fi: {
     now: "Nyt", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Kaikki tapahtumat on nimetty. Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
@@ -263,6 +321,35 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
     meter_h: "Talon mittari", no_hints: "Ei vielä vihjeitä.",
+    d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista. Ei tarvitse vastata mihinkään.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
+    d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
+    d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
+    d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
+    d1_next: "Paras seuraava askel", d1_step_always_on: "Vahvista, mikä on aina päällä", d1_step_teach: "Nimeä se, mitä oppiminen kysyy",
+    d1_step_plug: "Lisää älypistorasia suurimpaan laitteeseesi", d1_step_wait: "Jatka: paranee joka päivä", d1_step_done: "Mitään ei tarvita. Kaikki valmista.",
+    ao_title: "Aina päällä", ao_sub: "Asiat, jotka käyttävät sähköä koko ajan. Vahvista, korjaa tai poista kukin.", ao_confirm: "Vahvista", ao_remove: "Poista",
+    ao_add: "Lisää jotain, mikä on aina päällä", ao_name: "Mikä se on?", ao_watts: "Watteja (valinnainen)", ao_save: "Lisää", ao_cancel: "Peruuta",
+    ao_explained: "{0} W / {1} W selitetty", ao_left: "{0} W vielä selittämättä", ao_over: "Listasi on yli mitatun, joten se skaalataan alas.",
+    ao_more: "Näytä {0} lisää", ao_fewer: "Näytä vähemmän", ao_typical: "tyypillisesti {0} W", ao_none: "Ei vielä ehdotuksia.", ao_show: "Näytä lista", ao_hide: "Piilota lista", ao_confirmed: "vahvistettu",
+    sh_see: "Katso tarkalleen, mitä jaetaan", sh_hide: "Piilota jaettava", sh_title: "Mitä jaettaisiin", sh_off: "Jakaminen on pois päältä. Mitään ei poistu kodistasi. Tämä on tiedosto, joka tarjottaisiin, jos kytkisit sen päälle.",
+    sh_on: "Jakaminen on päällä.", sh_none: "Ei vielä mitään. Vain laitteet, jotka nimesit niiden toimiessa ja joilla on tyyppi, kelpaavat.", sh_count: "{0} laitetta tiedostossa",
+    sh_note: "Vain tyyppi, merkki, malli, pyöristetty teho, kesto ja lukumäärät. Ei nimiä, huoneita, paikkoja, aikoja eikä laitetunnuksia.",
+    to_title: "Opeta kytkemällä päälle", to_sub: "Nimeä laite, kytke se päälle ja katso, kuinka se opitaan.", to_name: "Mitä kytket päälle?", to_start: "Aloita",
+    to_waiting: "Kytke se päälle nyt. Odotan muutosta…", to_running: "Näin sen: noin {0} W. Anna sen käydä ja paina nappia, kun se on pois.",
+    to_running_more: "Jotkin laitteet kytkeytyvät päälle ja pois itsestään, kuten liesi tai uuni. Seuraa, kunnes se on todella valmis.",
+    to_off: "Se on nyt pois", to_cancel: "Peruuta", to_done: "Nähty: noin {0} W{1}, {2}.", to_pulsing: ", kytkeytyy päälle ja pois", to_save: "Tallenna", to_again: "Yritä uudelleen",
+    to_saved: "Opittu: {0}. Käytä sitä vielä kerran, niin se varmistuu.", to_more: "Vielä kerran", to_finish: "Valmis", to_undo: "Kumoa",
+    to_not_seen: "Mikään ei muuttunut niin, että näkisin sen. Tarkista, että se on oikeasti päällä, ja yritä uudelleen.",
+    to_too_small: "Se on liian pieni nähtäväksi luotettavasti. Yritä uudelleen, kun muu koti on hiljaa.",
+    to_noisy: "Koti on juuri nyt liian vilkas pienen muutoksen näkemiseen. Yritä uudelleen rauhallisella hetkellä.", to_timeout: "Menetin suorat lukemat. Yritä uudelleen.",
+    to_quiet: "Hiljainen taso {0} W, muutoksen on oltava vähintään {1} W", to_min: "{0} min", to_sec: "{0} s", to_own: "Ei vielä tunnistettu:",
+    eu_title: "Viikkosi rahana", eu_sub: "Seitsemän viimeistä kokonaista päivää jo tallennetuista tunneista ja hinnoista.", eu_week: "Tällä viikolla", eu_vs: "{0} % edelliseen viikkoon verrattuna",
+    eu_top: "Maksavat eniten", eu_est: "arvio", eu_tips: "Halvempi aika vuorokaudesta", eu_tip: "{0} alkaa yleensä klo {1}:00. Aloitus klo {2}:00 maksaisi {3} % vähemmän, noin {4} vuodessa.",
+    eu_kwh: "{0} kWh", eu_up: "{0} % enemmän energiaa kuin edellisellä viikolla", eu_down: "{0} % vähemmän energiaa kuin edellisellä viikolla",
+    pf_title: "Kodistasi löydetyt laitteet", pf_sub: "Ei tarvitse vastata mihinkään. Tämä on se, mitä oppiminen löysi ja mihin se kutakin käyttää.", pf_summary: "{0} löydetty, {1} käytössä, {2} opettelee",
+    pf_using: "Käytössä", pf_estimated: "Käytössä (arvio)", pf_learning: "Opettelee, missä vaiheessa se on. Kytke se päälle ja pois kerran nopeuttaaksesi.",
+    pf_mirror: "Näyttää talon mittarin, joten sitä ei käytetä", pf_fast: "Vaihtaa nopeammin kuin raportoi, joten se lasketaan oman energiansa mukaan",
+    pf_show: "Näytä laitteet", pf_hide: "Piilota laitteet", pf_w: "{0} W", pf_none: "Omaa tehoaan mittaavaa laitetta ei ole vielä löytynyt.",
   },
 };
 
@@ -735,7 +822,13 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
         runningNow: T(l, "running_w"), off: T(l, "off_w"), none: T(l, "t_none"), noneOn: T(l, "t_none_on"), noneGuess: T(l, "t_none_guess"),
         unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") } }]
     : [{ type: "markdown", content: T(l, "none_named") }];
-  sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...detailSection(e, l)] });
+  const dayone = m.entry_id ? [{ type: `custom:${TYPE}-dayone-card`, entry_id: m.entry_id, comma, grid_options: { columns: "full", rows: "auto" },
+    labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^(d1_|ao_|sh_)/.test(k)).map((k) => [k.replace(/^d1_/, ""), T(l, k)])) }] : [];
+  const eurosCard = m.entry_id ? [{ type: `custom:${TYPE}-euros-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
+    labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^eu_/.test(k)).map((k) => [k.replace(/^eu_/, ""), T(l, k)])) }] : [];
+  const pairingCard = m.entry_id ? [{ type: `custom:${TYPE}-pairing-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
+    labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^pf_/.test(k)).map((k) => [k.replace(/^pf_/, ""), T(l, k)])) }] : [];
+  sections.push({ type: "grid", cards: [...dayone, ...eurosCard, ...pairingCard, heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...detailSection(e, l)] });
 
   const naming = [];
   if (e.nilm_pick && e.nilm_unknown) {
@@ -793,6 +886,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, attribute: "questions", below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
     if (m.tell) cards.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
+    if (m.tell) cards.unshift({ type: `custom:${TYPE}-turnon-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
+      labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^to_/.test(k)).map((k) => [k.replace(/^to_/, ""), T(l, k)])) });
     if (m.tell && e.nilm_pick) cards.splice(1, 0, { type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });
     return { title: T(l, "teach"), path: "teach", type: "sections", max_columns: 2, sections: [{ type: "grid", column_span: 2, cards }] };
   }
@@ -2279,6 +2374,259 @@ class CozifyReportCard extends HTMLElement {
 }
 if (!customElements.get(`${TYPE}-report-card`)) customElements.define(`${TYPE}-report-card`, CozifyReportCard);
 
+
+
+// --- Turn it on now: a guided teaching on Teach ---------------------------------------------------------------------
+const TURNON_WS = `${DOMAIN}/energy_turnon`;
+class CozifyTurnOnCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._s = this._s || { st: { state: "idle" }, name: "", names: [] }; this._render(); }
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) { this._poll(true); this._loadNames(); } }
+  connectedCallback() { if (this._hass) this._timer = this._timer || setInterval(() => this._poll(), 3000); }
+  disconnectedCallback() { clearInterval(this._timer); this._timer = null; }
+  getCardSize() { return 3; }
+  async _call(extra) { return this._hass.callWS({ type: TURNON_WS, entry_id: this._config.entry_id, ...extra }); }
+  async _loadNames() {
+    try { const t = await this._hass.callWS({ type: TELL_WS, entry_id: this._config.entry_id, op: "state" }); this._s.names = (t.own || []).slice(0, 8); } catch (err) { /* the chips are optional */ }
+    this._render();
+  }
+  async _poll(first) {
+    const s = this._s;
+    if (!first && (s.busy || !["waiting", "running"].includes(s.st.state))) return;
+    try { s.st = await this._call({ op: "state" }); } catch (err) { /* keep the last view */ }
+    if (first && !this._timer && this.isConnected) this._timer = setInterval(() => this._poll(), 3000);
+    this._render();
+  }
+  async _do(op, extra) {
+    const s = this._s; s.busy = true;
+    try { const r = await this._call({ op, ...(extra || {}) }); s.st = r; if (op === "save") s.saved = r; } catch (err) { /* stays as it was */ }
+    s.busy = false; this._render();
+  }
+  _spark(st, rgb) {
+    const pts = (st.live || []).filter((p) => p[0] > -180);
+    if (pts.length < 2) return "";
+    const top = Math.max(st.limit_w * 2, ...pts.map((p) => p[1]), 1), x = (t) => 300 + (t / 180) * 300, y = (w) => 56 - Math.max(0, Math.min(w, top)) / top * 52;
+    const line = pts.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 300 60" preserveAspectRatio="none" style="width:100%;height:60px;margin-top:10px;display:block"><line x1="0" x2="300" y1="${y(st.limit_w).toFixed(1)}" y2="${y(st.limit_w).toFixed(1)}" stroke="rgba(255,255,255,0.3)" stroke-dasharray="3 3"/>` +
+      `<polyline points="${line}" fill="none" stroke="rgb(${rgb})" stroke-width="2" style="filter:drop-shadow(0 0 3px rgba(${rgb},0.8))"/></svg>`;
+  }
+  _render() {
+    if (!this._config) return;
+    const L = this._config.labels || {}, s = this._s, st = s.st || { state: "idle" }, rgb = "129,199,132";
+    const f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
+    const dur = (sec) => sec >= 90 ? f("min", Math.round(sec / 60)) : f("sec", Math.max(1, Math.round(sec)));
+    const chip = (attr, label, strong, c = rgb) => `<div role="button" tabindex="0" ${attr} style="display:inline-block;cursor:pointer;padding:10px 16px;border-radius:12px;font-size:15px;min-height:22px;border:1px solid rgba(${c},${strong ? 0.95 : 0.3});background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+    const msg = (t) => `<div style="font-size:15px;line-height:1.4;margin-top:12px">${hhEsc(t)}</div>`;
+    let body = "";
+    const state = st.state;
+    if (state === "idle" || s.saved && state === "saved") {
+      if (state === "saved") {
+        body = msg(f("saved", st.name)) + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${chip("data-again", f("more"), true)}${chip("data-finish", f("finish"), false)}${chip(`data-undo="${hhEsc(st.id)}"`, f("undo"), false, "239,154,154")}</div>`;
+      } else {
+        body = `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><input data-f="name" maxlength="40" placeholder="${hhEsc(f("name"))}" value="${hhEsc(s.name)}" style="flex:1;min-width:160px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">${chip("data-start", f("start"), true)}</div>` +
+          (s.names.length ? `<div style="font-size:12px;opacity:.7;margin:12px 0 6px">${hhEsc(f("own"))}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${s.names.map((n) => chip(`data-pick="${hhEsc(n)}"`, n, false)).join("")}</div>` : "");
+      }
+    } else if (state === "waiting" || state === "running") {
+      body = msg(state === "waiting" ? f("waiting") : f("running", st.peak_w)) + (state === "running" && st.segments >= 2 ? `<div style="font-size:13px;opacity:.75;margin-top:6px">${hhEsc(f("running_more"))}</div>` : "") +
+        this._spark(st, rgb) + `<div style="font-size:12px;opacity:.65;margin-top:4px">${hhEsc(f("quiet", st.quiet_w, st.limit_w))}</div>` +
+        `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${state === "running" ? chip("data-off", f("off"), true) : ""}${chip("data-cancel", f("cancel"), false)}</div>`;
+    } else if (state === "done" && st.result) {
+      const r = st.result;
+      body = msg(f("done", r.power_w, r.pulsing ? f("pulsing") : "", dur(r.duration_s))) + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${chip("data-save", f("save"), true)}${chip("data-retry", f("again"), false)}</div>`;
+    } else {
+      body = msg(f(state)) + `<div style="margin-top:12px">${chip("data-retry", f("again"), true)}</div>`;
+    }
+    const keep = focusedField(this);
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + body + `</ha-card>`;
+    const q = (sel) => this.querySelectorAll(sel);
+    const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    const begin = (name) => { s.saved = null; this._do("start", { name }); };
+    q("[data-f]").forEach((el) => el.addEventListener("input", () => { s.name = el.value; }));
+    q("[data-pick]").forEach((el) => act(el, () => { s.name = el.getAttribute("data-pick"); this._render(); }));
+    q("[data-start]").forEach((el) => act(el, () => { const n = (s.name || "").trim(); if (n) begin(n); }));
+    q("[data-cancel]").forEach((el) => act(el, () => { s.saved = null; this._do("cancel"); }));
+    q("[data-off]").forEach((el) => act(el, () => this._do("done")));
+    q("[data-save]").forEach((el) => act(el, () => this._do("save")));
+    q("[data-retry]").forEach((el) => act(el, () => { const n = (st.name || s.name || "").trim(); if (n) begin(n); else { s.st = { state: "idle" }; this._render(); } }));
+    q("[data-again]").forEach((el) => act(el, () => begin(st.name)));
+    q("[data-finish]").forEach((el) => act(el, () => { s.saved = null; s.st = { state: "idle" }; s.name = ""; this._render(); }));
+    q("[data-undo]").forEach((el) => act(el, async () => { try { await this._hass.callWS({ type: TELL_WS, entry_id: this._config.entry_id, op: "undo", statement: Number(el.getAttribute("data-undo")) }); } catch (err) { /* nothing to undo */ } s.saved = null; s.st = { state: "idle" }; this._render(); }));
+    refocusField(this, keep);
+  }
+}
+if (!customElements.get(`${TYPE}-turnon-card`)) customElements.define(`${TYPE}-turnon-card`, CozifyTurnOnCard);
+
+
+// --- Your week in money: what it cost, what cost most, and a cheaper time of day ------------------------------------------
+const EUROS_WS = `${DOMAIN}/energy_euros`;
+class CozifyEurosCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._s = this._s || { d: null }; this._render(); }
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._load(); }
+  getCardSize() { return 4; }
+  async _load() {
+    try { this._s.d = await this._hass.callWS({ type: EUROS_WS, entry_id: this._config.entry_id }); } catch (err) { this._s.d = null; }
+    this._render();
+  }
+  _render() {
+    if (!this._config) return;
+    const d = this._s.d, L = this._config.labels || {}, rgb = "255,202,40";
+    if (!d || !d.ready) { this.style.display = "none"; return; }
+    this.style.display = "";
+    const f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
+    const money = (v) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: d.currency || "EUR", maximumFractionDigits: v < 10 ? 2 : 0 }).format(v); } catch (e) { return `${v} ${d.currency || ""}`; } };
+    const before = d.before && d.before.cost, pct = before ? Math.round(100 * (d.week.cost - before) / before) : null;
+    const trend = pct == null ? "" : `<div style="font-size:13px;opacity:.75">${hhEsc(f("vs", (pct > 0 ? "+" : "") + pct))}</div>`;
+    const rows = (d.top || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);font-size:15px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hhEsc(r.name)}${r.estimated ? ` <span style="font-size:12px;opacity:.6">${hhEsc(f("est"))}</span>` : ""}</div><div style="flex:none">${hhEsc(money(r.cost))}</div></div>`).join("");
+    const tips = (d.tips || []).map((t) => `<div style="font-size:14px;line-height:1.4;padding:8px 0;border-top:1px solid rgba(255,255,255,0.07)">${hhEsc(f("tip", t.name, t.usual, t.best, t.saving_pct, money(t.per_year)))}</div>`).join("");
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:cash-multiple" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
+      `<div style="margin-top:12px"><div style="font-size:12px;opacity:.7">${hhEsc(f("week"))}</div><div style="font-size:30px;font-weight:300;line-height:1.2">${hhEsc(money(d.week.cost))}</div><div style="font-size:13px;opacity:.75">${hhEsc(f("kwh", Math.round(d.week.kwh)))}</div>${trend}</div>` +
+      (rows ? `<div style="margin-top:14px"><div style="font-size:12px;opacity:.7;margin-bottom:2px">${hhEsc(f("top"))}</div>${rows}</div>` : "") +
+      (tips ? `<div style="margin-top:14px"><div style="font-size:12px;opacity:.7;margin-bottom:2px">${hhEsc(f("tips"))}</div>${tips}</div>` : "") + `</ha-card>`;
+  }
+}
+if (!customElements.get(`${TYPE}-euros-card`)) customElements.define(`${TYPE}-euros-card`, CozifyEurosCard);
+
+
+// --- Devices found and what each is used for (no question) ----------------------------------------------------------
+const PAIRING_WS = `${DOMAIN}/energy_pairing`;
+class CozifyPairingCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._s = this._s || { d: null, open: false }; this._render(); }
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._load(); }
+  getCardSize() { return 2; }
+  async _load() {
+    try { this._s.d = await this._hass.callWS({ type: PAIRING_WS, entry_id: this._config.entry_id }); } catch (err) { this._s.d = null; }
+    this._render();
+  }
+  _render() {
+    if (!this._config) return;
+    const d = this._s.d, L = this._config.labels || {}, rgb = "77,182,172";
+    if (!d || !d.found) { this.style.display = d ? "" : "none"; if (d) this.innerHTML = ""; return; }
+    this.style.display = "";
+    const f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
+    const dot = (st) => st === "using" || st === "estimated" ? "129,199,132" : st === "learning" ? "255,202,40" : "144,164,174";
+    const why = (r) => r.status === "using" ? f("using") : r.status === "estimated" ? f("estimated") : r.status === "learning" ? f("learning") : r.status === "mirror" ? f("mirror") : f("fast");
+    const rows = this._s.open ? d.rows.map((r) => `<div style="display:flex;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,0.07)"><div style="flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:rgb(${dot(r.status)});box-shadow:0 0 8px rgba(${dot(r.status)},0.8)"></div>` +
+      `<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:15px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hhEsc(r.name)}</div><div style="flex:none;opacity:.75">${hhEsc(f("w", r.watts))}</div></div>` +
+      `<div style="font-size:13px;opacity:.7;line-height:1.35">${hhEsc(why(r))}</div>` +
+      (r.status === "learning" ? `<div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.1);margin-top:6px"><div style="height:4px;border-radius:2px;width:${Math.round(r.progress * 100)}%;background:rgb(${dot(r.status)})"></div></div>` : "") + `</div></div>`).join("") : "";
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
+      `<div style="font-size:15px;margin-top:12px">${hhEsc(f("summary", d.found, d.using, d.learning))}</div>` + rows +
+      `<div style="margin-top:12px"><div role="button" tabindex="0" data-tg style="display:inline-block;cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;border:1px solid rgba(${rgb},0.3);background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(f(this._s.open ? "hide" : "show"))}</div></div></ha-card>`;
+    const go = () => { this._s.open = !this._s.open; this._render(); };
+    this.querySelectorAll("[data-tg]").forEach((el) => { el.addEventListener("click", go); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }); });
+  }
+}
+if (!customElements.get(`${TYPE}-pairing-card`)) customElements.define(`${TYPE}-pairing-card`, CozifyPairingCard);
+
+// --- What we already know about your home, and the always-on list (one card on Appliances) --------------------------
+const DAYONE_WS = `${DOMAIN}/energy_dayone`;
+const SHARE_WS = `${DOMAIN}/energy_share`;
+class CozifyDayOneCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._s = this._s || { data: null, share: null, showShare: false, open: false, adding: false, name: "", watts: "", busy: false, edit: {} }; this._render(); }
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._load("state"); }
+  getCardSize() { return 4; }
+  async _load(op, extra) {
+    const s = this._s;
+    try { s.data = await this._hass.callWS({ type: DAYONE_WS, entry_id: this._config.entry_id, op, ...(extra || {}) }); s.err = false; }
+    catch (err) { s.err = true; }
+    s.busy = false; this._render();
+  }
+  async _loadShare() {
+    try { this._s.share = await this._hass.callWS({ type: SHARE_WS, entry_id: this._config.entry_id }); } catch (err) { this._s.share = null; }
+    this._render();
+  }
+  _go(path) {
+    const parts = location.pathname.split("/"); parts[parts.length - 1] = path;
+    history.pushState(null, "", parts.join("/")); window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }
+  _render() {
+    if (!this._config) return;
+    const L = this._config.labels || {}, s = this._s, d = s.data, pic = d && d.picture, ao = d && d.always_on;
+    const rgb = "100,181,246", f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
+    if (!d) { this.style.display = s.err ? "none" : ""; if (!s.err) this.innerHTML = ""; return; }
+    this.style.display = "";
+    const num = (n) => String(n).replace(".", this._config.comma || ".");
+    const money = (v, cur) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "EUR", maximumFractionDigits: 0 }).format(v); } catch (e) { return `${v} ${cur || ""}`; } };
+    const tile = (label, value, sub, c) => `<div style="padding:12px 14px;border-radius:16px;border:1px solid rgba(${c},0.35);background:linear-gradient(135deg,rgba(${c},0.14),rgba(${c},0.02));min-width:0">` +
+      `<div style="font-size:12px;opacity:.75">${hhEsc(label)}</div><div style="font-size:22px;font-weight:300;line-height:1.25;margin:2px 0">${hhEsc(value)}</div>` +
+      `<div style="font-size:12px;opacity:.7">${hhEsc(sub || "")}</div></div>`;
+    const chip = (attr, label, strong, c = rgb) => `<div role="button" tabindex="0" ${attr} style="display:inline-block;cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;min-height:22px;border:1px solid rgba(${c},${strong ? 0.95 : 0.3});background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+    let tiles = "";
+    if (!pic || !pic.ready) tiles = `<div style="font-size:14px;opacity:.8;padding:6px 0">${hhEsc(f("learning"))}</div>`;
+    else {
+      const a = pic.always_on, car = pic.car, hv = pic.heavy_days, id = pic.identified;
+      const aSub = a ? (a.cost_year != null ? f("always_cost", num(a.kwh_year), money(a.cost_year, a.currency)) : f("always_year", num(a.kwh_year))) : "";
+      const cValue = !car || car.share == null ? f("car_none") : car.estimated ? f("car_atleast", Math.round(car.share * 100)) : f("car_pct", Math.round(car.share * 100));
+      tiles = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px">` +
+        (a ? tile(f("always"), f("always_w", a.watts), aSub + (a.estimated ? " · " + f("est") : ""), "255,202,40") : "") +
+        tile(f("car"), cValue, car && car.estimated && car.share != null ? f("est") : "", "77,182,172") +
+        (hv ? tile(f("heavy"), f("heavy_val", hv.days, hv.of), "", "255,112,67") : "") +
+        (id ? tile(f("ident"), f("ident_val", Math.round(id.share * 100)), "", "129,199,132") : "") + `</div>`;
+      const step = pic.next;
+      tiles += `<div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><div style="font-size:12px;opacity:.7;width:100%">${hhEsc(f("next"))}</div>` +
+        chip(step === "always_on" ? "data-show" : step === "teach" ? "data-teach" : "", f("step_" + step), step === "always_on" || step === "teach") + `</div>`;
+    }
+    let list = "";
+    if (s.open && ao) {
+      const bk = ao.booking || {}, allRows = ao.rows || [], cut = s.allRows || ao.shown == null ? allRows.length : Math.min(ao.shown, allRows.length), rows = allRows.slice(0, cut);
+      list = `<div style="margin-top:16px;border-top:1px solid rgba(255,255,255,0.1);padding-top:14px"><div style="font-size:16px;font-weight:500">${hhEsc(f("ao_title"))}</div>` +
+        `<div style="font-size:13px;opacity:.7;margin:2px 0 10px">${hhEsc(f("ao_sub"))}</div>` +
+        (ao.floor_w != null ? `<div style="font-size:13px;margin-bottom:10px">${hhEsc(f("ao_explained", num(bk.explained_w || 0), num(ao.floor_w)))} · ${hhEsc(f("ao_left", num(bk.unexplained_w == null ? ao.floor_w : bk.unexplained_w)))}</div>` : "") +
+        (bk.over_floor ? `<div style="font-size:13px;color:#ffb74d;margin-bottom:10px">${hhEsc(f("ao_over"))}</div>` : "") +
+        (rows.length ? rows.map((r) => `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,0.06)"><div style="flex:1;min-width:140px"><div style="font-size:15px">${hhEsc(r.name)}</div>` +
+          `<div style="font-size:12px;opacity:.65">${hhEsc(r.state === "confirmed" ? f("ao_confirmed") : (r.low != null ? f("ao_typical", r.watts) : ""))}</div></div>` +
+          `<input data-w="${hhEsc(r.key)}" inputmode="numeric" value="${hhEsc(s.edit[r.key] != null ? s.edit[r.key] : Math.round(r.watts || 0))}" style="width:64px;box-sizing:border-box;padding:8px;border-radius:10px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;text-align:right"><span style="font-size:13px;opacity:.7">W</span>` +
+          chip(`data-ok="${hhEsc(r.key)}"`, f("ao_confirm"), r.state !== "confirmed", "129,199,132") + chip(`data-rm="${hhEsc(r.key)}"`, f("ao_remove"), false, "239,154,154") + `</div>`).join("")
+          : `<div style="font-size:14px;opacity:.7">${hhEsc(f("ao_none"))}</div>`) +
+        (allRows.length > cut ? `<div style="margin-top:10px">${chip("data-more", f("ao_more", allRows.length - cut), false)}</div>` : s.allRows && ao.shown != null && allRows.length > ao.shown ? `<div style="margin-top:10px">${chip("data-fewer", f("ao_fewer"), false)}</div>` : "") +
+        (s.adding ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><input data-f="name" placeholder="${hhEsc(f("ao_name"))}" maxlength="40" value="${hhEsc(s.name)}" style="flex:2;min-width:150px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">` +
+          `<input data-f="watts" inputmode="numeric" placeholder="${hhEsc(f("ao_watts"))}" value="${hhEsc(s.watts)}" style="flex:1;min-width:110px;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px">` +
+          chip("data-save", f("ao_save"), true) + chip("data-cancel", f("ao_cancel"), false) + `</div>`
+          : `<div style="margin-top:12px">${chip("data-add", f("ao_add"), false)}</div>`) + `</div>`;
+    }
+    let shareBox = "";
+    if (s.showShare && s.share) {
+      const sh = s.share;
+      shareBox = `<div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.1);padding-top:12px"><div style="font-size:16px;font-weight:500">${hhEsc(f("sh_title"))}</div>` +
+        `<div style="font-size:13px;opacity:.75;margin:4px 0">${hhEsc(sh.enabled ? f("sh_on") : f("sh_off"))}</div><div style="font-size:13px;opacity:.75;margin-bottom:6px">${hhEsc(f("sh_note"))}</div>` +
+        `<div style="font-size:14px;margin-bottom:6px">${hhEsc(sh.count ? f("sh_count", sh.count) : f("sh_none"))}</div>` +
+        `<pre style="margin:0;padding:10px;border-radius:12px;background:rgba(255,255,255,0.05);font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto">${hhEsc(JSON.stringify(sh.file, null, 1))}</pre></div>`;
+    }
+    const shareChip = `<div style="margin-top:10px">${chip(s.showShare ? "data-shhide" : "data-shsee", f(s.showShare ? "sh_hide" : "sh_see"), false)}</div>`;
+    const keep = focusedField(this);
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:home-search-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>` +
+      `<div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + tiles +
+      (ao && !s.open ? `<div style="margin-top:12px">${chip("data-show", f("ao_show"), false)}</div>` : s.open ? `<div style="margin-top:10px">${chip("data-hide", f("ao_hide"), false)}</div>` : "") + list + shareChip + shareBox + `</ha-card>`;
+    const q = (sel) => this.querySelectorAll(sel);
+    const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    const set = (key, answer, watts) => { s.busy = true; this._load("always_on_set", { key, answer, ...(watts != null && watts !== "" ? { watts: Number(watts) } : {}) }); };
+    q("[data-show]").forEach((el) => act(el, () => { s.open = true; this._render(); }));
+    q("[data-shsee]").forEach((el) => act(el, () => { s.showShare = true; this._loadShare(); }));
+    q("[data-shhide]").forEach((el) => act(el, () => { s.showShare = false; this._render(); }));
+    q("[data-hide]").forEach((el) => act(el, () => { s.open = false; this._render(); }));
+    q("[data-teach]").forEach((el) => act(el, () => this._go("teach")));
+    q("[data-w]").forEach((el) => el.addEventListener("input", () => { s.edit[el.getAttribute("data-w")] = el.value; }));
+    q("[data-ok]").forEach((el) => act(el, () => { const k = el.getAttribute("data-ok"); const r = (ao.rows || []).find((x) => x.key === k); set(k, "confirmed", s.edit[k] != null ? s.edit[k] : r && r.watts); }));
+    q("[data-rm]").forEach((el) => act(el, () => set(el.getAttribute("data-rm"), "removed")));
+    q("[data-more]").forEach((el) => act(el, () => { s.allRows = true; this._render(); }));
+    q("[data-fewer]").forEach((el) => act(el, () => { s.allRows = false; this._render(); }));
+    q("[data-add]").forEach((el) => act(el, () => { s.adding = true; this._render(); }));
+    q("[data-cancel]").forEach((el) => act(el, () => { s.adding = false; s.name = ""; s.watts = ""; this._render(); }));
+    q("[data-f]").forEach((el) => el.addEventListener("input", () => { s[el.getAttribute("data-f")] = el.value; }));
+    q("[data-save]").forEach((el) => act(el, () => {
+      const name = (s.name || "").trim(); if (!name) return;
+      const key = "own:" + name.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ":" + Date.now().toString(36);
+      s.adding = false; const w = s.watts; s.name = ""; s.watts = "";
+      s.busy = true; this._load("always_on_set", { key, answer: "confirmed", name, own: true, ...(w !== "" && w != null ? { watts: Number(w) } : {}) });
+    }));
+    refocusField(this, keep);
+  }
+}
+if (!customElements.get(`${TYPE}-dayone-card`)) customElements.define(`${TYPE}-dayone-card`, CozifyDayOneCard);
+
 // --- the appliance tiles: equal height, the period picked here and on Now, filters, a share bar on each tile ---------
 class CozifyTilesCard extends HTMLElement {
   setConfig(config) {
@@ -2497,8 +2845,10 @@ class CozifyTeachCard extends HTMLElement {
         const r = b && b.parentNode._r;
         if (!r || !r.opt) return;
         // tapping the open row again closes it
+        // the picked row goes to the top of the screen with its question card right under it (a phone), or the card is brought in view (wide):
+        // done by the paint that opens the card, not by a timer, which could be earlier than the new state arrives
+        this._wantReveal = !r.sel;
         await this._hass.callService("select", "select_option", { entity_id: this._c.entities.pick, option: r.sel ? "–" : r.opt });
-        if (!r.sel) requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) reveal(this._detail); }));
       });
     }
     const wide = !!(window.matchMedia && window.matchMedia("(min-width: 900px)").matches);
@@ -2542,13 +2892,18 @@ class CozifyTeachCard extends HTMLElement {
     this._moreEl.setAttribute("aria-expanded", String(!!this._allRows));
     const at = rows.findIndex((r) => r.sel), open = at >= 0 ? want[at] : null;
     this._detail.hidden = !open;
-    // a phone: the question card is on top, the list under it; a wide screen: the right column
-    if (open && !wide) { const wrap = this._root.querySelector(".wrap"); if (this._detail.parentNode !== wrap || wrap.firstChild !== this._detail) wrap.insertBefore(this._detail, wrap.firstChild); }
+    // a phone: the question card (the conversation and its input) opens directly under the row that was picked, so that the row and
+    // the place to write about it are on screen together; a wide screen: the right column
+    if (open && !wide) want.splice(at + 1, 0, this._detail);
     else if (this._detail.parentNode !== this._side) this._side.append(this._detail);
     let cur = box.firstChild;
     if (showMore) want.push(this._moreEl);
     for (const n of want) { if (n === cur) cur = cur.nextSibling; else box.insertBefore(n, cur); }
     while (cur) { const nx = cur.nextSibling; cur.remove(); cur = nx; }
+    if (this._wantReveal && open) {
+      this._wantReveal = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) reveal(wide ? this._detail : open); }));
+    }
     if (this._st) this._st.hass = h;
   }
   async _stack() {

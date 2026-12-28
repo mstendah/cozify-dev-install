@@ -919,6 +919,18 @@ class Store:
             " FROM usage WHERE day>=? GROUP BY name", (*marks, day))}
 
     @_locked
+    def identified_inputs(self, t0: float, day: str, names: set[str]) -> tuple[list[dict], dict[str, float]]:
+        """What the identified share is worked out from: the finished events since t0 and, per day from `day` on, the kWh
+        of the named (self-measuring) devices."""
+        cycles = [dict(r) for r in self.db.execute(
+            "SELECT start, end, dp1, dp2, dp3, label, label_src, status FROM cycles WHERE end IS NOT NULL AND start>=?", (t0,))]
+        by_day: dict[str, float] = {}
+        for r in self.db.execute("SELECT day, name, kwh FROM usage WHERE day>=?", (day,)):
+            if r["name"] in names:
+                by_day[r["day"]] = by_day.get(r["day"], 0.0) + (r["kwh"] or 0.0)
+        return cycles, by_day
+
+    @_locked
     def unexplained_since(self, day: str, names: set[str]) -> float:
         """kWh that neither the named appliances nor the always-on load explain, summed day by day.
 
@@ -1232,6 +1244,15 @@ class Store:
     def personal_rows(self) -> list[dict]:
         """The learned signatures as stored (seconds, watts): what an export of a contribution is made from."""
         return [dict(r) for r in self.db.execute("SELECT * FROM personal ORDER BY name, power_w")]
+
+    @_locked
+    def trusted_counts(self) -> dict[str, int]:
+        """Per name the examples named while the event ran (trust level 2): what a contribution may stand on."""
+        out: dict[str, int] = {}
+        for r in self.db.execute("SELECT id, label, start, end, named_at FROM cycles WHERE label_src='user' AND end IS NOT NULL"):
+            if r["named_at"] is not None and r["start"] - 60 <= r["named_at"] <= r["end"] + NAMED_LIVE_S:
+                out[r["label"]] = out.get(r["label"], 0) + 1
+        return out
 
     @_locked
     def personal_signatures(self):

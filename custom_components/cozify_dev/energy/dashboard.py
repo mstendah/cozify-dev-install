@@ -36,6 +36,11 @@ WS_MEMORY = f"{DOMAIN}/energy_memory"
 WS_AI_HOME = f"{DOMAIN}/energy_ai_home"
 WS_TELL = f"{DOMAIN}/energy_tell"
 WS_REPORT = f"{DOMAIN}/energy_report"
+WS_DAYONE = f"{DOMAIN}/energy_dayone"
+WS_SHARE = f"{DOMAIN}/energy_share"
+WS_TURNON = f"{DOMAIN}/energy_turnon"
+WS_EUROS = f"{DOMAIN}/energy_euros"
+WS_PAIRING = f"{DOMAIN}/energy_pairing"
 _DONE = f"{DOMAIN}_energy_dashboard_ready"
 
 
@@ -51,6 +56,11 @@ async def async_setup_dashboard(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_ai_home)
     websocket_api.async_register_command(hass, ws_tell)
     websocket_api.async_register_command(hass, ws_report)
+    websocket_api.async_register_command(hass, ws_dayone)
+    websocket_api.async_register_command(hass, ws_share)
+    websocket_api.async_register_command(hass, ws_turnon)
+    websocket_api.async_register_command(hass, ws_euros)
+    websocket_api.async_register_command(hass, ws_pairing)
     await hass.async_add_executor_job(_seed_names)      # read the file off the event loop
     await hass.async_add_executor_job(model_hints)      # (the model families of the suggestion in Settings are read once)
     await async_serve(hass, JS_FILE)
@@ -374,3 +384,93 @@ async def ws_report(hass, connection, msg) -> None:
         return
     built = await async_build(hass, learning, msg["area"], "day", compose_text(msg["own"], msg["draft"]), msg["names"])
     connection.send_result(msg["id"], {k: built[k] for k in ("subject", "body", "mailto", "file_url", "fits")})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_DAYONE,
+    vol.Required("entry_id"): str,
+    vol.Optional("op", default="state"): vol.In(["state", "refresh", "always_on_set"]),
+    vol.Optional("key"): vol.All(str, vol.Length(max=80)),
+    vol.Optional("answer"): vol.In(["confirmed", "removed", "proposed"]),
+    vol.Optional("watts"): vol.Any(None, vol.Coerce(float)),
+    vol.Optional("name"): vol.All(str, vol.Length(max=40)),
+    vol.Optional("own"): bool,
+})
+@websocket_api.async_response
+async def ws_dayone(hass, connection, msg) -> None:
+    """The day-one card and the always-on list: what is already known about the home (state, refresh), and the owner's
+    answers about what is always on (confirm, correct, remove or add). No questions are needed to see the picture."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    try:
+        if msg["op"] == "always_on_set" and msg.get("key"):
+            await rt.async_always_on_set(msg["key"], msg.get("answer"), msg.get("watts"), msg.get("name"), bool(msg.get("own")))
+        picture = await rt.async_day_one(force=msg["op"] != "state")
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], {"picture": picture, "always_on": await rt.async_always_on_view()})
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_SHARE, vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_share(hass, connection, msg) -> None:
+    """See exactly what the "share what my home has learned" switch shares: the file as it would be made, what was left
+    out and why. Nothing is sent, with the switch on or off."""
+    from . import contribute
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    enabled = bool(rt.entry.options.get(contribute.SHARE_LEARNED))
+    connection.send_result(msg["id"], await hass.async_add_executor_job(contribute.share_view, rt, enabled))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TURNON,
+    vol.Required("entry_id"): str,
+    vol.Optional("op", default="state"): vol.In(["state", "start", "done", "cancel", "save"]),
+    vol.Optional("name"): vol.All(str, vol.Length(max=40)),
+    vol.Optional("brand"): vol.All(str, vol.Length(max=40)),
+    vol.Optional("model"): vol.All(str, vol.Length(max=40)),
+    vol.Optional("text"): vol.All(str, vol.Length(max=300)),
+})
+@websocket_api.async_response
+async def ws_turnon(hass, connection, msg) -> None:
+    """The guided "turn it on now" teaching on Teach: start with a name, watch the live line, say when it is off, save."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    try:
+        result = await rt.async_turnon(msg["op"], {k: msg[k] for k in ("name", "brand", "model", "text") if k in msg})
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_EUROS, vol.Required("entry_id"): str, vol.Optional("refresh", default=False): bool})
+@websocket_api.async_response
+async def ws_euros(hass, connection, msg) -> None:
+    """The week in money: what it cost, what cost most, and what a cheaper time of day would save."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    connection.send_result(msg["id"], await rt.async_euros(force=msg["refresh"]))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_PAIRING, vol.Required("entry_id"): str})
+@websocket_api.async_response
+async def ws_pairing(hass, connection, msg) -> None:
+    """The devices found and what each is used for. Nothing is asked."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    connection.send_result(msg["id"], rt.pairing_view())

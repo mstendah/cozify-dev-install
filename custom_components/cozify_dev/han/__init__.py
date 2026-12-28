@@ -86,7 +86,11 @@ def _sync_serial(hass: HomeAssistant, entry: ConfigEntry) -> None:
         if not serial or not han.device_identifiers:
             return
         registry = dr.async_get(hass)
-        device = registry.async_get_device(identifiers=set(han.device_identifiers))
+        identifiers = set(han.device_identifiers)
+        if hasattr(registry, "async_get_devices"):      # newer Home Assistant: identifiers are unique per config entry only
+            device = next(iter(registry.async_get_devices(identifiers=identifiers, config_entry_id=entry.entry_id)), None)
+        else:
+            device = registry.async_get_device(identifiers=identifiers)
         if device is not None and not device.serial_number:
             registry.async_update_device(device.id, serial_number=str(serial))
 

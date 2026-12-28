@@ -331,7 +331,10 @@ def _register_hub_device(hass: HomeAssistant, entry: ConfigEntry, api: CozifyHub
     registry = dr.async_get(hass)
     connection = (dr.CONNECTION_NETWORK_MAC, dr.format_mac(mac)) if mac else None
     if connection is not None:
-        holder = registry.async_get_device(connections={connection})
+        if hasattr(registry, "async_get_devices"):      # newer Home Assistant: the MAC may be held by a device of any config entry
+            holder = next(iter(registry.async_get_devices(connections={connection})), None)
+        else:
+            holder = registry.async_get_device(connections={connection})
         if holder is not None and (DOMAIN, hub_identifier(hub_id)) not in holder.identifiers:
             connection = None  # another device (the old integration's, say) still holds this MAC: it keeps it
     return registry.async_get_or_create(

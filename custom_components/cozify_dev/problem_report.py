@@ -43,6 +43,11 @@ LOG_LINES = 40
 
 # Sensors and options that say who or where the user is are never read.
 _PRIVATE = ("mac", "serial", "uuid", "ip_address", "ssid", "wifi", "host", "name", "token", "email", "area", "entit")
+# The settings whose text goes into a report as it is: values from a fixed list of choices (or a date) that support needs
+# to see. Any other text a user typed or picked (the notify service of a phone, the name of a home, an AI entity ...) can
+# hold a device, person or home name, so a report only says that it is set. A new setting is "set" until it is listed here.
+PLAIN_TEXT_OPTIONS = frozenset({"entity_names", "transfer_type", "transfer_winter_start", "transfer_winter_end",
+                                "learning_role", "household_heating"})
 _SCRUB_TEXT = (                           # in free text only: a firmware version looks like an address
     (re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"), "<ip>"),
 )

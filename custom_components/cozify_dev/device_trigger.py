@@ -19,6 +19,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
 
+from .common import device_entry_ids
 from .const import DOMAIN, KIND, KIND_HUB
 from .hub.const import CONF_HUB_ID, EVENT_HUB
 from .hub.coordinator import CozifyHubCoordinator
@@ -44,7 +45,7 @@ def _hub_entry(hass: HomeAssistant, device_id: str) -> tuple[ConfigEntry, str] |
     """The entry and the hub id of the hub whose own device this is; None for any other device (the devices
     behind the hub, a Cozify HAN, the appliance learning)."""
     device = dr.async_get(hass).async_get(device_id)
-    for entry_id in device.config_entries if device else ():
+    for entry_id in device_entry_ids(device) if device else ():
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN or entry.data.get(KIND) != KIND_HUB:
             continue

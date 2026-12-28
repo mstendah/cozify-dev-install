@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from . import appliance_list
 from .entity import EnergyEntity
@@ -131,7 +132,7 @@ class NilmActiveSensor(_NilmBase):
             for ev, sig, sc in self._est()]}
 
 
-class NilmTodaySensor(_NilmBase):
+class NilmTodaySensor(RestoreEntity, _NilmBase):
     """Electricity used today, split into the appliances it went to and the rest."""
 
     KEY, ICON = "nilm_today", "mdi:chart-sankey"
@@ -139,9 +140,23 @@ class NilmTodaySensor(_NilmBase):
     _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
     _attr_suggested_display_precision = 1
 
+    _kept = None                  # the last whole value (restored after a restart): shown while today's reading is still being read
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        last = await RestoreEntity.async_get_last_state(self)
+        try:
+            self._kept = float(last.state) if last is not None else None
+        except (TypeError, ValueError):
+            self._kept = None
+
     @property
     def native_value(self):
-        return self._rt.today()["total_kwh"]
+        today = self._rt.today()
+        if today.get("partial"):                # never a partial sum: the last whole value until the meter has been read
+            return self._kept
+        self._kept = today["total_kwh"]
+        return self._kept
 
     @property
     def extra_state_attributes(self):
