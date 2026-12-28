@@ -41,7 +41,12 @@ const NAME = "Cozify HUB";
 const STR = {
   en: {
     not_answering: "{0} not answering", no_answer: "not answering", unnamed: "Unnamed device", today: "today", active_now: "Active now", cloud_login: "Cloud login", from_meter: "from the electricity meter", now: "now", seen: "last seen", local: "local", cloud: "cloud relay", full: "full control", ro_mode: "read-only", lights_on_sub: "{0} of {1} on",
-    home: "Home", sensors: "Sensors", rules: "Rules", tech: "Technology", diagnostics: "Diagnostics",
+    all_off: "All off", lamps_one: "1 lamp not reachable, often switched off at the wall", lamps_many: "{0} lamps not reachable, often switched off at the wall",
+    lamps_title: "Lamps not reachable", lamps_note: "The hub cannot tell why a lamp does not answer. It is often switched off at the wall.", all_devices: "All devices",
+    control_allowed: "Control allowed", view_only: "View only", confirm_unlock: "Allow control of this hub from Home Assistant?", confirm_lock: "Make this hub view only?",
+    g_temperature: "Temperature", g_humidity: "Humidity", g_air: "Air quality", g_motion: "Motion", g_doors: "Doors and windows", g_leak: "Leak and smoke",
+    g_power: "Plugs and power", g_pressure: "Air pressure", g_other: "Other", st_clear: "Clear", st_motion: "Motion", st_wet: "Leak", st_dry: "Dry", st_smoke: "Smoke", st_ok: "OK",
+    home: "Overview", sensors: "Sensors", rules: "Rules", tech: "Technology", diagnostics: "Diagnostics",
     other: "Other", scenes: "Scenes", lights_on: "Lights", power_now: "Power", offline: "Offline",
     all_ok: "all reachable", of_devices: "of {0} devices", of_lights: "of {0} lights", sockets: "metering devices",
     on: "On", off: "Off", open: "Open", closed: "Closed", opening: "Opening", closing: "Closing",
@@ -49,10 +54,10 @@ const STR = {
     no_controls: "Nothing to control here. The measurements are on the Sensors tab.",
     no_sensors: "No sensors found.", no_rules: "No rules on this hub.",
     rules_help: "Rules run in the hub itself, also when Home Assistant is down. Switching one off here switches it off in the hub.",
-    read_only: "Read-only", read_only_note: "This hub is read-only: the dashboard shows states but cannot control anything. Turn it off under Settings.",
-    settings: "Settings", set_features: "Features", set_more: "More", read_only_d: "Blocks all writes to the hub. Reading still works.",
+    read_only: "View only", read_only_note: "This hub is view only: the dashboard shows states but cannot control anything. Allow control under Settings.",
+    settings: "Settings", set_features: "Features", set_more: "More", read_only_d: "View only blocks all writes to the hub. Reading still works. Tap to change.",
     set_configure: "Change settings", set_configure_d: "Address, entity names, curtain direction", report_problem_d: "A finished mail to support", set_repairs: "Notices and repairs",
-    set_repairs_d: "Things that need your attention", set_note: "Switching read-only mode on or off reloads the integration for a moment.",
+    set_repairs_d: "Things that need your attention", set_note: "Changing between control allowed and view only reloads the integration for a moment.",
     hub: "Hub", host: "Address", connection: "Connection", access_mode: "Access", version: "Firmware", spec_revision: "API revision",
     hubkey: "HubKey valid until", hubkey_label: "HubKey", token: "Cloud login valid until", days_left: "{0} days left", renewed: "renewed automatically",
     invert: "Curtains reversed", yes: "yes", no: "no", connection_7d: "Connection, 7 days",
@@ -67,7 +72,12 @@ const STR = {
   },
   sv: {
     not_answering: "{0} svarar inte", no_answer: "svarar inte", unnamed: "Namnlös enhet", today: "idag", active_now: "Aktiva nu", cloud_login: "Molninloggning", from_meter: "från elmätaren", now: "nu", seen: "senast", local: "lokal", cloud: "via molnet", full: "full kontroll", ro_mode: "skrivskyddad", lights_on_sub: "{0} av {1} tända",
-    home: "Hem", sensors: "Sensorer", rules: "Regler", tech: "Teknik", diagnostics: "Diagnostik",
+    all_off: "Alla av", lamps_one: "1 lampa ej nåbar, ofta avstängd vid strömbrytaren", lamps_many: "{0} lampor ej nåbara, ofta avstängda vid strömbrytaren",
+    lamps_title: "Lampor som inte nås", lamps_note: "Hubben kan inte säga varför en lampa inte svarar. Ofta är den avstängd vid strömbrytaren.", all_devices: "Alla enheter",
+    control_allowed: "Styrning tillåten", view_only: "Endast visning", confirm_unlock: "Tillåta styrning av hubben från Home Assistant?", confirm_lock: "Göra hubben endast visande?",
+    g_temperature: "Temperatur", g_humidity: "Luftfuktighet", g_air: "Luftkvalitet", g_motion: "Rörelse", g_doors: "Dörrar och fönster", g_leak: "Läckage och rök",
+    g_power: "Eluttag och effekt", g_pressure: "Lufttryck", g_other: "Övrigt", st_clear: "Lugnt", st_motion: "Rörelse", st_wet: "Läckage", st_dry: "Torrt", st_smoke: "Rök", st_ok: "OK",
+    home: "Översikt", sensors: "Sensorer", rules: "Regler", tech: "Teknik", diagnostics: "Diagnostik",
     other: "Övrigt", scenes: "Scener", lights_on: "Lampor", power_now: "Effekt", offline: "Offline",
     all_ok: "alla nåbara", of_devices: "av {0} enheter", of_lights: "av {0} lampor", sockets: "mätande enheter",
     on: "På", off: "Av", open: "Öppen", closed: "Stängd", opening: "Öppnas", closing: "Stängs",
@@ -75,10 +85,10 @@ const STR = {
     no_controls: "Inget att styra här. Mätvärdena finns under fliken Sensorer.",
     no_sensors: "Inga sensorer hittades.", no_rules: "Inga regler på den här hubben.",
     rules_help: "Reglerna körs i själva hubben, även när Home Assistant är nere. Stänger du av en här stängs den av i hubben.",
-    read_only: "Skrivskyddad", read_only_note: "Hubben är skrivskyddad: panelen visar lägen men kan inte styra något. Stäng av skrivskyddet under Inställningar.",
-    settings: "Inställningar", set_features: "Funktioner", set_more: "Mer", read_only_d: "Blockerar alla skrivningar till hubben. Läsning fungerar som vanligt.",
+    read_only: "Endast visning", read_only_note: "Hubben är endast visande: panelen visar lägen men kan inte styra något. Tillåt styrning under Inställningar.",
+    settings: "Inställningar", set_features: "Funktioner", set_more: "Mer", read_only_d: "Endast visning blockerar alla skrivningar till hubben. Läsning fungerar som vanligt. Tryck för att ändra.",
     set_configure: "Ändra inställningar", set_configure_d: "Adress, entitetsnamn, gardinriktning", report_problem_d: "Ett färdigt mejl till supporten", set_repairs: "Meddelanden och reparationer",
-    set_repairs_d: "Sådant som behöver din uppmärksamhet", set_note: "När du slår på eller av skrivskydd laddas integrationen om en kort stund.",
+    set_repairs_d: "Sådant som behöver din uppmärksamhet", set_note: "När du växlar mellan styrning tillåten och endast visning laddas integrationen om en kort stund.",
     hub: "Hubb", host: "Adress", connection: "Anslutning", access_mode: "Åtkomst", version: "Programversion", spec_revision: "API-revision",
     hubkey: "HubKey giltig till", hubkey_label: "HubKey", token: "Molninloggning giltig till", days_left: "{0} dygn kvar", renewed: "förnyas automatiskt",
     invert: "Gardiner omvända", yes: "ja", no: "nej", connection_7d: "Anslutning, 7 dygn",
@@ -93,7 +103,12 @@ const STR = {
   },
   fi: {
     not_answering: "{0} ei vastaa", no_answer: "ei vastaa", unnamed: "Nimetön laite", today: "tänään", active_now: "Päällä nyt", cloud_login: "Pilvikirjautuminen", from_meter: "sähkömittarista", now: "nyt", seen: "viimeksi", local: "paikallinen", cloud: "pilven kautta", full: "täysi ohjaus", ro_mode: "vain luku", lights_on_sub: "{0} / {1} päällä",
-    home: "Koti", sensors: "Anturit", rules: "Säännöt", tech: "Tekniikka", diagnostics: "Diagnostiikka",
+    all_off: "Kaikki pois", lamps_one: "1 valo ei tavoitettavissa, usein sammutettu seinäkatkaisijasta", lamps_many: "{0} valoa ei tavoitettavissa, usein sammutettu seinäkatkaisijasta",
+    lamps_title: "Valot, joita ei tavoiteta", lamps_note: "Keskitin ei tiedä, miksi valo ei vastaa. Usein se on sammutettu seinäkatkaisijasta.", all_devices: "Kaikki laitteet",
+    control_allowed: "Ohjaus sallittu", view_only: "Vain katselu", confirm_unlock: "Sallitaanko keskittimen ohjaus Home Assistantista?", confirm_lock: "Muutetaanko keskitin vain katseltavaksi?",
+    g_temperature: "Lämpötila", g_humidity: "Kosteus", g_air: "Ilmanlaatu", g_motion: "Liike", g_doors: "Ovet ja ikkunat", g_leak: "Vuoto ja savu",
+    g_power: "Pistorasiat ja teho", g_pressure: "Ilmanpaine", g_other: "Muut", st_clear: "Rauhallinen", st_motion: "Liikettä", st_wet: "Vuoto", st_dry: "Kuiva", st_smoke: "Savu", st_ok: "OK",
+    home: "Yleiskatsaus", sensors: "Anturit", rules: "Säännöt", tech: "Tekniikka", diagnostics: "Diagnostiikka",
     other: "Muut", scenes: "Tilanteet", lights_on: "Valot", power_now: "Teho", offline: "Ei yhteyttä",
     all_ok: "kaikki tavoitettavissa", of_devices: "/ {0} laitetta", of_lights: "/ {0} valoa", sockets: "mittaavaa laitetta",
     on: "Päällä", off: "Pois", open: "Auki", closed: "Kiinni", opening: "Avautuu", closing: "Sulkeutuu",
@@ -101,10 +116,10 @@ const STR = {
     no_controls: "Täällä ei ole ohjattavaa. Mittaukset ovat Anturit-välilehdellä.",
     no_sensors: "Antureita ei löytynyt.", no_rules: "Tässä keskittimessä ei ole sääntöjä.",
     rules_help: "Säännöt toimivat keskittimessä, myös kun Home Assistant ei ole käynnissä. Kun kytket säännön pois tästä, se kytkeytyy pois keskittimessä.",
-    read_only: "Vain luku", read_only_note: "Keskitin on vain luku -tilassa: näkymä näyttää tilat mutta ei voi ohjata mitään. Kytke tila pois Asetukset-välilehdeltä.",
-    settings: "Asetukset", set_features: "Toiminnot", set_more: "Lisää", read_only_d: "Estää kaiken kirjoittamisen keskittimeen. Lukeminen toimii edelleen.",
+    read_only: "Vain katselu", read_only_note: "Keskitin on vain katselutilassa: näkymä näyttää tilat mutta ei voi ohjata mitään. Salli ohjaus Asetukset-välilehdellä.",
+    settings: "Asetukset", set_features: "Toiminnot", set_more: "Lisää", read_only_d: "Vain katselu estää kaiken kirjoittamisen keskittimeen. Lukeminen toimii edelleen. Vaihda napauttamalla.",
     set_configure: "Muuta asetuksia", set_configure_d: "Osoite, entiteettien nimet, verhojen suunta", report_problem_d: "Valmis viesti tukeen", set_repairs: "Ilmoitukset ja korjaukset",
-    set_repairs_d: "Asiat, jotka tarvitsevat huomiotasi", set_note: "Kun vain luku -tila kytketään päälle tai pois, integraatio latautuu hetkeksi uudelleen.",
+    set_repairs_d: "Asiat, jotka tarvitsevat huomiotasi", set_note: "Kun vaihdetaan ohjaus sallittu- ja vain katselu -tilan välillä, integraatio latautuu hetkeksi uudelleen.",
     hub: "Keskitin", host: "Osoite", connection: "Yhteys", access_mode: "Käyttö", version: "Laiteohjelmisto", spec_revision: "API-versio",
     hubkey: "HubKey voimassa", hubkey_label: "HubKey", token: "Pilvikirjautuminen voimassa", days_left: "{0} vrk jäljellä", renewed: "uusitaan automaattisesti",
     invert: "Verhot käänteisesti", yes: "kyllä", no: "ei", connection_7d: "Yhteys, 7 vrk",
@@ -152,7 +167,7 @@ const fmtJs = (l) => `((v, d) => { const loc = (typeof hass !== 'undefined' && h
 // id (hub_<device id>_<key>), or the platform for the entity that has none (hub_<device id>).
 const CONTROL_KEYS = ["light", "switch", "climate", "cover", "fan", "valve"];
 const STATUS_KEYS = ["power", "target_temperature", "cover_position", "valve_opening", "ventilation_mode", "fan_speed", "aircon_mode"];
-const BADGE_KEYS = ["temperature", "humidity", "co2"];
+const BADGE_KEYS = ["temperature"];       // the room heading shows the temperature only (a longer row is cut on a phone)
 const MEASURE_KEYS = ["temperature", "humidity", "co2", "pressure", "lux", "active_power", "active_current", "energy_today",
   "heating_demand", "analog_value"];
 const BINARY_KEYS = ["motion", "contact", "moisture", "smoke", "siren", "twilight"];
@@ -184,7 +199,8 @@ function luxStat({ entity, name, icon, valueJs, textJs, subJs, zones, update }) 
         { background: OFF_BG }, { border: FLAT_EDGE },
       ],
       grid: [{ "grid-template-areas": "\"i n\" \"val val\" \"sub sub\"" }, { "grid-template-columns": "26px 1fr" },
-        { "grid-template-rows": "auto 1fr auto" }, { "column-gap": "6px" }],
+        { "grid-template-rows": "auto 1fr auto" }, { "column-gap": "6px" }, { "justify-items": "start" }, { "align-items": "center" }, { "text-align": "left" }],
+      img_cell: [{ "justify-self": "start" }, { width: "22px" }, { height: "22px" }, { margin: "0" }],
       icon: [{ width: "22px" }, { color: `[[[ ${z} return 'rgb(' + c + ')'; ]]]` }],
       name: [{ "justify-self": "start" }, { "text-align": "left" }, { "font-size": "13px" }, { "font-weight": "600" },
         { "line-height": "1.25" }, { "white-space": "normal" }, { overflow: "hidden" }, { display: "-webkit-box" },
@@ -229,14 +245,15 @@ const reportAction = { action: "navigate", navigation_path: REPORT_PATH };
 
 // A device tile whose edge and icon take the colour while active. rgbJs / onJs / stJs / infoJs are JavaScript
 // expressions evaluated by button-card with `entity` in scope.
-function luxTile({ entity, name, rgbJs, onJs, stJs, infoJs, infoText, tap, compact, row }) {
+// fillJs: a JavaScript expression for a level 0-100 (or null): the tile is filled from below up to it, so that a dim lamp and a bright one differ
+function luxTile({ entity, name, rgbJs, onJs, stJs, infoJs, infoText, tap, compact, row, icon, fillJs }) {
   const on = `(entity && (${onJs}))`;
   const z = compact
     ? { pad: "10px 10px 9px", minH: "84px", icon: "22px", col: "24px", name: "12px", st: "15px", st_w: "500" }
     : row ? { pad: "10px 14px", minH: "56px", icon: "24px", col: "30px", name: "14px", st: "15px", st_w: "600" }
     : { pad: "12px 14px", minH: "96px", icon: "26px", col: "30px", name: "13px", st: "22px", st_w: "300" };
   return {
-    type: "custom:button-card", entity, name, show_state: false, triggers_update: [entity],
+    type: "custom:button-card", entity, name, show_state: false, triggers_update: [entity], ...(icon ? { icon } : {}),
     tap_action: tap || { action: "more-info" }, hold_action: { action: "more-info" },
     custom_fields: {
       st: `[[[ if (!entity) return '–'; return ${stJs}; ]]]`,
@@ -246,7 +263,9 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, infoJs, infoText, tap, compa
     styles: {
       card: [{ padding: z.pad }, { "border-radius": "18px" }, { height: "100%" }, { "min-height": z.minH },
         { transition: "all 0.35s ease" },
-        { background: OFF_BG },
+        { background: fillJs
+          ? `[[[ const f = ${on} ? (${fillJs}) : null; return f == null ? '${OFF_BG}' : 'linear-gradient(to top, rgba(' + (${rgbJs}) + ',0.30) ' + f + '%, transparent ' + f + '%), ${OFF_BG}'; ]]]`
+          : OFF_BG },
         { border: `[[[ if (!${on}) return '${FLAT_EDGE}'; return '1px solid rgba(' + (${rgbJs}) + ',0.7)'; ]]]` }],
       grid: compact
         ? [{ "grid-template-areas": "\"i\" \"n\" \"st\"" }, { "grid-template-columns": "1fr" },
@@ -277,7 +296,7 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, infoJs, infoText, tap, compa
 const words = (l) => JSON.stringify(Object.fromEntries(
   ["on", "off", "open", "closed", "opening", "closing", "heating", "cooling", "idle", "unavailable"].map((k) => [k, T(l, k)])));
 
-function controlTile(key, entity, name, l, readOnly) {
+function controlTile(key, entity, name, l, readOnly, plug) {
   const w = `(${words(l)})`;
   const toggle = readOnly ? { action: "more-info" } : { action: "toggle" };
   const num = (expr, digits) => `${fmtJs(l)}(${expr}, ${digits})`;
@@ -285,10 +304,12 @@ function controlTile(key, entity, name, l, readOnly) {
   switch (key) {
     case "light":
       return luxTile({ compact: true, entity, name, tap: toggle, rgbJs: "'255,179,0'", onJs: "entity.state === 'on'",
+        fillJs: "(entity.attributes.brightness != null ? Math.max(4, Math.min(100, Math.round(entity.attributes.brightness / 2.55))) : null)",
         stJs: `${unavailable}(entity.state !== 'on' ? ${w}.off : (entity.attributes.brightness != null ? Math.max(1, Math.round(entity.attributes.brightness / 2.55)) + ' %' : ${w}.on))` });
     case "switch":
     case "power":
       return luxTile({ compact: true, entity, name, tap: key === "power" ? { action: "more-info" } : toggle, rgbJs: "'77,182,172'",
+        ...(plug ? { icon: "mdi:power-plug" } : {}),
         onJs: "entity.state === 'on'", stJs: `${unavailable}(entity.state === 'on' ? ${w}.on : ${w}.off)` });
     case "climate":
       return luxTile({ compact: true, entity, name,
@@ -370,7 +391,7 @@ function shortName(hass, id, h, isRule) {
   return n || id;
 }
 
-// When a device was last seen, short and relative: "today 03:00", "yesterday 22:10", "2 days ago", in the language of
+// When a device was last seen, short and relative: "today 03:00", "yesterday 22:10", else "28 Dec 19:31", in the language of
 // Home Assistant. Pure and self-contained (it is also pasted into a button-card template; tests/js/run-hub-templates.mjs
 // tests it). `now` is a Date or a timestamp; an unreadable time gives "".
 function relTime(iso, now, language) {
@@ -379,8 +400,61 @@ function relTime(iso, now, language) {
   const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const days = Math.round((day(n) - day(t)) / 86400000);
   const hm = new Intl.DateTimeFormat(language || "en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t);
-  const word = new Intl.RelativeTimeFormat(language || "en", { numeric: days <= 1 ? "auto" : "always" }).format(-days, "day");
-  return days <= 1 ? word + " " + hm : word;
+  // today and yesterday in words, anything older as a date ("28 Dec 19:31"): the one date format of the dashboards
+  if (days > 1) return shortDate(t, language, true);
+  return new Intl.RelativeTimeFormat(language || "en", { numeric: "auto" }).format(-days, "day") + " " + hm;
+}
+
+
+// Short month names for the templates that Home Assistant renders on the server (Jinja has no localised month names).
+const MONTHS = {
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  sv: ["jan", "feb", "mars", "apr", "maj", "juni", "juli", "aug", "sep", "okt", "nov", "dec"],
+  fi: ["tammi", "helmi", "maalis", "huhti", "touko", "kesä", "heinä", "elo", "syys", "loka", "marras", "joulu"],
+};
+// One date format on every Cozify dashboard: the day, then the short name of the month in the language of Home Assistant
+// ("28 Dec", with a time "28 Dec 19:31", with the year "28 Dec 2027"). Pure and self-contained (it is pasted into templates).
+function shortDate(value, language, withTime, withYear) {
+  const t = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(t.getTime())) return "";
+  const month = new Intl.DateTimeFormat(language || "en", { month: "short" }).format(t).replace(/\.$/, "");
+  let out = t.getDate() + " " + month;
+  if (withYear) out += " " + t.getFullYear();
+  if (withTime) out += " " + new Intl.DateTimeFormat(language || "en", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(t);
+  return out;
+}
+
+// The icon of a room: the icon of the Home Assistant area when it has one, else from the room type the hub reports, else from
+// a word in the name (English, Swedish, Finnish), else a neutral door.
+const ROOM_WORDS = [
+  ["mdi:silverware-fork-knife", /kitchen|k[öo]k|keitti[öo]/i], ["mdi:bed", /bed ?room|sovrum|makuuhuone|\bmh\b/i],
+  ["mdi:shower", /bath|toilet|wc|\bbad|badrum|dusch|kylpyhuone|suihku|\bpesu/i], ["mdi:garage", /garage|garaasi|autotalli|\btalli\b/i],
+  ["mdi:balcony", /balcon|balkong|parveke/i], ["mdi:desk", /office|study|arbets|kontor|työhuone|toimisto/i],
+  ["mdi:door", /hall\b|entr|hallway|f[öo]rstuga|\bhall\b|eteinen|kuisti/i], ["mdi:sofa", /living|lounge|vardagsrum|olohuone|\btv/i],
+  ["mdi:hot-tub", /sauna|bastu/i], ["mdi:tree", /outdoor|outside|garden|yard|terrace|patio|ute|utomhus|tr[äa]dg[åa]rd|pihalla|piha|ulko|terassi/i],
+];
+function roomIcon(areaIcon, roomType, name) {
+  if (areaIcon) return areaIcon;
+  for (const text of [roomType, name]) {
+    if (!text) continue;
+    for (const [icon, re] of ROOM_WORDS) if (re.test(String(text))) return icon;
+  }
+  return "mdi:door";
+}
+
+// A device name that is a product name (a brand or a model number) tells nothing a person asks for: the room is the name then.
+// A name is a product name only when EVERY word in it is a measurement, a brand, a generic device word, a model or a serial. Any
+// other word (Fridge, Living Room, Garage ...) makes it a name a person gave, and it stays the name.
+const MEASURE_WORD = /^(?:t|h|rh|co2?|pm\d*(?:\.\d)?|tvoc|voc|lux|temp|temperature|hum|humidity|pressure)$/i;
+const GENERIC_WORD = /^(?:sn|serial|sensor|thermometer|motion|meter|han|hub|plug|tag|dev|mobile|ui|v\d+)$/i;
+const BRAND_WORD = /^(?:shelly|aqara|philips|hue|ikea|tradfri|xiaomi|sonoff|tuya|fibaro|zigbee|z|wave|eurotronic|heatit|zemismart|netatmo|ruuvi|ruuvitag|nous|moes|lidl|innr|osram|ledvance|cozify)$/i;
+const SERIAL_WORD = /^(?:\d+|(?=[a-f]*\d)[0-9a-f]{6,}|(?=[a-z0-9]*\d)[a-z0-9]{4,}|[a-z]{1,6}\d{2,}[a-z0-9]*|\d+[a-z]+\d*)$/i;
+function isProductName(name) {
+  // the test build's " (dev)" suffix and an HTML-escaped "&" are not part of the name
+  const n = String(name || "").replace(/\s*\(dev\)\s*$/i, "").replace(/&amp;/gi, "&").trim();
+  if (!n) return true;
+  const words = n.split(/[^A-Za-z0-9.]+/).filter(Boolean);
+  return words.every((w) => MEASURE_WORD.test(w) || GENERIC_WORD.test(w) || BRAND_WORD.test(w) || SERIAL_WORD.test(w));
 }
 
 // The scene buttons: the home scene first (its name or id has "home", or the word in Swedish and Finnish), the others
@@ -426,7 +500,7 @@ const hasControl = (d) => ["switch", "light", "power", "climate"].some((k) => d.
 // The very top of Home: a flame and the name of every large consumer that is on (no watts) and, when
 // devices stop answering, one small red chip that opens Diagnostics. Each card disappears when empty.
 const chipHtml = (rgb, icon, textJs) => `'<span style="${CHIP(rgb)}"><ha-icon icon="${icon}" style="--mdc-icon-size:16px;color:rgb(${rgb})"></ha-icon>' + ${textJs} + '</span>'`;
-function chipCard({ update, htmlJs, tap }) {
+function chipCard({ update, htmlJs, tap, align, columns }) {
   return {
     type: "custom:button-card", entity: update[0], triggers_update: update, show_name: false, show_icon: false,
     show_state: false, tap_action: tap || { action: "none" }, hold_action: { action: "none" },
@@ -435,9 +509,9 @@ function chipCard({ update, htmlJs, tap }) {
       card: [{ background: "none" }, { border: "none" }, { "box-shadow": "none" }, { padding: "0" }, { overflow: "visible" },
         { display: `[[[ ${htmlJs.replace(/return /g, "const __r = ")}; return __r ? 'block' : 'none'; ]]]` }],
       grid: [{ "grid-template-areas": "\"chips\"" }],
-      custom_fields: { chips: [{ "justify-self": "start" }] },
+      custom_fields: { chips: [{ "justify-self": align || "start" }] },
     },
-    grid_options: { columns: "full", rows: "auto" },
+    grid_options: { columns: columns || "full", rows: "auto" },
   };
 }
 
@@ -447,7 +521,10 @@ function statusCards(h, l, diagnosticsPath) {
   const consumers = h.devices.filter((d) => d.entities.active_power && hasControl(d))
     .map((d) => ({ n: esc(d.name), p: d.entities.active_power }));
   const heaters = h.devices.filter((d) => d.entities.climate).map((d) => ({ n: esc(d.name), c: d.entities.climate }));
-  const reach = h.devices.map((d) => d.entities.reachable).filter(Boolean);
+  // Lamps are often switched off at the wall: a lamp that does not answer is no fault. They are counted apart, calmly in grey,
+  // and with wording that claims no more than the hub knows. Other devices that do not answer stay a red warning.
+  const reachOf = (pred) => h.devices.filter((d) => !isPhoneApp(d)).filter(pred).map((d) => d.entities.reachable).filter(Boolean);
+  const reachLamps = reachOf((d) => d.entities.light), reach = reachOf((d) => !d.entities.light);
   const cards = [];
   const active = [...consumers.map((x) => x.p), ...heaters.map((x) => x.c)];
   if (active.length) {
@@ -458,13 +535,34 @@ function statusCards(h, l, diagnosticsPath) {
       for (const x of H) { if (((states[x.c] || {}).attributes || {}).hvac_action === 'heating' && !on.includes(x.n)) on.push(x.n); }
       return on.length ? '<div style="display:flex;flex-wrap:wrap;gap:8px">' + on.map((n) => ${chipHtml("255,112,67", "mdi:fire", "n")}).join('') + '</div>' : '';` }));
   }
+  const tapTo = diagnosticsPath ? { action: "navigate", navigation_path: diagnosticsPath } : null;
   if (reach.length) {
-    cards.push(chipCard({ update: reach, tap: diagnosticsPath ? { action: "navigate", navigation_path: diagnosticsPath } : null, htmlJs: `
+    cards.push(chipCard({ update: reach, tap: tapTo, htmlJs: `
       const n = ${JSON.stringify(reach)}.filter((id) => (states[id] || {}).state === 'off').length;
       return n ? ${chipHtml("239,83,80", "mdi:lan-disconnect", `'${T(l, "not_answering")}'.replace('{0}', n) + ' ›'`)} : '';` }));
   }
+  if (reachLamps.length) {
+    cards.push(chipCard({ update: reachLamps, tap: tapTo, htmlJs: `
+      const n = ${JSON.stringify(reachLamps)}.filter((id) => (states[id] || {}).state === 'off').length;
+      return n ? ${chipHtml("144,164,174", "mdi:lightbulb-off-outline", `(n === 1 ? '${T(l, "lamps_one")}' : '${T(l, "lamps_many")}'.replace('{0}', n)) + ' ›'`)} : '';` }));
+  }
   return cards;
 }
+
+// "All off" of a room: switches off the lamps of that room and nothing else (no plugs, no other room): light.turn_off on exactly
+// the room's lamp entities. Shown only while one of them is on and the hub allows control.
+const allOffAction = (lamps) => ({ action: "perform-action", perform_action: "light.turn_off", target: { entity_id: lamps } });
+function allOffCard(lamps, l) {
+  return chipCard({ update: lamps, tap: allOffAction(lamps), align: "end", columns: 4, htmlJs: `
+    const on = ${JSON.stringify(lamps)}.some((id) => (states[id] || {}).state === 'on');
+    return on ? ${chipHtml("255,179,0", "mdi:lightbulb-off-outline", `'${T(l, "all_off")}'`)} : '';` });
+}
+// every on/off device that is not a lamp is shown with the plug icon (a socket, or a switch without an outlet class)
+// The hub's phone-app entries ("Mobile UI") are devices that have only a connectivity entity and give no manufacturer and no
+// model. They come and go with the phone, so they are no fault: left out of the faults and the not-answering count, kept in the full list.
+// A device with any other entity, or with a manufacturer or a model, is never left out.
+const isPhoneApp = (d) => { const keys = Object.keys(d.entities || {}); return keys.length === 1 && keys[0] === "reachable" && !d.manufacturer && !d.model; };
+const isPlug = (d) => d.type === "POWER_SOCKET" || (!!d.entities.switch && !d.entities.light);
 
 // Section cards placed on the 12-column section grid: 4 = three per row on a phone.
 const sized = (card, columns) => ({ ...card, grid_options: { columns, rows: "auto" } });
@@ -519,26 +617,53 @@ function homeView(h, l, lux, hass, advanced) {
       ? luxButton({ name: shortName(hass, id, h), icon: "mdi:palette", rgb: "171,71,188", tap_action: run(id), entity: id })
       : { type: "tile", entity: id, name: shortName(hass, id, h), tap_action: run(id), hide_state: true }, 6)));
   }
-  if (top.length) sections.push({ type: "grid", cards: top, column_span: 2 });
+  if (top.length) sections.push({ type: "grid", cards: top, column_span: 3 });
 
+  // Rooms. Every section is three tiles wide (a tile is 4 of the 12 columns). A room with more than three tiles has a section of its
+  // own (full rows of three); a room of up to three tiles shares a section with others while their tiles fit in one row of three
+  // (2 + 1, 1 + 1 + 1, a room of three alone), first fit in the order of the rooms. A room with no visible tile is left out.
+  const answers = (id) => { const st = hass && hass.states && hass.states[id]; return !st || st.state !== "unavailable"; };
+  const rooms = [];
   for (const [area, devices] of byArea(h.devices, l)) {
-    const controls = devices.flatMap((d) => controlsOf(d, h.read_only).map(([k, id]) => [k, id, d.name]));
-    if (!controls.length) continue;
+    const controls = devices.flatMap((d) => controlsOf(d, h.read_only).map(([k, id]) => [k, id, d.name, isPlug(d)]));
+    if (controls.length) rooms.push({ area, devices, controls, shown: controls.filter(([, id]) => answers(id)).length });
+  }
+  const bundles = [], later = [];
+  for (const r of rooms) {
+    if (!r.shown) { later.push(r); continue; }       // nothing visible now: a section of its own at the end, shown when a tile appears
+    if (!lux || r.shown > 3) { bundles.push({ rooms: [r], size: 99 }); continue; }
+    const fit = bundles.find((b) => b.size + r.shown <= 3);
+    if (fit) { fit.rooms.push(r); fit.size += r.shown; } else bundles.push({ rooms: [r], size: r.shown });
+  }
+  const roomHead = (r, alone) => {
+    const { area, devices, controls } = r;
     // a fridge or freezer must not stand in for the room's temperature
     const badges = BADGE_KEYS.flatMap((k) => {
       const id = devices.filter((d) => !COLD_STORAGE.test(d.name)).map((d) => d.entities[k]).find(Boolean);
       return id ? [{ type: "entity", entity: id, show_state: true, show_icon: true,
         visibility: [{ condition: "state", entity: id, state_not: "unavailable" }] }] : [];
     });
-    // devices that do not answer are left out here (they are listed under Diagnostics);
-    // a room where nothing answers disappears
-    sections.push({
-      type: "grid",
-      visibility: [{ condition: "or", conditions: controls.map(([, id]) => ({ condition: "state", entity: id, state_not: "unavailable" })) }],
-      cards: [heading(area, areaIcon(devices), badges),
-        ...controls.map(([k, id, name]) => whenAvailable(
-          lux ? sized(controlTile(k, id, name, l, h.read_only), 4) : sized(plainControl(k, id, name), 6), id))],
-    });
+    const lamps = devices.map((d) => d.entities.light).filter(Boolean);
+    const withAllOff = lux && !h.read_only && lamps.length > 0;
+    // a room that shares its section has the All off button as a heading badge (an icon); a room of its own has the chip
+    if (withAllOff && !alone) badges.push({ type: "entity", entity: lamps[0], icon: "mdi:lightbulb-off-outline", show_state: false, show_icon: true, color: "amber",
+      tap_action: allOffAction(lamps), visibility: [{ condition: "or", conditions: lamps.map((id) => ({ condition: "state", entity: id, state: "on" })) }] });
+    const icon = roomIcon((devices.find((d) => d.area_icon) || {}).area_icon, (devices.find((d) => d.room_type) || {}).room_type, area);
+    const head = heading(area, icon, badges);
+    const columns = alone ? (withAllOff ? 8 : 12) : 4 * r.shown;
+    return [{ ...head, grid_options: { columns, rows: "auto" } }, ...(withAllOff && alone ? [allOffCard(lamps, l)] : [])];
+  };
+  const tiles = (r) => r.controls.map(([k, id, name, plug]) => whenAvailable(
+    lux ? sized(controlTile(k, id, name, l, h.read_only, plug), 4) : sized(plainControl(k, id, name), 6), id));
+  for (const b of bundles) {
+    const alone = b.rooms.length === 1;
+    sections.push({ type: "grid", cards: [...b.rooms.flatMap((r) => roomHead(r, alone)), ...b.rooms.flatMap(tiles)] });
+  }
+  // rooms where no tile answers now: heading and tiles together in a section that shows as soon as one tile answers (no empty heading, no gap)
+  for (const r of later) {
+    sections.push({ type: "grid",
+      visibility: [{ condition: "or", conditions: r.controls.map(([, id]) => ({ condition: "state", entity: id, state_not: "unavailable" })) }],
+      cards: [...roomHead(r, true), ...tiles(r)] });
   }
   return { title: T(l, "home"), path: "home", type: "sections", max_columns: 3, sections };
 }
@@ -546,49 +671,98 @@ function homeView(h, l, lux, hass, advanced) {
 const PRIMARY = ["temperature", "active_power", "co2", "humidity", "lux", "pressure", "analog_value", "heating_demand",
   "active_current", "energy_today"];
 
-// One tile per device: the main measurement large, the others on the line below.
-function deviceSensorTile(d, keys, l) {
-  const primary = PRIMARY.find((k) => keys.includes(k)) || keys[0];
-  const rest = keys.filter((k) => k !== primary);
-  const ids = [primary, ...rest].map((k) => d.entities[k]);
-  // value with unit; watts from 1000 up as kW; '' when the value is missing (left out of the line below)
-  const fmt = (id, digits, dash) => `(() => { const s = states['${id}']; let v = s ? parseFloat(s.state) : NaN; ` +
-    `let u = s ? (s.attributes.unit_of_measurement || '') : ''; let d = ${digits}; ` +
-    `if (Number.isNaN(v)) return '${dash ? "–" : ""}'; if (u === 'W' && Math.abs(v) >= 1000) { v = v / 1000; u = 'kW'; d = 1; } ` +
-    `if (u === 'Pa') { v = v / 100; u = 'hPa'; } if (u === 'hPa') d = 0; if (u === 'kWh') d = Math.abs(v) < 9.95 ? 1 : 0; ` +
-    `return ${fmtJs(l)}(v, d) + (u ? ' ' + u : ''); })()`;
-  const digits = (k) => (["temperature", "pressure"].includes(k) ? 1 : 0);
-  return luxStat({
-    entity: d.entities[primary], name: d.name, icon: ICONS[primary], update: ids,
-    valueJs: "parseFloat(entity.state)",
-    textJs: fmt(d.entities[primary], digits(primary), true),
-    subJs: rest.length ? `[${rest.map((k) => {
-      const f = fmt(d.entities[k], digits(k), false);
-      return k === "energy_today" ? `((x) => (x ? x + ' ${T(l, "today")}' : ''))(${f})` : f;
-    }).join(", ")}].filter(Boolean).join(' · ')` : null,
-    zones: SENSOR_ZONES[primary] || [[1e12, "77,182,172"]],
-  });
+// The sensors as compact lists, grouped by what people ask. A device can be in several groups (a sensor with temperature and
+// humidity); a plug or meter is one row in "Plugs and power" with its energy of the day on the same row.
+const SENSOR_GROUPS = [
+  ["temperature", ["temperature"]], ["humidity", ["humidity"]], ["air", ["co2"]], ["motion", ["motion"]],
+  ["doors", ["contact"]], ["leak", ["moisture", "smoke", "siren"]], ["power", ["active_power", "energy_today"]],
+  ["pressure", ["pressure"]],
+  ["other", ["lux", "analog_value", "heating_demand", "active_current", "twilight"]],
+];
+const ROW_ICONS = { temperature: "mdi:thermometer", humidity: "mdi:water-percent", co2: "mdi:molecule-co2", motion: "mdi:motion-sensor",
+  contact: "mdi:door", moisture: "mdi:water-alert", smoke: "mdi:smoke-detector-variant", siren: "mdi:alarm-light", active_power: "mdi:flash",
+  energy_today: "mdi:lightning-bolt", lux: "mdi:brightness-5", pressure: "mdi:gauge", analog_value: "mdi:numeric", heating_demand: "mdi:radiator",
+  active_current: "mdi:current-ac", twilight: "mdi:weather-sunset" };
+
+// [{ group, rows: [{ key, entity, name, small, icon, extra }] }], only groups that exist. The room is the name when the device's
+// own name is a product name; otherwise the device name with the room as small text.
+function sensorGroups(h, l) {
+  const out = [];
+  for (const [group, keys] of SENSOR_GROUPS) {
+    const rows = [];
+    for (const d of h.devices) {
+      const room = d.area || "";
+      const main = !isProductName(d.name) || !room ? d.name : room;
+      const small = main === d.name ? room : "";
+      const usable = keys.filter((k) => d.entities[k]);
+      const first = usable[0];
+      if (!first) continue;
+      if (group === "power" && usable.length > 1) { rows.push({ key: "active_power", entity: d.entities.active_power, name: main, small, dev: d.name, extra: d.entities.energy_today }); continue; }
+      for (const k of usable) rows.push({ key: k, entity: d.entities[k], name: main, small, dev: d.name });
+    }
+    // two rows of a group with the same name (two sensors in one room): the device name tells them apart
+    for (const r of rows) if (rows.filter((o) => o.name === r.name).length > 1 && !r.small) r.small = r.dev || "";
+    if (rows.length) out.push({ group, rows });
+  }
+  return out;
+}
+
+function sensorPanel(g, l) {
+  const BIN = { motion: [T(l, "st_clear"), T(l, "st_motion")], contact: [T(l, "closed"), T(l, "open")], moisture: [T(l, "st_dry"), T(l, "st_wet")],
+    smoke: [T(l, "st_ok"), T(l, "st_smoke")], siren: [T(l, "off"), T(l, "on")] };
+  const update = g.rows.flatMap((r) => [r.entity, r.extra]).filter(Boolean);
+  const data = g.rows.map((r) => ({ k: r.key, e: r.entity, x: r.extra || null, n: html(r.name), s: html(r.small), i: ROW_ICONS[r.key] || "mdi:eye" }));
+  const body = `${PANEL_JS}
+    const R = ${JSON.stringify(data)}, BIN = ${JSON.stringify(BIN)}, TODAY = '${T(l, "today")}', ALARM = ['moisture', 'smoke', 'siren'];
+    const fmtN = ${fmtJs(l)};
+    const answers = (id) => id && states[id] && !['unavailable', 'unknown'].includes(states[id].state);
+    const num = (s, key) => { let v = parseFloat(s.state), u = (s.attributes || {}).unit_of_measurement || '';
+      let d = ['°C', '°F'].includes(u) ? 1 : 0;
+      if (u === 'W' && Math.abs(v) >= 1000) { v = v / 1000; u = 'kW'; d = 1; }
+      if (u === 'Pa') { v = v / 100; u = 'hPa'; }
+      if (u === 'kWh') d = Math.abs(v) < 9.95 ? 1 : 0;
+      return Number.isNaN(v) ? '–' : fmtN(v, d) + (u ? ' ' + u : ''); };
+    const value = (r) => { const s = states[r.e];
+      if (BIN[r.k]) { const on = s.state === 'on'; const rgb = on ? (ALARM.includes(r.k) ? RED : r.k === 'contact' ? AMBER : null) : null;
+        return [BIN[r.k][on ? 1 : 0], rgb, on]; }
+      let t = num(s, r.k); if (r.x && answers(r.x)) t += ' <span style="color:var(--secondary-text-color);font-weight:400">· ' + num(states[r.x], 'energy_today') + ' ' + TODAY + '</span>';
+      return [t, null, false]; };
+    const rows = R.filter((r) => answers(r.e)).map((r) => { const [t, rgb, on] = value(r);
+      const icon = r.k === 'contact' && on ? 'mdi:door-open' : r.i;
+      // a tap (or Enter / Space) on a row opens the more-info dialog of its entity
+      const open = "this.dispatchEvent(new CustomEvent('hass-more-info',{bubbles:true,composed:true,detail:{entityId:'" + r.e + "'}}))";
+      return '<div role="button" tabindex="0" onclick="' + open + '" onkeydown="if(event.key===\\'Enter\\'||event.key===\\' \\'){event.preventDefault();' + open + '}" style="cursor:pointer;display:flex;align-items:center;gap:10px;padding:5px 0;border-top:1px solid rgba(255,255,255,0.06)">' +
+        '<ha-icon icon="' + icon + '" style="--mdc-icon-size:20px;flex:none;color:' + (rgb ? 'rgb(' + rgb + ')' : 'var(--secondary-text-color)') + '"></ha-icon>' +
+        '<div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + r.n + (r.s ? ' <span style="color:var(--secondary-text-color);font-size:11px">' + r.s + '</span>' : '') + '</div>' +
+        '<div style="font-weight:600;white-space:nowrap' + (rgb ? ';color:rgb(' + rgb + ')' : '') + '">' + t + '</div></div>'; });
+    if (!rows.length) return '';
+    // the card eats pointer events (its own tap handling): the rows take them back, and nothing goes on to the card after the row's own handler ran
+    const stop = ['touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'click'].map((ev) => 'on' + ev + '="event.stopPropagation()"').join(' ');
+    return '<div ' + stop + ' style="pointer-events:auto">' +
+      '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color);margin-bottom:2px">${T(l, "g_" + g.group)}</div>' + rows.join('') + '</div>';`;
+  // the frame is only coloured by a state: red for a leak, smoke or siren that is on, amber for an open door or window
+  const alarmJs = `${JSON.stringify(g.rows.filter((r) => ["moisture", "smoke", "siren"].includes(r.key)).map((r) => r.entity))}.some((id) => (states[id] || {}).state === 'on') ? '239,83,80' : ` +
+    `${JSON.stringify(g.rows.filter((r) => r.key === "contact").map((r) => r.entity))}.some((id) => (states[id] || {}).state === 'on') ? '255,179,0' : '144,164,174'`;
+  const card = luxPanel({ entity: update[0], update, htmlJs: body, rgbJs: alarmJs });
+  card.styles.card.push({ padding: "10px 14px" });
+  card.styles.custom_fields.body.push({ "pointer-events": "auto" });
+  return card;
 }
 
 function sensorsView(h, l, lux) {
-  const sections = [];
-  for (const [area, devices] of byArea(h.devices, l)) {
-    // [card, main entity]: a tile whose device does not answer is hidden, and a room with nothing left disappears
-    const tiles = devices.flatMap((d) => {
-      const measures = MEASURE_KEYS.filter((k) => d.entities[k]);
-      const binaries = BINARY_KEYS.filter((k) => d.entities[k]);
-      if (!lux) return [...measures, ...binaries].map((k) => [{ type: "tile", entity: d.entities[k], name: d.name }, d.entities[k]]);
-      const primary = PRIMARY.find((k) => measures.includes(k)) || measures[0];
-      return [...(measures.length ? [[deviceSensorTile(d, measures, l), d.entities[primary]]] : []),
-        ...binaries.map((k) => [sensorTile(k, d.entities[k], d.name, l), d.entities[k]])];
-    });
-    if (!tiles.length) continue;
-    sections.push({ type: "grid",
-      visibility: [{ condition: "or", conditions: tiles.map(([, id]) => ({ condition: "state", entity: id, state_not: "unavailable" })) }],
-      cards: [heading(area, areaIcon(devices)), ...tiles.map(([c, id]) => whenAnswers(sized(c, 6), id))] });   // two per row, also on a phone
-  }
-  if (!sections.length) sections.push({ type: "grid", cards: [{ type: "markdown", content: T(l, "no_sensors") }] });
-  return { title: T(l, "sensors"), path: "sensors", type: "sections", max_columns: 3, sections };
+  const groups = sensorGroups(h, l);
+  const cards = [];
+  if (lux) groups.forEach((g) => cards.push(full(sensorPanel(g, l))));
+  else groups.forEach((g) => {
+    cards.push(heading(T(l, "g_" + g.group), "mdi:eye-outline"));
+    cards.push({ type: "entities", show_header_toggle: false, state_color: true,
+      entities: g.rows.map((r) => ({ entity: r.entity, name: r.small ? `${r.name} (${r.small})` : r.name })) });
+  });
+  if (!cards.length) cards.push({ type: "markdown", content: T(l, "no_sensors") });
+  // more than three groups: two columns on a wide screen (the first half left), one list in this order on a phone
+  const sections = cards.length > 3 && lux ? [{ type: "grid", cards: cards.slice(0, Math.ceil(cards.length / 2)) }, { type: "grid", cards: cards.slice(Math.ceil(cards.length / 2)) }]
+    : [{ type: "grid", cards }];
+  return { title: T(l, "sensors"), path: "sensors", type: "sections", max_columns: 2, sections };
 }
 
 function rulesView(h, l, lux, hass) {
@@ -636,7 +810,8 @@ function luxPanel({ entity, update, htmlJs, rgbJs }) {
     styles: {
       card: [{ padding: "14px 16px" }, { "border-radius": RADIUS },
         { background: OFF_BG },
-        { border: `[[[ return '1px solid rgba(' + (${rgbJs}) + ',0.5)'; ]]]` }],
+        // a coloured frame only means a state: amber (warning) or red (high); everything else is the neutral grey
+        { border: `[[[ const c = ${rgbJs}; return (c === '255,179,0' || c === '239,83,80') ? '1px solid rgba(' + c + ',0.6)' : '${FLAT_EDGE}'; ]]]` }],
       grid: [{ "grid-template-areas": "\"body\"" }],
       custom_fields: { body: [{ "justify-self": "stretch" }, { "text-align": "left" }, { "font-size": "14px" }, { "line-height": "1.45" },
         { "white-space": "normal" }, { "overflow-wrap": "break-word" }, { "min-width": "0" }] },
@@ -648,13 +823,11 @@ const PANEL_JS = `const dot = (rgb) => '<span style="display:inline-block;width:
     'background:rgb(' + rgb + ');margin-top:6px"></span>';
   const row = (rgb, html) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:3px 0">' + dot(rgb) + '<div>' + html + '</div></div>';
   const muted = (t) => '<span style="color:var(--secondary-text-color)">' + t + '</span>';
-  const when = (iso) => { const d = new Date(iso); const p = (n) => String(n).padStart(2, '0');
-    return d.getDate() + '.' + (d.getMonth() + 1) + '. ' + p(d.getHours()) + ':' + p(d.getMinutes()); };
   const GREEN = '102,187,106', RED = '239,83,80', AMBER = '255,179,0', GREY = '144,164,174';`;
 
 function techView(h, l, lux) {
   if (lux) return luxTechView(h, l);
-  const date = (ts) => `{{ (${ts} | timestamp_custom('%-d.%-m.%Y')) }} · ${T(l, "days_left", `{{ ((${ts} - as_timestamp(now())) / 86400) | round(0) | int }}`)}`;
+  const date = (ts) => `{{ (${ts} | timestamp_custom('%-d ') ~ ${JSON.stringify(MONTHS[l] || MONTHS.en)}[(${ts} | timestamp_custom('%-m') | int) - 1] ~ ${ts} | timestamp_custom(' %Y')) }} · ${T(l, "days_left", `{{ ((${ts} - as_timestamp(now())) / 86400) | round(0) | int }}`)}`;
   const tr = (id, map) => `{% set m = ${JSON.stringify(map)} %}{% set v = states('${id}') %}{{ m[v] if v in m else v }}`;
   const rows = [[T(l, "host"), h.host || "–"]];
   if (h.hub.connection) rows.push([T(l, "connection"), tr(h.hub.connection, { local: T(l, "local"), cloud: T(l, "cloud") })]);
@@ -683,7 +856,7 @@ function diagnosticsView(h, l, lux, problemReport) {
   const esc = (s) => String(s).replace(/[|*_`{}<>\\]/g, " ").replace(/'/g, "’");
   // when the hub last heard from a device that stopped answering
   const seen = (d) => (d.entities.reachable
-    ? `{% set t = state_attr('${d.entities.reachable}', 'last_seen') %}{{ ' · ${T(l, "seen")}\u00a0' ~ (t | as_datetime | as_local).strftime('%-d.%-m.\u00a0%H:%M') if t else '' }}`
+    ? `{% set t = state_attr('${d.entities.reachable}', 'last_seen') %}{{ ' · ${T(l, "seen")}\u00a0' ~ (t | as_datetime | as_local).strftime('%-d') ~ ' ' ~ ${JSON.stringify(MONTHS[l] || MONTHS.en)}[(t | as_datetime | as_local).month - 1] ~ (t | as_datetime | as_local).strftime(' %H:%M') if t else '' }}`
     : "");
   const offline = (d) => (d.entities.reachable ? `is_state('${d.entities.reachable}', 'off')` : "false");
   const low = (d) => (d.entities.battery_low ? `is_state('${d.entities.battery_low}', 'on')` : "false");
@@ -714,9 +887,11 @@ function settingsView(h, l, lux, problemReport) {
   const on = T(l, "on"), off = T(l, "off");
   const switches = h.hub.read_only ? [lux
     ? luxButton({ entity: h.hub.read_only, icon: "mdi:lock-outline", rgb: "100,181,246", desc: T(l, "read_only_d"),
-      nameJs: `${JSON.stringify(T(l, "read_only") + ": ")} + (entity.state === 'on' ? '${on}' : '${off}')`, tap_action: { action: "toggle" } })
-    : { type: "button", entity: h.hub.read_only, name: T(l, "read_only"), icon: "mdi:lock-outline", show_state: true,
-      tap_action: { action: "toggle" } }] : [];
+      // the switch is "read-only": on = view only, off = control allowed. Changing it asks first, in both directions.
+      nameJs: `(entity.state === 'on' ? ${JSON.stringify(T(l, "view_only"))} : ${JSON.stringify(T(l, "control_allowed"))})`,
+      tap_action: { action: "toggle", confirmation: { text: `[[[ return entity.state === 'on' ? ${JSON.stringify(T(l, "confirm_unlock"))} : ${JSON.stringify(T(l, "confirm_lock"))}; ]]]` } } })
+    : { type: "button", entity: h.hub.read_only, name: T(l, "view_only"), icon: "mdi:lock-outline", show_state: true,
+      tap_action: { action: "toggle", confirmation: { text: T(l, "confirm_unlock") } } }] : [];
   const link = (name, desc, icon, rgb, path) => (lux ? luxButton({ name, desc, icon, rgb, tap_action: open(path) })
     : { type: "button", name, icon, tap_action: open(path) });
   const cards = [
@@ -747,9 +922,10 @@ function luxTechView(h, l) {
     const line = (rgb, label, value) => '<div style="display:flex;gap:10px;align-items:flex-start;padding:4px 0;' +
       'border-bottom:1px solid rgba(255,255,255,0.06)">' + dot(rgb) +
       '<div style="flex:1;color:var(--secondary-text-color)">' + label + '</div><div style="text-align:right">' + value + '</div></div>';
+    const shortDate = ${shortDate.toString()};
     const exp = (ts) => { const days = Math.round((ts * 1000 - Date.now()) / 86400000); const d = new Date(ts * 1000);
       return [days > 7 ? GREEN : days > 2 ? AMBER : RED,
-        d.getDate() + '.' + (d.getMonth() + 1) + '.' + d.getFullYear() + '<br>' + muted(L.days_left.replace('{0}', days)) + '<br>' + muted(L.renewed)]; };
+        shortDate(d, '${l}', false, true) + '<br>' + muted(L.days_left.replace('{0}', days)) + '<br>' + muted(L.renewed)]; };
     let out = line(GREY, L.host, H.host);
     const c = st(H.conn); if (c) out += line(c === 'local' ? GREEN : AMBER, L.connection, c === 'local' ? L.local : c === 'cloud' ? L.cloud : c);
     const a = st(H.access); if (a) out += line(a === 'full' ? GREEN : AMBER, L.access_mode, a === 'full' ? L.full : L.ro_mode);
@@ -771,31 +947,45 @@ function luxTechView(h, l) {
 }
 
 function luxDiagnosticsView(h, l, problemReport) {
+  // Lamps are often switched off at the wall, so a lamp that does not answer is no fault: it is listed apart, in grey, and
+  // does not turn the frame red. Other devices that do not answer, and low batteries, come first.
   const devs = h.devices.filter((d) => d.entities.reachable || d.entities.battery_low)
-    .map((d) => ({ n: html(d.name), a: html(d.area || T(l, "other")), r: d.entities.reachable || null, b: d.entities.battery_low || null }));
+    .map((d) => ({ n: html(d.name), a: html(d.area || T(l, "other")), r: d.entities.reachable || null, b: d.entities.battery_low || null, lamp: !!d.entities.light, app: isPhoneApp(d) }));
   const update = devs.flatMap((d) => [d.r, d.b]).filter(Boolean);
-  const L = { battery: `${T(l, "battery")} ${T(l, "battery_low")}`, none: T(l, "no_problems") };
+  const L = { battery: `${T(l, "battery")} ${T(l, "battery_low")}`, none: T(l, "no_problems"), lamps: T(l, "lamps_title"), note: T(l, "lamps_note"),
+    all: T(l, "all_devices") };
   const common = `${PANEL_JS}
     const D = ${JSON.stringify(devs)}, L = ${JSON.stringify(L)};
+    const shortDate = ${shortDate.toString()};
     const relTime = ${relTime.toString()};
     const off = (d) => d.r && (states[d.r] || {}).state === 'off';
-    const low = (d) => d.b && (states[d.b] || {}).state === 'on';`;
-  const problems = `(() => { ${common} return D.some((d) => off(d) || low(d)); })()`;
+    const low = (d) => d.b && (states[d.b] || {}).state === 'on';
+    const fault = (d) => (off(d) && !d.lamp && !d.app) || low(d);`;
+  const problems = `(() => { ${common} return D.some(fault); })()`;
   const attention = `${common}
+    const seenAt = (d) => { const t = ((states[d.r] || {}).attributes || {}).last_seen; return t ? ' · ' + relTime(t, Date.now(), '${l}') : ''; };
     let out = '';
     for (const d of D) {
-      if (off(d)) { const t = ((states[d.r] || {}).attributes || {}).last_seen;
-        out += row(RED, '<b>' + d.n + '</b> ' + muted('· ' + d.a + (t ? ' · ' + relTime(t, Date.now(), '${l}') : ''))); }
+      if (off(d) && !d.lamp && !d.app) out += row(RED, '<b>' + d.n + '</b> ' + muted('· ' + d.a + seenAt(d)));
       if (low(d)) out += row(AMBER, '<b>' + d.n + '</b> ' + muted('· ' + d.a + ' · ' + L.battery));
     }
-    return out || row(GREEN, L.none);`;
+    if (!out) out = row(GREEN, L.none);
+    const lamps = D.filter((d) => d.lamp && off(d));
+    if (lamps.length) {
+      out += '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color);margin:12px 0 2px">' + L.lamps + ' (' + lamps.length + ')</div>';
+      out += lamps.map((d) => row(GREY, d.n + ' ' + muted('· ' + d.a + seenAt(d)))).join('');
+      out += '<div style="margin-top:4px">' + muted(L.note) + '</div>';
+    }
+    return out;`;
   const list = `${common}
     const areas = [];
     for (const d of D) { let g = areas.find((x) => x.a === d.a); if (!g) { g = { a: d.a, d: [] }; areas.push(g); } g.d.push(d); }
-    return areas.map((g) => '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color);margin:10px 0 4px">' + g.a + '</div>' +
+    const colour = (d) => (off(d) ? (d.lamp || d.app ? GREY : RED) : low(d) ? AMBER : GREEN);
+    return '<details><summary style="cursor:pointer;color:var(--secondary-text-color)">' + L.all + ' (' + D.length + ')</summary>' +
+      areas.map((g) => '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color);margin:10px 0 4px">' + g.a + '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:4px 14px">' + g.d.map((d) =>
-        '<span style="display:inline-flex;gap:7px;align-items:flex-start">' + dot(off(d) ? RED : low(d) ? AMBER : GREEN) + '<span>' + d.n + '</span></span>').join('') +
-      '</div>').join('');`;
+        '<span style="display:inline-flex;gap:7px;align-items:flex-start">' + dot(colour(d)) + '<span>' + d.n + '</span></span>').join('') +
+      '</div>').join('') + '</details>';`;
   return { title: T(l, "diagnostics"), path: "diagnostics", type: "sections", max_columns: 2,
     sections: [
       { type: "grid", cards: [heading(T(l, "problems"), "mdi:alert-circle-outline"),

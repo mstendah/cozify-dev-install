@@ -67,6 +67,18 @@ def _role(key: str, domain: str) -> str:
     return ROLES.get(key, key)
 
 
+def hub_device_type(data: dict[str, Any], dev_id: str) -> str | None:
+    """The type the hub gives a device (LIGHT, POWER_SOCKET ...), for the dashboard to tell kinds of devices apart."""
+    return ((data.get("devices") or {}).get(dev_id) or {}).get("type") or None
+
+
+def hub_room_type(data: dict[str, Any], dev_id: str) -> str | None:
+    """The type the hub gives the room of a device, when it gives one (lower case), for the dashboard's room icons."""
+    room_id = ((data.get("devices") or {}).get(dev_id) or {}).get("room_id")
+    kind = ((data.get("rooms") or {}).get(room_id) or {}).get("type") if room_id else None
+    return str(kind).lower() if isinstance(kind, str) and kind else None
+
+
 def _direct_power(ereg: er.EntityRegistry, han_links: dict[str, str]) -> dict[str, str]:
     """For each meter the hub reads that is also a Cozify HAN entry (han_link: matched by the uuid or the serial number the
     hub reports, never by name): the power sensor of that HAN entry. The dashboard shows the HAN's own reading, which is
@@ -89,6 +101,8 @@ def hubs(hass: HomeAssistant) -> list[dict[str, Any]]:
     for entry in entries(hass, KIND_HUB):
         hub_id = entry.data.get(CONF_HUB_ID) or entry.unique_id or ""
         hub_prefix = f"hub_{hub_id}_"
+        coordinator = entry.runtime_data if entry.state is ConfigEntryState.LOADED else None
+        hub_data = getattr(coordinator, "data", None) or {}
         hub: dict[str, str] = {}
         rules: list[str] = []
         scenes: list[str] = []
@@ -132,13 +146,16 @@ def hubs(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "name": device.name_by_user or device.name or dev_id,
                 "area": area.name if area else None,
                 "area_icon": area.icon if area else None,
+                "type": hub_device_type(hub_data, dev_id),
+                "room_type": hub_room_type(hub_data, dev_id),
+                "manufacturer": device.manufacturer,
+                "model": device.model,
                 "entities": {},
             })
             if ent.area_id and area and item["area"] is None:
                 item["area"], item["area_icon"] = area.name, area.icon
             item["entities"].setdefault(_role(key, ent.domain), ent.entity_id)
 
-        coordinator = entry.runtime_data if entry.state is ConfigEntryState.LOADED else None
         api = getattr(coordinator, "api", None)
         direct = _direct_power(ereg, getattr(coordinator, "han_links", None) or {})
         out.append({

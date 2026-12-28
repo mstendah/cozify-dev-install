@@ -9,7 +9,7 @@ export const HERO_INNER = `display:flex;flex-direction:column;align-items:center
 // subJs (HAN only): a small line under the label; the arc is then a little smaller so that all lines fit the fixed height.
 // arcPx (HAN only): the arc's width in px, the same for gauges with and without that line, so that gauges side by side show
 // arcs of one size at one height (the content then starts at the top instead of being centred). Without it nothing changes.
-export const makeLuxGauge = ({ luxPanel, sized }) => function luxGauge({ entity, update, valueJs, max, zones, textJs, label, subJs, arcPx }) {
+export const makeLuxGauge = ({ luxPanel, sized }) => function luxGauge({ entity, update, valueJs, max, zones, textJs, label, labelJs, subJs, arcPx }) {
   const zoneJs = `((v) => { if (Number.isNaN(v)) return '144,164,174'; const f = Math.max(0, Math.min(1, v / ${max})); return (${JSON.stringify(zones)}.find((z) => f <= z[0]) || ${JSON.stringify(zones)}.slice(-1)[0])[1]; })`;
   return sized(heroBox(luxPanel({ entity, update, rgbJs: `${zoneJs}(${valueJs})`, htmlJs: `
     const v = ${valueJs}; const zone = ${zoneJs};
@@ -24,7 +24,7 @@ export const makeLuxGauge = ({ luxPanel, sized }) => function luxGauge({ entity,
     const arcW = ${arcPx ? Number(arcPx) : "0"}, inner = '${HERO_INNER}' + (arcW ? 'justify-content:flex-start;' : '');
     return '<div style="' + inner + '"><svg viewBox="0 0 120 66" style="width:100%;max-width:' + (arcW || (sub ? 84 : 104)) + 'px;height:auto;flex:none">' + dim + lit +
       (known ? '<circle cx="' + K[0].toFixed(1) + '" cy="' + K[1].toFixed(1) + '" r="5.5" fill="rgb(' + c + ')" stroke="#fff" stroke-width="1.5"/>' : '') + '</svg>' +
-      '<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">' + ${textJs} + '</div>' + (arcW ? '<div style="line-height:15px">' + muted('${label}') + '</div>' : muted('${label}')) +
+      '<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">' + ${textJs} + '</div>' + (arcW ? '<div style="line-height:15px">' + muted(${labelJs || `'${label}'`}) + '</div>' : muted(${labelJs || `'${label}'`})) +
       (sub ? '<div style="margin-top:1px;' + (arcW ? 'line-height:15px' : '') + '">' + muted(sub) + '</div>' : '') + '</div>';` })), 4);
 };
 

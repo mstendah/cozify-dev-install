@@ -136,7 +136,11 @@ export function heroCard({ periodEntity, title, values, unit = "€", subs = nul
 export function periodCharts({ periodEntity, kind, title, chart: whole, texts = {} }) {
   const suffix = { ...TITLE_SUFFIX, ...(texts.suffix || {}) };
   const { overrides = {}, title_extra: extra = {}, ...chart } = whole;
-  return PERIODS.map((period) => {
+  return PERIODS.flatMap((period) => {
+    if (overrides[period] === null) return [];            // no chart for this period (it is shown elsewhere)
+    return [one(period)];
+  });
+  function one(period) {
     if (Array.isArray(overrides[period])) {
       return { type: "conditional", conditions: [{ condition: "state", entity: periodEntity, state: period }],
         card: { type: "vertical-stack", cards: overrides[period] } };
@@ -169,12 +173,12 @@ export function periodCharts({ periodEntity, kind, title, chart: whole, texts = 
       conditions: [{ condition: "state", entity: periodEntity, state: period }],
       card: { type: "vertical-stack", cards: [card] },
     };
-  });
+  }
 }
 
 // The whole tab in the standard order. Each part is a list of cards.
 export function costView({ title = "Cost", path = "cost", icon = "mdi:cash-multiple",
-  periodEntity, hero, now = [], charts = [], chartsHeading = "Consumption and price", history = [], texts = {} }) {
+  periodEntity, hero, now = [], charts = [], chartsHeading = "Consumption and price", shortHeading = null, history = [], historyGroups = null, texts = {} }) {
   const sections = [{
     type: "grid",
     cards: [
@@ -188,12 +192,24 @@ export function costView({ title = "Cost", path = "cost", icon = "mdi:cash-multi
     sections.push({
       type: "grid",
       cards: [
-        { type: "heading", heading: chartsHeading, heading_style: "title", icon: "mdi:chart-line" },
+        // shortHeading: { text, periods }: that heading for those periods (no price chart there), chartsHeading for the others
+        ...(shortHeading ? [
+          { type: "conditional", conditions: [{ condition: "or", conditions: shortHeading.periods.map((p) => ({ condition: "state", entity: periodEntity, state: p })) }],
+            card: { type: "heading", heading: shortHeading.text, heading_style: "title", icon: "mdi:chart-line" } },
+          { type: "conditional", conditions: [{ condition: "and", conditions: shortHeading.periods.map((p) => ({ condition: "state", entity: periodEntity, state_not: p })) }],
+            card: { type: "heading", heading: chartsHeading, heading_style: "title", icon: "mdi:chart-line" } }]
+          : [{ type: "heading", heading: chartsHeading, heading_style: "title", icon: "mdi:chart-line" }]),
         ...charts.flatMap((c) => periodCharts({ periodEntity, texts, ...c })),
       ],
     });
   }
-  if (history.length) {
+  if (historyGroups) {
+    // two groups of history cards: each is a section of its own, so on a wide screen the first is under the total (left) and the
+    // second under the charts (right), and on a phone they follow in this order
+    const [first, second] = historyGroups;
+    if (first.length) sections.push({ type: "grid", cards: [{ type: "heading", heading: texts.history || "History", heading_style: "title", icon: "mdi:history" }, ...first] });
+    if (second.length) sections.push({ type: "grid", cards: second });
+  } else if (history.length) {
     sections.push({
       type: "grid",
       cards: [{ type: "heading", heading: texts.history || "History", heading_style: "title", icon: "mdi:history" }, ...history],
