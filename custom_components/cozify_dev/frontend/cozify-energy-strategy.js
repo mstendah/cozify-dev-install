@@ -30,7 +30,7 @@ const TITLE = "Cozify Energy";
 
 const STR = {
   en: {
-    now: "Now", teach: "Teach", appliances: "Appliances", banner_n: "{0} things need a name", banner_n1: "1 thing needs a name", banner_d: "About a minute. Tap to answer.", teach_done: "Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today so far", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
+    now: "Now", overview: "Overview", teach: "Teach", appliances: "Appliances", banner_n: "{0} things need a name", banner_n1: "1 thing needs a name", banner_d: "About a minute. Tap to answer.", teach_done: "Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today so far", cost_usual: "A usual day {0}", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
     none_named: "No appliances named yet. Name an event below and it gets its own card here.", name_events: "Name events",
     pick: "Event to name", name: "Name", category: "Category", do_name: "Name it", do_ignore: "Ignore", unknown: "Unknown events",
     unknown_help: "Pick an event, write what it was and press Name it. Give the same name to the same appliance, even if the power differs.",
@@ -51,7 +51,7 @@ const STR = {
     opt_luxury: "Luxury cards (needs button-card from the Marketplace)", opt_entry_id: "Meter",
     when: "When", suggestion: "Suggestion", q_title: "What was it?",
     u_title: "How it is used", u_runs: "Runs about {0} times a day", u_runs_rare: "Has run {0} times in two weeks",
-    u_len: "for about {0} each time", u_every: "about every {0}", u_power: "draws about {0}", u_on: "on {0}", u_phase1: "on one phase",
+    u_len: "for about {0} each time", u_daily: "about once a day", u_dayn: "about every {0} days", u_everyh: "about every {0} hours", u_every: "about every {0}", u_power: "draws about {0}", u_on: "on {0}", u_phase1: "on one phase",
     u_phaseN: "on {0} phases", u_instant: "starts at full power at once", u_ramps: "ramps up slowly",
     u_resistive: "pure heat (no motor)", u_heat_part: "this is the heating part of its programme", u_motor: "has a motor or compressor", u_part_night: "mostly at night",
     u_part_morning: "mostly in the morning", u_part_day: "mostly in the daytime", u_part_evening: "mostly in the evening",
@@ -66,7 +66,7 @@ tell_changing: "changing power",
 tell_btn: "Tell about an appliance", tell_sub: "Something is running that was not recognised, or you want to add an appliance.", tell_name: "Name", tell_known: "Or pick one you have", tell_all: "Show all {0} names", tell_fewer: "Show fewer", tell_brand: "Brand (optional)", tell_model: "Model (optional)", tell_text: "What it is and how you use it (optional)", tell_when: "When?", tell_now: "It is on now", tell_used: "I just used it", tell_earlier: "Earlier", tell_add: "Just add it", tell_time: "When was it?", tell_which_on: "Which one is it?", tell_which_ev: "Which one was it?", tell_kw_since: "{0} since {1}", tell_ev_line: "{0} {1} · {2} · {3} min", tell_guessed: "guessed as {0}", tell_dont_see: "I don't see it", tell_none_on: "Nothing unrecognised is on right now. Say \"I don't see it\" to keep what you said.", tell_none_ev: "No event near that time. Say \"I don't see it\" to keep what you said.", tell_unclear_load: "This may be more than one appliance", tell_save: "Save", tell_cancel: "Cancel", tell_need_name: "Write a name first.", tell_fail: "Could not save it.", tell_r_pending: "Saved. When it switches off, it gets the name {0}.", tell_r_unseen: "Saved. The meter did not show it clearly, so nothing was named. I only link it later by asking you.", tell_r_added: "Added {0}.", tell_r_labelled: "Named {0} events as {1}.", tell_r_labelled1: "Named 1 event as {1}.", tell_r_changes: "Its power changes, so I can't recognise it by itself yet.", tell_r_unclear: "Several loads are on together, so I cannot tell them apart. Saved without naming anything.", tell_r_gone: "That one has just ended. Try again.", tell_r_undone: "Taken back.", tell_undo: "Undo", tell_said: "What you told me", tell_s_pending: "waiting for it to end", tell_s_applied: "named", tell_s_unseen: "kept, not linked", tell_s_added: "added", tell_s_undone: "taken back",
 mem_title: "What your home knows", mem_sub: "Facts you told the chat. It uses them in every later chat.", mem_empty: "Nothing yet. When you tell the chat something about your home, it is noted here.", mem_edit: "Edit", mem_delete: "Delete", mem_save: "Save", mem_cancel: "Cancel", mem_always: "always", mem_failed: "Could not change it.", mem_load_failed: "Could not load what your home knows.",
 noted: "Noted", p_always: "always", p_now: "now", p_from: "from", p_until: "until", p_unclear: "time not clear", checking: "Checking", ai_fallback_failed: "The AI service you chose for the chat did not answer, so the main one did.", ai_fallback_gone: "The AI service you chose for the chat is gone, so the main one answers.",
-ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to understand the appliances you describe.", ai_switch: "AI Assistant", ai_service: "AI service", ai_none: "No AI Task found in Home Assistant. Add one under Settings > Devices & services.", ai_pick: "Pick an AI service first.", ai_decide: "Tell clearly different appliances apart without asking you", ai_ask: "Suggest names and answer questions in the chat", ai_privacy: "Only what one request needs is sent to the AI service you pick: the numbers of the event, of the learning around it, the names of your appliances, and what you have told the chat. With a cloud service it leaves your home. Off keeps everything local.", ai_save: "Save", ai_saved: "Saved. The integration reloads for a moment.", ai_error: "Could not save. Only an administrator can change settings.", ai_failed: "Could not save. Check the AI service and try again.",
+ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to understand the appliances you describe.", ai_switch: "AI Assistant", ai_service: "AI service", ai_none: "No AI Task found in Home Assistant. Add one under Settings > Devices & services.", ai_pick: "Pick an AI service first.", ai_decide: "Tell clearly different appliances apart without asking you", ai_ask: "Suggest names and answer questions in the chat", ai_sent: "What is sent?", ai_privacy: "Only what one request needs is sent to the AI service you pick: the numbers of the event, of the learning around it, the names of your appliances, and what you have told the chat. With a cloud service it leaves your home. Off keeps everything local.", ai_save: "Save", ai_saved: "Saved. The integration reloads for a moment.", ai_error: "Could not save. Only an administrator can change settings.", ai_failed: "Could not save. Check the AI service and try again.",
     hh_title: "Your household", hh_sub: "A few answers help the learning. Leave out what does not apply.", hh_heating: "How the home is heated", hh_have: "What the home has", hh_model: "Brand and model (optional)", hh_save: "Save", hh_saved: "Saved. Reload the page to see it applied.", hh_error: "Could not save. Only an administrator can change settings.", hh_failed: "Could not save. Reload the page and try again.", heat_district: "District heating", heat_electric: "Direct electric heating", heat_heat_pump: "Heat pump", heat_other: "Other (wood, oil, gas)", kind_ev: "Electric car", kind_sauna: "Electric sauna", kind_air_heat_pump: "Air heat pump", kind_water_heater: "Electric water heater", kind_floor_heating: "Electric floor heating", kind_car_heater: "Car heater", kind_dishwasher: "Dishwasher", kind_washer: "Washing machine", kind_dryer: "Tumble dryer",
     d_tap: "Tap an appliance for its consumption and cost.", d_now: "Now", d_today: "Today", d_week: "7 days",
     d_month: "This month", d_measured: "Measured by the device itself", d_derived: "Seen in its own temperature",
@@ -95,7 +95,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     set_note: "The settings of appliance learning are in Change settings. Changing them reloads the integration for a moment.",
     disclaimer: "Cozify supports this integration on a best-effort basis. It is a contribution to the ecosystem by Cozify and open to the community for further development.",
     today_flow: "Where the electricity went today", flow_title: "Where it went", flow_week: "7 days", flow_month: "Month",
-    flow_unknown: "Unidentified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
+    flow_unknown: "Unidentified", flow_other: "Other, unidentified", flow_small: "Other", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
     q_waiting: "{0} more to name", t_all: "Show all", unused_today: "{0} not used today", unused_week: "{0} not used in 7 days", unused_month: "{0} not used this month",
     g_title: "{0} similar events", g_same: "{0} times on {1} between {2} and {3}: something drew about {4} for {5}", g_span: "{0} times between {1} {2} and {3} {4}: something drew about {5} for {6}",
     g_about: "about {0}", g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_s: "{0} s", g_r_runs: "{0} runs on {1} days. ", g_r_block1: "One steady block of about {0}.", g_r_blocks: "A steady block of about {0} each time.", g_r_heat: "A block of about {0}, then short pulses about every {1}.", g_r_pulses: "About {0} at a time, every {1}.", g_r_bursts: "Irregular bursts of about {0}.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
@@ -105,7 +105,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
     meter_h: "House meter", no_hints: "No hints yet.",
-    d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
+    fq_title: "What was this?", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
     d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
     d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
     d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
@@ -136,7 +136,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     pf_show: "Show the devices", pf_hide: "Hide the devices", pf_w: "{0} W", pf_none: "No device that measures its own power was found yet.",
   },
   sv: {
-    now: "Nu", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
+    now: "Nu", overview: "Översikt", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", cost_usual: "En vanlig dag {0}", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
     none_named: "Inga apparater döpta ännu. Döp en händelse nedan så får den ett eget kort här.", name_events: "Döp händelser",
     pick: "Händelse att döpa", name: "Namn", category: "Kategori", do_name: "Döp", do_ignore: "Ignorera",
     unknown: "Okända händelser",
@@ -158,7 +158,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     opt_advanced: "Avancerat: fliken Inlärning", opt_luxury: "Lyxkort (kräver button-card från Marketplace)",
     opt_entry_id: "Mätare", when: "När", suggestion: "Förslag",
     q_title: "Vad var det?", u_title: "Så används den", u_runs: "Går ungefär {0} gånger per dygn",
-    u_runs_rare: "Har gått {0} gånger på två veckor", u_len: "i ungefär {0} åt gången", u_every: "ungefär var {0}",
+    u_runs_rare: "Har gått {0} gånger på två veckor", u_len: "i ungefär {0} åt gången", u_daily: "ungefär en gång om dygnet", u_dayn: "ungefär var {0}:e dag", u_everyh: "ungefär var {0}:e timme", u_every: "ungefär var {0}",
     u_power: "drar ungefär {0}", u_on: "på {0}", u_phase1: "på en fas", u_phaseN: "på {0} faser", u_instant: "startar på full effekt direkt",
     u_ramps: "ökar långsamt", u_resistive: "ren värme (ingen motor)", u_heat_part: "den delen av programmet som värmer", u_motor: "har motor eller kompressor",
     u_part_night: "mest på natten", u_part_morning: "mest på morgonen", u_part_day: "mest på dagen",
@@ -174,7 +174,7 @@ tell_changing: "varierande effekt",
 tell_btn: "Berätta om en apparat", tell_sub: "Något går som inte känts igen, eller så vill du lägga till en apparat.", tell_name: "Namn", tell_known: "Eller välj en du har", tell_all: "Visa alla {0} namn", tell_fewer: "Visa färre", tell_brand: "Märke (valfritt)", tell_model: "Modell (valfritt)", tell_text: "Vad den är och hur du använder den (valfritt)", tell_when: "När?", tell_now: "Den är på nu", tell_used: "Jag använde den nyss", tell_earlier: "Tidigare", tell_add: "Lägg bara till", tell_time: "När var det?", tell_which_on: "Vilken är det?", tell_which_ev: "Vilken var det?", tell_kw_since: "{0} sedan {1}", tell_ev_line: "{0} {1} · {2} · {3} min", tell_guessed: "gissad som {0}", tell_dont_see: "Jag ser den inte", tell_none_on: "Inget okänt är på just nu. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_none_ev: "Ingen händelse nära den tiden. Välj \"Jag ser den inte\" för att spara det du sagt.", tell_unclear_load: "Detta kan vara fler än en apparat", tell_save: "Spara", tell_cancel: "Avbryt", tell_need_name: "Skriv ett namn först.", tell_fail: "Kunde inte sparas.", tell_r_pending: "Sparat. När den stängs av får den namnet {0}.", tell_r_unseen: "Sparat. Mätaren visade den inte tydligt, så inget namngavs. Jag kopplar den senare bara genom att fråga dig.", tell_r_added: "{0} har lagts till.", tell_r_labelled: "Namngav {0} händelser som {1}.", tell_r_labelled1: "Namngav 1 händelse som {1}.", tell_r_changes: "Dess effekt ändras, så jag kan inte känna igen den själv ännu.", tell_r_unclear: "Flera laster är på samtidigt, så jag kan inte skilja dem åt. Sparat utan att namnge något.", tell_r_gone: "Den har just slutat. Försök igen.", tell_r_undone: "Återtaget.", tell_undo: "Ångra", tell_said: "Vad du sagt", tell_s_pending: "väntar på att den ska sluta", tell_s_applied: "namngiven", tell_s_unseen: "sparad, inte kopplad", tell_s_added: "tillagd", tell_s_undone: "återtagen",
 mem_title: "Vad ditt hem vet", mem_sub: "Fakta du berättat för chatten. Den använder dem i varje senare chatt.", mem_empty: "Inget ännu. När du berättar något om ditt hem för chatten noteras det här.", mem_edit: "Ändra", mem_delete: "Ta bort", mem_save: "Spara", mem_cancel: "Avbryt", mem_always: "alltid", mem_failed: "Kunde inte ändras.", mem_load_failed: "Kunde inte läsa vad ditt hem vet.",
 noted: "Noterat", p_always: "alltid", p_now: "nu", p_from: "från", p_until: "till", p_unclear: "tiden är oklar", checking: "Kontrollerar", ai_fallback_failed: "AI-tjänsten du valde för chatten svarade inte, så huvudtjänsten gjorde det.", ai_fallback_gone: "AI-tjänsten du valde för chatten finns inte kvar, så huvudtjänsten svarar.",
-ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händelser och förstå apparaterna du beskriver.", ai_switch: "AI-assistent", ai_service: "AI-tjänst", ai_none: "Ingen AI Task hittades i Home Assistant. Lägg till en under Inställningar > Enheter och tjänster.", ai_pick: "Välj en AI-tjänst först.", ai_decide: "Skilj tydligt olika apparater åt utan att fråga dig", ai_ask: "Föreslå namn och svara på frågor i chatten", ai_privacy: "Bara det som en förfrågan behöver skickas till AI-tjänsten du väljer: siffrorna för händelsen och för inlärningen runt den, namnen på dina apparater och det du berättat för chatten. Med en molntjänst lämnar det ditt hem. Av håller allt lokalt.", ai_save: "Spara", ai_saved: "Sparat. Integrationen laddas om en stund.", ai_error: "Det gick inte att spara. Bara en administratör kan ändra inställningar.", ai_failed: "Det gick inte att spara. Kontrollera AI-tjänsten och försök igen.",
+ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händelser och förstå apparaterna du beskriver.", ai_switch: "AI-assistent", ai_service: "AI-tjänst", ai_none: "Ingen AI Task hittades i Home Assistant. Lägg till en under Inställningar > Enheter och tjänster.", ai_pick: "Välj en AI-tjänst först.", ai_decide: "Skilj tydligt olika apparater åt utan att fråga dig", ai_ask: "Föreslå namn och svara på frågor i chatten", ai_sent: "Vad skickas?", ai_privacy: "Bara det som en förfrågan behöver skickas till AI-tjänsten du väljer: siffrorna för händelsen och för inlärningen runt den, namnen på dina apparater och det du berättat för chatten. Med en molntjänst lämnar det ditt hem. Av håller allt lokalt.", ai_save: "Spara", ai_saved: "Sparat. Integrationen laddas om en stund.", ai_error: "Det gick inte att spara. Bara en administratör kan ändra inställningar.", ai_failed: "Det gick inte att spara. Kontrollera AI-tjänsten och försök igen.",
     hh_title: "Ditt hushåll", hh_sub: "Några svar hjälper inlärningen. Hoppa över det som inte gäller.", hh_heating: "Hur hemmet värms upp", hh_have: "Vad hemmet har", hh_model: "Märke och modell (valfritt)", hh_save: "Spara", hh_saved: "Sparat. Ladda om sidan för att se det.", hh_error: "Det gick inte att spara. Bara en administratör kan ändra inställningar.", hh_failed: "Det gick inte att spara. Ladda om sidan och försök igen.", heat_district: "Fjärrvärme", heat_electric: "Direkt eluppvärmning", heat_heat_pump: "Värmepump", heat_other: "Annat (ved, olja, gas)", kind_ev: "Elbil", kind_sauna: "Elbastu", kind_air_heat_pump: "Luftvärmepump", kind_water_heater: "Elvattenberedare", kind_floor_heating: "Elgolvvärme", kind_car_heater: "Motorvärmare", kind_dishwasher: "Diskmaskin", kind_washer: "Tvättmaskin", kind_dryer: "Torktumlare", d_tap: "Tryck på en apparat för att se förbrukning och kostnad.", d_now: "Nu",
     d_today: "I dag", d_week: "7 dagar", d_month: "Den här månaden", d_measured: "Mäts av enheten själv",
     d_derived: "Syns i sin egen temperatur", d_named: "Namngiven av dig", d_guess: "En gissning: bekräfta om den stämmer",
@@ -202,7 +202,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     set_note: "Apparatinlärningens inställningar finns under Ändra inställningar. När du ändrar dem laddas integrationen om en kort stund.",
     disclaimer: "Cozify stöder den här integrationen i mån av möjlighet. Den är ett bidrag till ekosystemet från Cozify och är öppen för gemenskapen att utveckla vidare.",
     today_flow: "Vart elen gick i dag", flow_title: "Vart elen gick", flow_week: "7 dagar", flow_month: "Månad",
-    flow_unknown: "Oidentifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag",
+    flow_unknown: "Oidentifierat", flow_other: "Övrigt, oidentifierat", flow_small: "Övrigt", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag",
     flow_total: "I dag", q_waiting: "{0} till att namnge", t_all: "Visa alla", unused_today: "{0} oanvända i dag", unused_week: "{0} oanvända på 7 dagar", unused_month: "{0} oanvända den här månaden",
     g_title: "{0} liknande händelser", g_same: "{0} gånger {1} mellan {2} och {3}: något drog ungefär {4} i {5}", g_span: "{0} gånger mellan {1} {2} och {3} {4}: något drog ungefär {5} i {6}",
     g_about: "cirka {0}", g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_s: "{0} s", g_r_runs: "{0} körningar på {1} dagar. ", g_r_block1: "Ett jämnt block på cirka {0}.", g_r_blocks: "Ett jämnt block på cirka {0} varje gång.", g_r_heat: "Ett block på cirka {0}, sedan korta pulser ungefär var {1}.", g_r_pulses: "Cirka {0} åt gången, var {1}.", g_r_bursts: "Oregelbundna skurar på cirka {0}.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
@@ -212,7 +212,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
-    d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
+    fq_title: "Vad var det här?", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
     d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
     d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
     d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
@@ -243,7 +243,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     pf_show: "Visa enheterna", pf_hide: "Dölj enheterna", pf_w: "{0} W", pf_none: "Ingen enhet som mäter sin egen effekt har hittats ännu.",
   },
   fi: {
-    now: "Nyt", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
+    now: "Nyt", overview: "Yleiskatsaus", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", cost_usual: "Tavallinen päivä {0}", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
     none_named: "Laitteita ei ole vielä nimetty. Nimeä tapahtuma alla, niin se saa oman korttinsa tähän.",
     name_events: "Nimeä tapahtumia", pick: "Nimettävä tapahtuma", name: "Nimi", category: "Luokka", do_name: "Nimeä",
     do_ignore: "Ohita", unknown: "Tuntemattomat tapahtumat",
@@ -265,7 +265,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     opt_advanced: "Edistynyt: Oppiminen-välilehti", opt_luxury: "Ylelliset kortit (vaatii button-cardin Marketplacesta)",
     opt_entry_id: "Mittari", when: "Milloin", suggestion: "Ehdotus",
     q_title: "Mikä se oli?", u_title: "Näin sitä käytetään", u_runs: "Käy noin {0} kertaa vuorokaudessa",
-    u_runs_rare: "On käynyt {0} kertaa kahdessa viikossa", u_len: "noin {0} kerrallaan", u_every: "noin {0} välein",
+    u_runs_rare: "On käynyt {0} kertaa kahdessa viikossa", u_len: "noin {0} kerrallaan", u_daily: "noin kerran vuorokaudessa", u_dayn: "noin {0} päivän välein", u_everyh: "noin {0} tunnin välein", u_every: "noin {0} välein",
     u_power: "ottaa noin {0}", u_on: "vaiheella {0}", u_phase1: "yhdellä vaiheella", u_phaseN: "{0} vaiheella",
     u_instant: "käynnistyy heti täydellä teholla", u_ramps: "teho nousee hitaasti", u_resistive: "pelkkää lämpöä (ei moottoria)", u_heat_part: "ohjelman lämmitysvaihe",
     u_motor: "siinä on moottori tai kompressori", u_part_night: "enimmäkseen yöllä", u_part_morning: "enimmäkseen aamulla",
@@ -281,7 +281,7 @@ tell_changing: "vaihteleva teho",
 tell_btn: "Kerro laitteesta", tell_sub: "Jokin on päällä, mitä ei tunnistettu, tai haluat lisätä laitteen.", tell_name: "Nimi", tell_known: "Tai valitse oma laitteesi", tell_all: "Näytä kaikki {0} nimeä", tell_fewer: "Näytä vähemmän", tell_brand: "Merkki (valinnainen)", tell_model: "Malli (valinnainen)", tell_text: "Mikä se on ja miten käytät sitä (valinnainen)", tell_when: "Milloin?", tell_now: "Se on päällä nyt", tell_used: "Käytin sitä juuri", tell_earlier: "Aiemmin", tell_add: "Lisää vain", tell_time: "Milloin se oli?", tell_which_on: "Mikä niistä se on?", tell_which_ev: "Mikä niistä se oli?", tell_kw_since: "{0} alkaen {1}", tell_ev_line: "{0} {1} · {2} · {3} min", tell_guessed: "arvattu: {0}", tell_dont_see: "En näe sitä", tell_none_on: "Mitään tunnistamatonta ei ole nyt päällä. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_none_ev: "Ei tapahtumaa lähellä sitä aikaa. Valitse \"En näe sitä\", jos haluat tallentaa sanomasi.", tell_unclear_load: "Tämä voi olla useampi kuin yksi laite", tell_save: "Tallenna", tell_cancel: "Peruuta", tell_need_name: "Kirjoita ensin nimi.", tell_fail: "Tallennus ei onnistunut.", tell_r_pending: "Tallennettu. Kun se sammuu, se saa nimen {0}.", tell_r_unseen: "Tallennettu. Mittari ei näyttänyt sitä selvästi, joten mitään ei nimetty. Yhdistän sen myöhemmin vain kysymällä sinulta.", tell_r_added: "{0} lisätty.", tell_r_labelled: "Nimesin {0} tapahtumaa: {1}.", tell_r_labelled1: "Nimesin 1 tapahtuman: {1}.", tell_r_changes: "Sen teho muuttuu, joten en tunnista sitä vielä itse.", tell_r_unclear: "Useita kuormia on päällä yhtä aikaa, enkä pysty erottamaan niitä. Tallennettu nimeämättä mitään.", tell_r_gone: "Se on juuri loppunut. Yritä uudelleen.", tell_r_undone: "Peruttu.", tell_undo: "Kumoa", tell_said: "Mitä kerroit", tell_s_pending: "odottaa, että se loppuu", tell_s_applied: "nimetty", tell_s_unseen: "tallennettu, ei yhdistetty", tell_s_added: "lisätty", tell_s_undone: "peruttu",
 mem_title: "Mitä kotisi tietää", mem_sub: "Keskustelulle kertomasi tiedot. Se käyttää niitä kaikissa myöhemmissä keskusteluissa.", mem_empty: "Ei vielä mitään. Kun kerrot keskustelulle jotain kodistasi, se kirjataan tänne.", mem_edit: "Muokkaa", mem_delete: "Poista", mem_save: "Tallenna", mem_cancel: "Peruuta", mem_always: "aina", mem_failed: "Muutos ei onnistunut.", mem_load_failed: "Kotisi tietojen lataus ei onnistunut.",
 noted: "Kirjattu", p_always: "aina", p_now: "nyt", p_from: "alkaen", p_until: "asti", p_unclear: "aika ei ole selvä", checking: "Tarkistetaan", ai_fallback_failed: "Keskustelulle valitsemasi tekoälypalvelu ei vastannut, joten pääpalvelu vastasi.", ai_fallback_gone: "Keskustelulle valitsemaasi tekoälypalvelua ei enää ole, joten pääpalvelu vastaa.",
-ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia tapahtumia ja ymmärtämään kuvaamasi laitteet.", ai_switch: "Tekoälyavustaja", ai_service: "Tekoälypalvelu", ai_none: "Home Assistantista ei löytynyt AI Taskia. Lisää sellainen kohdassa Asetukset > Laitteet ja palvelut.", ai_pick: "Valitse ensin tekoälypalvelu.", ai_decide: "Erota selvästi eri laitteet toisistaan kysymättä sinulta", ai_ask: "Ehdota nimiä ja vastaa kysymyksiin keskustelussa", ai_privacy: "Valitsemallesi tekoälypalvelulle lähetetään vain se, mitä yksi pyyntö tarvitsee: tapahtuman ja sen ympärillä tapahtuneen oppimisen luvut, laitteidesi nimet ja se, mitä olet kertonut keskustelulle. Pilvipalvelun kanssa se poistuu kodistasi. Pois päältä kaikki pysyy paikallisena.", ai_save: "Tallenna", ai_saved: "Tallennettu. Integraatio latautuu hetken kuluttua uudelleen.", ai_error: "Tallennus ei onnistunut. Vain ylläpitäjä voi muuttaa asetuksia.", ai_failed: "Tallennus ei onnistunut. Tarkista tekoälypalvelu ja yritä uudelleen.",
+ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia tapahtumia ja ymmärtämään kuvaamasi laitteet.", ai_switch: "Tekoälyavustaja", ai_service: "Tekoälypalvelu", ai_none: "Home Assistantista ei löytynyt AI Taskia. Lisää sellainen kohdassa Asetukset > Laitteet ja palvelut.", ai_pick: "Valitse ensin tekoälypalvelu.", ai_decide: "Erota selvästi eri laitteet toisistaan kysymättä sinulta", ai_ask: "Ehdota nimiä ja vastaa kysymyksiin keskustelussa", ai_sent: "Mitä lähetetään?", ai_privacy: "Valitsemallesi tekoälypalvelulle lähetetään vain se, mitä yksi pyyntö tarvitsee: tapahtuman ja sen ympärillä tapahtuneen oppimisen luvut, laitteidesi nimet ja se, mitä olet kertonut keskustelulle. Pilvipalvelun kanssa se poistuu kodistasi. Pois päältä kaikki pysyy paikallisena.", ai_save: "Tallenna", ai_saved: "Tallennettu. Integraatio latautuu hetken kuluttua uudelleen.", ai_error: "Tallennus ei onnistunut. Vain ylläpitäjä voi muuttaa asetuksia.", ai_failed: "Tallennus ei onnistunut. Tarkista tekoälypalvelu ja yritä uudelleen.",
     hh_title: "Kotitaloutesi", hh_sub: "Muutama vastaus auttaa oppimista. Jätä pois se, mikä ei koske sinua.", hh_heating: "Miten koti lämmitetään", hh_have: "Mitä kodissa on", hh_model: "Merkki ja malli (valinnainen)", hh_save: "Tallenna", hh_saved: "Tallennettu. Lataa sivu uudelleen nähdäksesi muutoksen.", hh_error: "Tallennus ei onnistunut. Vain ylläpitäjä voi muuttaa asetuksia.", hh_failed: "Tallennus ei onnistunut. Lataa sivu uudelleen ja yritä uudelleen.", heat_district: "Kaukolämpö", heat_electric: "Suora sähkölämmitys", heat_heat_pump: "Lämpöpumppu", heat_other: "Muu (puu, öljy, kaasu)", kind_ev: "Sähköauto", kind_sauna: "Sähkösauna", kind_air_heat_pump: "Ilmalämpöpumppu", kind_water_heater: "Sähkövaraaja", kind_floor_heating: "Sähkölattialämmitys", kind_car_heater: "Auton lämmitin", kind_dishwasher: "Astianpesukone", kind_washer: "Pyykinpesukone", kind_dryer: "Kuivausrumpu", d_tap: "Napauta laitetta nähdäksesi kulutuksen ja kustannuksen.",
     d_now: "Nyt", d_today: "Tänään", d_week: "7 päivää", d_month: "Tämä kuukausi", d_measured: "Laite mittaa itse",
     d_derived: "Näkyy omassa lämpötilassaan", d_named: "Sinun nimeämäsi", d_guess: "Arvaus: vahvista, jos se on oikein",
@@ -311,7 +311,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     set_note: "Laitteiden oppimisen asetukset ovat kohdassa Muuta asetuksia. Kun muutat niitä, integraatio latautuu hetkeksi uudelleen.",
     disclaimer: "Cozify tukee tätä integraatiota mahdollisuuksien mukaan. Se on Cozifyn panos ekosysteemiin ja avoin yhteisön jatkokehitykselle.",
     today_flow: "Mihin sähkö meni tänään", flow_title: "Mihin sähkö meni", flow_week: "7 päivää", flow_month: "Kuukausi",
-    flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään",
+    flow_unknown: "Tunnistamaton", flow_other: "Muu, tunnistamaton", flow_small: "Muu", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään",
     flow_total: "Tänään", q_waiting: "{0} nimettävää vielä", t_all: "Näytä kaikki", unused_today: "{0} käyttämätöntä tänään", unused_week: "{0} käyttämätöntä 7 päivässä", unused_month: "{0} käyttämätöntä tässä kuussa",
     g_title: "{0} vastaavaa tapahtumaa", g_same: "{0} kertaa {1} välillä {2}–{3}: jokin veti noin {4} {5} ajan", g_span: "{0} kertaa välillä {1} {2} ja {3} {4}: jokin veti noin {5} {6} ajan",
     g_about: "noin {0}", g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_s: "{0} s", g_r_runs: "{0} jaksoa {1} päivänä. ", g_r_block1: "Yksi tasainen jakso, noin {0}.", g_r_blocks: "Tasainen jakso, noin {0} kerrallaan.", g_r_heat: "Noin {0} jakso, sitten lyhyitä pulsseja noin {1} välein.", g_r_pulses: "Noin {0} kerrallaan, {1} välein.", g_r_bursts: "Epäsäännöllisiä purskeita, noin {0}.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
@@ -321,7 +321,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
     meter_h: "Talon mittari", no_hints: "Ei vielä vihjeitä.",
-    d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
+    fq_title: "Mikä tämä oli?", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
     d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
     d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
     d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
@@ -382,6 +382,17 @@ function shortApplianceName(name, max = 24) {
   const cut = at > 0 ? s.slice(0, at).trim() : s;
   return cut.length > max ? cut.slice(0, max - 1).trimEnd() + "…" : cut;
 }
+
+
+// One date format inside Energy: "28 Dec" and "28 Dec 19:31", the month name in the language of Home Assistant.
+function shortDate(d, lang, withTime) {
+  const tag = lang === "sv" ? "sv-SE" : lang === "fi" ? "fi-FI" : "en-GB";
+  let out = d.toLocaleDateString(tag, { day: "numeric", month: "short" }).replace(/\.$/, "");
+  if (withTime) out += " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  return out;
+}
+// What an unknown load was, in plain words: its size by power (small under 300 W, large over 2 kW), about how long, how often.
+function sizeKey(w) { return w < 300 ? "fq_small" : w > 2000 ? "fq_large" : "fq_medium"; }
 
 // --- luxury building blocks (custom:button-card, styles inline) ----------------
 // A glass button; desc (a text, or a [[[ ]]] template) is a small description under the title (settings cards).
@@ -490,7 +501,8 @@ function luxTile({ entity, name, rgbJs, onJs, stJs, tap, update }) {
 }
 
 // A flat panel whose border follows a colour; the body is HTML built in a template.
-function luxPanel({ entity, update, htmlJs, rgbJs, tap }) {
+// The frame of a panel is one neutral grey. Only a gauge in its warning (amber) or high (red) zone colours its frame (warnFrame).
+function luxPanel({ entity, update, htmlJs, rgbJs, tap, warnFrame }) {
   return {
     type: "custom:button-card", entity, triggers_update: update, show_name: false, show_icon: false, show_state: false,
     tap_action: tap || { action: "none" }, hold_action: { action: "none" },
@@ -498,7 +510,7 @@ function luxPanel({ entity, update, htmlJs, rgbJs, tap }) {
     styles: {
       card: [{ padding: "14px 16px" }, { "border-radius": "18px" },
         { background: `[[[ ${PANEL_JS} const c = ${rgbJs}; return 'var(--ha-card-background, var(--card-background-color))'; ]]]` },
-        { border: `[[[ ${PANEL_JS} return '1px solid rgba(' + (${rgbJs}) + ',0.55)'; ]]]` },
+        { border: warnFrame ? `[[[ ${PANEL_JS} const c = String(${rgbJs}); return /^(255,179,0|239,83,80)$/.test(c) ? '1px solid rgba(' + c + ',0.6)' : '1px solid rgba(255,255,255,0.12)'; ]]]` : '1px solid rgba(255,255,255,0.12)' },
         { "box-shadow": "none" }],
       grid: [{ "grid-template-areas": "\"body\"" }],
       custom_fields: { body: [{ "justify-self": "stretch" }, { "text-align": "left" }, { "font-size": "14px" }, { "line-height": "1.45" },
@@ -655,6 +667,8 @@ const flowColor = (ids, id) => FLOW_COLORS[[...ids].sort().indexOf(id) % FLOW_CO
 
 // Today's consumption split into appliances and the rest: a sankey chart when that card is
 // installed, flat bars otherwise.
+// Flows under this many kWh are one "Other": the smallest labels are not readable on a phone.
+const FLOW_MIN_KWH = 0.3;
 function todayFlow(m, e, l, hass, lux, sankey) {
   if (!e.nilm_today) return [];
   // an appliance without an entity (removed, or not there yet while Home Assistant starts) would turn the whole chart into an error
@@ -688,7 +702,7 @@ function todayFlow(m, e, l, hass, lux, sankey) {
   });
   const chart = (key, text) => full({
     type: "custom:sankey-chart", show_names: true, show_icons: false, height: 260, wide: true,
-    unit_prefix: "k", energy_date_selection: false, min_state: 0.01,
+    unit_prefix: "k", energy_date_selection: false, min_state: FLOW_MIN_KWH,
     round: 1,      // one decimal like the tiles: 0.5 kWh stays 0.5 (a whole-number chart showed it as 1) sort_by: "state", sort_dir: "desc",
     sections: [
       { entities: [{ entity_id: e.nilm_today, name: text, color: "#ffd54f",
@@ -699,7 +713,7 @@ function todayFlow(m, e, l, hass, lux, sankey) {
           name: flowNames[i] + guessMark(hass, id), color: flowColor(m.appliances, id) })),
         ...(e.nilm_base ? [{ entity_id: e.nilm_base, attribute: ATTR[key], unit_of_measurement: "kWh",
           name: T(l, "flow_base"), color: "#7986cb" }] : []),
-        { entity_id: "cozify_energy_unknown", type: "remaining_parent_state", name: T(l, "flow_unknown"), color: "#90a4ae" }] },
+        { entity_id: "cozify_energy_unknown", type: "remaining_parent_state", name: T(l, "flow_other"), color: "#90a4ae" }] },
     ] });
   if (sankey && m.appliances.length) {
     if (!sel) return [...head, chart("today", T(l, "flow_total"))];
@@ -719,7 +733,9 @@ function todayFlow(m, e, l, hass, lux, sankey) {
     const hash = (t) => { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
     const n = (v, d) => Number(v).toFixed(d).replace('.', '${comma}');
     const cur = ${JSON.stringify(CURRENCY)}[a.currency] || a.currency || '';
-    const parts = rows.map((r, i) => ({ name: nm(r.name), kwh: r.kwh, cost: r.cost, c: C[hash(r.name) % C.length] }));
+    const big = rows.filter((r) => r.kwh >= ${FLOW_MIN_KWH}), small = rows.filter((r) => r.kwh < ${FLOW_MIN_KWH});
+    const parts = big.map((r, i) => ({ name: nm(r.name), kwh: r.kwh, cost: r.cost, c: C[hash(r.name) % C.length] }));
+    if (small.length) parts.push({ name: '${T(l, "flow_small")}', kwh: small.reduce((x, r) => x + r.kwh, 0), cost: small.reduce((x, r) => x + (r.cost || 0), 0), c: '#78909c' });
     if (a.base_kwh >= 0.01) parts.push({ name: '${T(l, "flow_base")}' + (a.base_w ? ' (' + a.base_w + ' W)' : ''), kwh: a.base_kwh, c: '#7986cb' });
     if (a.unknown_kwh >= 0.01) parts.push({ name: '${T(l, "flow_unknown")}', kwh: a.unknown_kwh, c: UNK });
     const pct = (v) => Math.max(0, Math.min(100, v / total * 100));
@@ -749,14 +765,14 @@ function askLabels(l) {
           undo: T(l, "ch_undo"), undone: T(l, "ch_undone"), skipped: T(l, "ch_skipped") };
 }
 
-function detailSection(e, l) {
+function detailSection(e, l, inline) {
   if (!e.nilm_edit) return [];
   const comma = DEC;
   const press = (id, confirmation) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id },
     ...(confirmation ? { confirmation: { text: confirmation } } : {}) });
   const picked = { condition: "state", entity: e.nilm_edit, state_not: "–" };
-  const cards = [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit, state: "–" }],
-    card: { type: "markdown", content: T(l, "d_tap") } },
+  const cards = [...(inline ? [] : [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit, state: "–" }],
+    card: { type: "markdown", content: T(l, "d_tap") } }]),
   { type: "conditional", conditions: [picked], card: luxPanel({ entity: e.nilm_edit, update: [e.nilm_edit], rgbJs: "BLUE",
     tap: { action: "perform-action", perform_action: "select.select_option", target: { entity_id: e.nilm_edit }, data: { option: "–" } }, htmlJs: `
     const a = entity.attributes, cur = ${JSON.stringify(CURRENCY)}[a.currency] || a.currency || '';
@@ -774,28 +790,31 @@ function detailSection(e, l) {
     out += line(a.running ? AMBER : GREY, '${T(l, "d_now")}', now);
     // how it is used: what a person recognises the appliance by
     const u = a.pattern, span = (m) => (m >= 90 ? n(m / 60, 1) + ' ${T(l, "u_h")}' : Math.round(m) + ' ${T(l, "u_min")}');
-    const day = (t) => { const d = new Date(t * 1000); return d.getDate() + '.' + (d.getMonth() + 1) + '. ' + hm(t); };
+    const day = (t) => { const d = new Date(t * 1000); return d.toLocaleDateString('${l === 'sv' ? 'sv-SE' : l === 'fi' ? 'fi-FI' : 'en-GB'}', { day: 'numeric', month: 'short' }).replace(/\\.$/, '') + ' ' + hm(t); };
     if (u || a.source !== 'measured') out += '<div style="padding:8px 0 2px;font-weight:600">${T(l, "u_title")}</div>';
     if (!u) { if (a.source !== 'measured') out += muted('${T(l, "u_none")}'); }
     else {
       const bits = [];
       let first = (u.per_day >= 1 && u.runs >= 5 ? '${T(l, "u_runs")}'.replace('{0}', n(u.per_day, u.per_day < 10 ? 1 : 0)) : '${T(l, "u_runs_rare")}'.replace('{0}', u.runs));
-      if (u.every_min) first += ', ' + '${T(l, "u_every")}'.replace('{0}', span(u.every_min));
+      if (u.every_min) {
+        const h = u.every_min / 60;
+        first += ', ' + (h >= 20 && h <= 30 ? '${T(l, "u_daily")}' : h > 30 ? '${T(l, "u_dayn")}'.replace('{0}', Math.round(h / 24)) : h >= 2 ? '${T(l, "u_everyh")}'.replace('{0}', Math.round(h)) : '${T(l, "u_every")}'.replace('{0}', span(u.every_min)));
+      }
       if (u.minutes && a.category !== 'laundry') first += ', ' + '${T(l, "u_len")}'.replace('{0}', span(u.minutes));      // a heater block is not the length of a programme
       bits.push(first + '.');
       const shape = [];
       if (u.power_w) shape.push('${T(l, "u_power")}'.replace('{0}', u.power_w >= 1000 ? n(u.power_w / 1000, 1) + ' kW' : Math.round(u.power_w) + ' W'));
-      if (u.lines) shape.push('${T(l, "u_on")}'.replace('{0}', u.lines));
-      else if (u.phases) shape.push(u.phases === 1 ? '${T(l, "u_phase1")}' : '${T(l, "u_phaseN")}'.replace('{0}', u.phases));
-      if (u.instant != null) shape.push(u.instant ? '${T(l, "u_instant")}' : '${T(l, "u_ramps")}');
       if (u.resistive != null) shape.push(u.resistive ? (a.category === 'laundry' ? '${T(l, "u_heat_part")}' : '${T(l, "u_resistive")}') : '${T(l, "u_motor")}');
       if (shape.length) bits.push(shape.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.');
       if (u.part) bits.push('${T(l, "u_part_night")}|${T(l, "u_part_morning")}|${T(l, "u_part_day")}|${T(l, "u_part_evening")}'.split('|')[['night', 'morning', 'day', 'evening'].indexOf(u.part)].replace(/^./, (c) => c.toUpperCase()) + '.');
       out += '<div style="line-height:1.5">' + bits.join(' ') + '</div>';
       if ((u.last || []).length) out += '<div style="padding-top:4px">' + muted('${T(l, "u_last")}: ' + u.last.map(day).join(' · ')) + '</div>';
     }
-    out += '<div style="padding-top:8px">' + muted('${T(l, "u_use")}: ${T(l, "d_today")} ' + use(a.today_kwh, a.today_cost) +
-      ' · ${T(l, "d_week")} ' + use(a.week_kwh, a.week_cost) + ' · ${T(l, "d_month")} ' + use(a.month_kwh, a.month_cost)) + '</div>';
+    const tile = (lab, k, c) => '<div style="flex:1;min-width:0;border-radius:14px;padding:9px 10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12)">' +
+      '<div style="font-size:12px;color:var(--secondary-text-color)">' + lab + '</div><div style="font-size:16px;font-weight:500;margin-top:2px;white-space:nowrap">' + (k == null ? '–' : n(k, k < 10 ? 2 : 1) + ' kWh') + '</div>' +
+      '<div style="font-size:12px;color:var(--secondary-text-color);min-height:16px">' + (c >= 0.005 ? n(c, 2) + ' ' + cur : '') + '</div></div>';
+    out += '<div style="padding:10px 0 2px;font-weight:600">${T(l, "u_use")}</div><div style="display:flex;gap:8px">' + tile('${T(l, "d_today")}', a.today_kwh, a.today_cost) +
+      tile('${T(l, "d_week")}', a.week_kwh, a.week_cost) + tile('${T(l, "d_month")}', a.month_kwh, a.month_cost) + '</div>';
     return out;` }) }];
   if (e.nilm_rename) {
     const src = `(states['${e.nilm_edit}'] ? states['${e.nilm_edit}'].attributes.source : null)`;
@@ -840,7 +859,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     ? [{ type: `custom:${TYPE}-tiles-card`, grid_options: { columns: "full", rows: "auto" }, appliances: m.appliances, names: Object.fromEntries(m.appliances.map((id) => [id, labelOf(hass, id, 22)])), period: e.nilm_period, edit: e.nilm_edit, dec: DEC,
       labels: { today: T(l, "flow_total"), week: T(l, "flow_week"), month: T(l, "flow_month"), all: T(l, "f_all"), running: T(l, "f_running"), guesses: T(l, "f_guess"),
         runningNow: T(l, "running_w"), off: T(l, "off_w"), standby: T(l, "standby_w"), none: T(l, "t_none"), wait: T(l, "t_wait"), noneOn: T(l, "t_none_on"), noneGuess: T(l, "t_none_guess"),
-        unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") } }]
+        unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") }, detail: detailSection(e, l, true) }]
     : [{ type: "markdown", content: T(l, "none_named") }];
   const dayone = m.entry_id ? [{ type: `custom:${TYPE}-dayone-card`, entry_id: m.entry_id, comma, grid_options: { columns: "full", rows: "auto" },
     labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^(d1_|ao_|sh_)/.test(k)).map((k) => [k.replace(/^d1_/, ""), T(l, k)])) }] : [];
@@ -852,8 +871,8 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^pf_/.test(k)).map((k) => [k.replace(/^pf_/, ""), T(l, k)])) }] : [];
   // The appliances come first: what the person came to see. The summaries sit below as closed rows that open on a tap, once there
   // is something to look at above them; on a fresh install (nothing named yet) they stay open, as the first thing to read.
-  const folded = (label, icon, cards) => (m.appliances.length && cards.length ? [{ type: `custom:${TYPE}-fold-card`, label, icon, cards }] : cards);
-  sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...progress(true), ...detailSection(e, l),
+  const folded = (label, icon, cards) => (m.appliances.length && cards.length ? [{ type: `custom:${TYPE}-fold-card`, label, icon, cards: cards.map((c) => ({ ...c, folded: true })) }] : cards);
+  sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...progress(true), ...(m.appliances.length ? [] : detailSection(e, l)),
     ...folded(T(l, "d1_title"), "mdi:home-analytics", dayone), ...folded(T(l, "eu_title"), "mdi:cash-multiple", eurosCard), ...pairingCard] });
 
   const naming = [];
@@ -906,16 +925,21 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   }
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
-    const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
+    const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, noLand: true, lang: l, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
+      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), fqMin: T(l, "fq_min"), fqMin1: T(l, "fq_min1"), fqTimes: T(l, "fq_times"), fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, attribute: "questions", below: 1 }, { condition: "numeric_state", entity: e.nilm_unknown, attribute: "news", below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
-    const cards = naming.length ? [...(list.length ? list : naming), ...waiting] : [{ type: "markdown", content: T(l, "teach_done") }];
-    if (m.tell) cards.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
-    if (m.tell) cards.unshift({ type: `custom:${TYPE}-turnon-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
+    // The page starts with the one question worth most (its best names as buttons); every other way to teach is behind one row.
+    const more = naming.length ? [...(list.length ? list : naming), ...waiting] : [];
+    if (m.tell && e.nilm_pick) more.unshift({ type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });
+    if (m.tell) more.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
+    if (m.tell) more.unshift({ type: `custom:${TYPE}-turnon-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
       labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^to_/.test(k)).map((k) => [k.replace(/^to_/, ""), T(l, k)])) });
-    if (m.tell && e.nilm_pick) cards.splice(1, 0, { type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });
-    if (m.tell) cards.unshift(...progress(false));
+    const first = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-first-card`, grid_options: { columns: "full", rows: "auto" }, lang: l, dec: DEC,
+      entities: { unknown: e.nilm_unknown, pick: e.nilm_pick, choices: [1, 2, 3].map((i) => e["nilm_choice_" + i]), watch: e.nilm_watch },
+      labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^fq_/.test(k)).map((k) => [k.replace(/^fq_/, ""), T(l, k)])) }] : [{ type: "markdown", content: T(l, "teach_done") }];
+    const cards = [...(m.tell ? progress(false) : []), ...first,
+      ...(more.length ? [{ type: `custom:${TYPE}-fold-card`, label: T(l, "fq_more"), icon: "mdi:school-outline", desc: T(l, "fq_more_d"), cards: more }] : [])];
     return { title: T(l, "teach"), path: "teach", type: "sections", max_columns: 2, sections: [{ type: "grid", column_span: 2, cards }] };
   }
   return { title: T(l, "appliances"), path: "appliances", type: "sections", max_columns: 2, sections };
@@ -924,12 +948,16 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
 
 // --- Now: how is the house doing (gauges, last 24 hours, where it went, questions waiting) ----------------
 // One semicircle gauge as a glass panel: all zones dimmed, the lit part in the zone colour, no glow.
-const luxGauge = makeLuxGauge({ luxPanel, sized });
+const luxGauge = makeLuxGauge({ luxPanel: (o) => luxPanel({ ...o, warnFrame: true }), sized });
 // The top of the power gauge: the main fuse, when the meter reports it (see fuseKw); without a usable fuse the
 // strategy option max_kw stays in force.
 const fuseMaxKw = (hass, meter, phases, fallback) => fuseKw(hass, meter && meter.fuse, phases, fallback);
 
-window.__cozifyDevEnergyInternals = { fuseMaxKw, labelOf, priceInfo, tellNames };
+// How many phases the fuse covers. The gauge reads the one total sensor, so its length says nothing: count the phase sensors,
+// and when there are none assume three (the usual main fuse is 3 x the fuse current; as on the HAN gauge).
+const phaseCount = (meter, power) => Math.max(((meter && meter.power) || []).filter(Boolean).length, power.length > 1 ? power.length : 3);
+
+window.__cozifyDevEnergyInternals = { phaseCount, fuseMaxKw, labelOf, priceInfo, tellNames };
 
 // The amber line chart of the last 24 hours (Now and the Learning details); the built-in history when apexcharts is not there.
 function powerChart(meter, power, apex, hass, l) {
@@ -957,7 +985,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   if (power.length) {
     const ids = JSON.stringify(power);
     const kwJs = `(${ids}.reduce((a, id) => { const s = states[id]; if (!s) return a; const n = parseFloat(s.state); if (Number.isNaN(n)) return a; return a + (String(s.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? n : n / 1000); }, 0))`;
-    hero.push(luxGauge({ entity: power[0], update: power, valueJs: kwJs, max: fuseMaxKw(hass, meter, power.length, cfg.max_kw), label: T(l, "power_now"),
+    hero.push(luxGauge({ entity: power[0], update: power, valueJs: kwJs, max: fuseMaxKw(hass, meter, phaseCount(meter, power), cfg.max_kw), label: T(l, "power_now"),
       zones: [[0.5, "102,187,106"], [0.8, "255,179,0"], [1, "239,83,80"]], textJs: `((k) => (k > -0.9995 && k < 0.9995 ? Math.round(k * 1000) + ' W' : ${fmt}(k, 1) + ' kW'))(${kwJs})` }));
   }
   if (price) {
@@ -974,7 +1002,9 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
     // What today costs, when the meter has that (a Cozify HAN does), with the kWh as the small line. Without it:
     // the kWh and how much of it is known.
     const cost = meter.cost_today && hass.states[meter.cost_today] ? meter.cost_today : null;
-    hero.push(sized(heroBox(luxPanel({ entity: e.nilm_today, update: cost ? [e.nilm_today, cost] : [e.nilm_today], rgbJs: "BLUE", htmlJs: `
+    if (cost && m.entry_id) hero.push({ type: `custom:${TYPE}-costgauge-card`, entry_id: m.entry_id, cost, today: e.nilm_today, dec: DEC,
+      labels: { label: T(l, "cost_today"), usual: T(l, "cost_usual") }, grid_options: { columns: 4, rows: "auto" } });
+    else     hero.push(sized(heroBox(luxPanel({ entity: e.nilm_today, update: cost ? [e.nilm_today, cost] : [e.nilm_today], rgbJs: "BLUE", htmlJs: `
       const a = entity.attributes, total = Number(entity.state) || 0;
       const known = a.known_kwh != null && total > 0 ? Math.round(a.known_kwh / total * 100) : null;
       const cs = ${cost ? `states['${cost}']` : "null"}, money = cs ? parseFloat(cs.state) : NaN;
@@ -1004,7 +1034,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   const flow = todayFlow(m, e, l, hass, true, sankey);
   cards.push(...flow);
   sections.push({ type: "grid", cards });
-  return { title: T(l, "now"), path: "now", type: "sections", max_columns: 1, sections };
+  return { title: T(l, "overview"), path: "now", type: "sections", max_columns: 1, sections };
 }
 
 function appliancesView(m, e, l, lux, hass, sankey, part) {
@@ -1481,15 +1511,15 @@ class CozifyEnergyStrategyEditor extends HTMLElement {
 const FRAME_CSS = `
   :host { display: block; }
   .frame { border-radius: 18px; padding: 14px 16px; box-sizing: border-box; }
-  .frame.amber { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,202,40,0.5);  }
+  .frame.amber { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.12); }      /* a frame is grey: colour only for a state */
   .frame.green { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(102,187,106,0.5);  }
-  .frame.violet { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(186,104,200,0.5);  padding: 12px; }
+  .frame.violet { background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.12); padding: 12px; }
   .muted { color: var(--secondary-text-color); font-size: 12px; }
-  .kick { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #ffca28; padding-bottom: 4px; }
+  .kick { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--secondary-text-color); padding-bottom: 4px; }
   .head { font-size: 16px; line-height: 1.45; } .head b.kw { font-size: 20px; }
   .opt { width: 100%; margin-top: 8px; border-radius: 12px; padding: 11px 14px; font: inherit; font-weight: 600; text-align: left; cursor: pointer; color: var(--primary-text-color);
-    display: flex; align-items: center; gap: 10px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(77,182,172,0.55); }
-  .opt ha-icon { --mdc-icon-size: 20px; color: #4db6ac; flex: none; } .opt:active { transform: scale(.98); }
+    display: flex; align-items: center; gap: 10px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.16); }
+  .opt ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; } .opt:active { transform: scale(.98); }
 `;
 // The amber frame: when and how big it was, what the AI noted, and the tap answers
 class CozifyEventCard extends HTMLElement {
@@ -2004,7 +2034,7 @@ class CozifyHouseholdCard extends HTMLElement {
       `<div style="display:flex;align-items:center;gap:12px;margin-top:18px"><div data-save role="button" tabindex="0" style="cursor:pointer;padding:11px 26px;border-radius:12px;font-weight:500;` +
       `background:rgba(255,255,255,0.04);border:1px solid rgba(${rgb},0.9);color:var(--primary-text-color)">${hhEsc(T(l, "hh_save"))}</div>` +
       `<div style="font-size:13px;opacity:.85">${hhEsc(s.msg)}</div></div></div>` : "";
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);` +
       `background:var(--ha-card-background, var(--card-background-color));">${head}${body}</ha-card>`;
     this._wire();
   }
@@ -2107,34 +2137,36 @@ class CozifyAiCard extends HTMLElement {
       `<div style="display:flex;flex-wrap:wrap;gap:8px">${list.map((x) => chip(s.entity === x.id, `data-svc="${hhEsc(x.id)}"`, label(x))).join("") || `<div style="font-size:13px;opacity:.8">${hhEsc(T(l, "ai_none"))}</div>`}</div>` +
       sw(s.decide, "data-decide", T(l, "ai_decide")) + sw(s.ask, "data-ask", T(l, "ai_ask")) +
       (s.ask ? `<div style="font-size:12px;opacity:.7;margin:4px 0 0 54px">${hhEsc(T(l, "ai_home_d"))}</div>` + homeLine : "") + jobs + `</div>` : "";
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);` +
       `background:rgba(255,255,255,0.04);">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:creation-outline" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "ai_title"))}</div>` +
       `<div style="font-size:13px;opacity:.7">${hhEsc(T(l, "ai_sub"))}</div></div></div>` +
       sw(s.on, "data-on", `${T(l, "ai_switch")}: ${T(l, s.on ? "set_on" : "set_off")}`) + body +
-      `<div style="font-size:12px;opacity:.65;margin-top:12px">${hhEsc(T(l, "ai_privacy"))}</div>` +
-      `<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><div data-save role="button" tabindex="0" style="cursor:pointer;padding:11px 26px;border-radius:12px;font-weight:500;` +
-      `background:rgba(255,255,255,0.04);border:1px solid rgba(${rgb},0.9);color:var(--primary-text-color)">${hhEsc(T(l, "ai_save"))}</div>` +
-      `<div style="font-size:13px;opacity:.85">${hhEsc(s.msg)}</div></div></ha-card>`;
+      `<div data-sent role="button" tabindex="0" aria-expanded="${!!s.sent}" style="cursor:pointer;font-size:13px;margin-top:12px;min-height:24px;color:rgb(${rgb});text-decoration:underline">${hhEsc(T(l, "ai_sent"))}</div>` +
+      (s.sent ? `<div style="font-size:12px;opacity:.75;margin-top:4px;line-height:1.45">${hhEsc(T(l, "ai_privacy"))}</div>` : "") +
+      (s.msg ? `<div style="font-size:13px;opacity:.85;margin-top:10px">${hhEsc(s.msg)}</div>` : "") + `</ha-card>`;
     this._wire();
   }
   _wire() {
     const s = this._s, q = (sel) => this.querySelectorAll(sel);
     const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    // every switch and choice is saved at once (no Save button)
     q("[data-on]").forEach((el) => act(el, () => {
       s.on = !s.on;
       if (s.on && !s.entity) { const one = this._services(); if (one.length === 1) s.entity = one[0].id; }
-      s.msg = ""; this._render();
+      s.msg = ""; this._render(); this._later();
     }));
-    q("[data-svc]").forEach((el) => act(el, () => { s.entity = el.getAttribute("data-svc"); if (s.chat === s.entity) s.chat = ""; if (s.quick === s.entity) s.quick = ""; s.msg = ""; this._render(); }));
-    q("[data-decide]").forEach((el) => act(el, () => { s.decide = !s.decide; this._render(); }));
-    q("[data-ask]").forEach((el) => act(el, () => { s.ask = !s.ask; s.homeAns = undefined; this._render(); }));
-    q("[data-homechange]").forEach((el) => act(el, () => { s.homeAns = !(s.homeAns === undefined ? s.home === "yes" : s.homeAns); this._render(); }));
+    q("[data-svc]").forEach((el) => act(el, () => { s.entity = el.getAttribute("data-svc"); if (s.chat === s.entity) s.chat = ""; if (s.quick === s.entity) s.quick = ""; s.msg = ""; this._render(); this._later(); }));
+    q("[data-decide]").forEach((el) => act(el, () => { s.decide = !s.decide; this._render(); this._later(); }));
+    q("[data-ask]").forEach((el) => act(el, () => { s.ask = !s.ask; s.homeAns = undefined; this._render(); this._later(); }));
+    q("[data-homechange]").forEach((el) => act(el, () => { s.homeAns = !(s.homeAns === undefined ? s.home === "yes" : s.homeAns); this._render(); this._later(); }));
     q("[data-adv]").forEach((el) => act(el, () => { s.adv = !s.adv; this._render(); }));
-    q("[data-job]").forEach((el) => act(el, () => { s[el.getAttribute("data-job")] = el.getAttribute("data-id"); s.msg = ""; this._render(); }));
-    q("[data-save]").forEach((el) => act(el, () => this._save()));
+    q("[data-sent]").forEach((el) => act(el, () => { s.sent = !s.sent; this._render(); }));
+    q("[data-job]").forEach((el) => act(el, () => { s[el.getAttribute("data-job")] = el.getAttribute("data-id"); s.msg = ""; this._render(); this._later(); }));
   }
+  // Saved a moment after the last change: several quick taps are one save (a save reloads the integration for a moment)
+  _later() { clearTimeout(this._t); this._t = setTimeout(() => this._save(), 800); }
   async _save() {
     const s = this._s, l = this._l();
     if (s.on && !s.entity) { s.msg = T(l, "ai_pick"); this._render(); return; }
@@ -2180,13 +2212,12 @@ class CozifyMemoryCard extends HTMLElement {
     const row = (f) => s.editing === f.id
       ? `<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.08)"><textarea data-text rows="2" maxlength="240" style="display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;` +
         `border:1px solid rgba(${rgb},0.4);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;resize:vertical">${hhEsc(f.text)}</textarea>` +
-        `<div style="display:flex;gap:8px;margin-top:8px">${btn(`data-save="${f.id}"`, T(l, "mem_save"), true)}${btn("data-cancel", T(l, "mem_cancel"))}</div></div>`
-      : `<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.08);display:flex;gap:10px;align-items:flex-start"><div style="flex:1;min-width:0"><div style="font-size:14px;line-height:1.4">${hhEsc(f.text)}</div>` +
-        `<div style="font-size:12px;opacity:.65;margin-top:2px">${hhEsc(this._period(f))}</div></div>` +
-        `<div style="display:flex;gap:6px;flex:none">${btn(`data-edit="${f.id}"`, T(l, "mem_edit"))}${btn(`data-del="${f.id}"`, T(l, "mem_delete"))}</div></div>`;
+        `<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">${btn(`data-save="${f.id}"`, T(l, "mem_save"), true)}${btn("data-cancel", T(l, "mem_cancel"))}<span style="flex:1"></span>${btn(`data-del="${f.id}"`, T(l, "mem_delete"))}</div></div>`
+      : `<div data-edit="${f.id}" role="button" tabindex="0" style="cursor:pointer;padding:10px 0;border-top:1px solid rgba(255,255,255,0.08);min-height:44px;box-sizing:border-box"><div style="font-size:14px;line-height:1.4">${hhEsc(f.text)}</div>` +
+        `<div style="font-size:12px;opacity:.65;margin-top:2px">${hhEsc(this._period(f))}</div></div>`;
     const facts = s.facts;
     const body = facts === null ? "" : facts.length ? facts.map(row).join("") : `<div style="font-size:13px;opacity:.75;padding-top:12px">${hhEsc(T(l, "mem_empty"))}</div>`;
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);background:var(--ha-card-background, var(--card-background-color));">` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:brain" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "mem_title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "mem_sub"))}</div></div></div>` +
       `<div style="margin-top:8px">${body}</div>` + (s.msg ? `<div style="font-size:13px;margin-top:8px">${hhEsc(s.msg)}</div>` : "") + `</ha-card>`;
@@ -2313,7 +2344,7 @@ class CozifyTellCard extends HTMLElement {
       said.map((x) => `<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><div style="flex:1;min-width:0;font-size:14px">${hhEsc(x.name)} <span style="opacity:.6;font-size:12px">· ${hhEsc(T(l, "tell_s_" + x.state))}${x.at ? " · " + hhEsc(new Date(x.at * 1000).toLocaleDateString(l, { day: "numeric", month: "numeric" }) + " " + clock(x.at)) : ""}</span></div>` +
         (x.state === "pending" || x.state === "applied" ? chip(`data-undo="${x.id}"`, T(l, "tell_undo"), false) : "") + `</div>`).join("") + `</div>` : "";
     const keep = focusedField(this);
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.25);background:var(--ha-card-background, var(--card-background-color));">` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div data-toggle role="button" tabindex="0" style="display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px"><ha-icon icon="mdi:plus-circle-outline" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "tell_btn"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "tell_sub"))}</div></div></div>` +
       form + (s.msg ? `<div style="font-size:13px;margin-top:10px;line-height:1.4">${hhEsc(s.msg)}</div>` : "") + list + `</ha-card>`;
@@ -2399,7 +2430,7 @@ class CozifyReportCard extends HTMLElement {
     const out = s.out ? `<div style="margin-top:14px;display:flex;flex-direction:column;gap:8px"><a href="${hhEsc(s.out.mailto)}" style="text-decoration:none">${chip("", T(l, "rep_open"), true)}</a>` +
       (s.out.file_url ? `<a href="${hhEsc(s.out.file_url)}" target="_blank" rel="noopener" style="text-decoration:none;font-size:13px;color:var(--primary-text-color);opacity:.8">${hhEsc(T(l, "rep_file"))}</a>` : "") + `</div>` : "";
     const keep = focusedField(this);
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:bug-outline" style="color:rgb(${rgb});"></ha-icon>` +
       `<div style="flex:1"><div style="font-size:17px;font-weight:500">${hhEsc(T(l, "rep_title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(T(l, "rep_sub"))}</div></div></div>` +
       (s.open ? area("own", T(l, "rep_own"), s.own, 3) + area("draft", T(l, "rep_draft"), s.draft, 5) +
@@ -2480,8 +2511,8 @@ class CozifyTurnOnCard extends HTMLElement {
       body = msg(f(state)) + `<div style="margin-top:12px">${chip("data-retry", f("again"), true)}</div>`;
     }
     const keep = focusedField(this);
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
-      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + body + `</ha-card>`;
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0">${this._config.folded ? "" : `<div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>`}<div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + body + `</ha-card>`;
     const q = (sel) => this.querySelectorAll(sel);
     const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
     const begin = (name) => { s.saved = null; this._do("start", { name }); };
@@ -2522,8 +2553,8 @@ class CozifyEurosCard extends HTMLElement {
     const trend = pct == null ? "" : `<div style="font-size:13px;opacity:.75">${hhEsc(f("vs", (pct > 0 ? "+" : "") + pct))}</div>`;
     const rows = (d.top || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);font-size:15px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hhEsc(r.name)}${r.estimated ? ` <span style="font-size:12px;opacity:.6">${hhEsc(f("est"))}</span>` : ""}</div><div style="flex:none">${hhEsc(money(r.cost))}</div></div>`).join("");
     const tips = (d.tips || []).map((t) => `<div style="font-size:14px;line-height:1.4;padding:8px 0;border-top:1px solid rgba(255,255,255,0.07)">${hhEsc(f("tip", t.name, t.usual, t.best, t.saving_pct, money(t.per_year)))}</div>`).join("");
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
-      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:cash-multiple" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:cash-multiple" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0">${this._config.folded ? "" : `<div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>`}<div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
       `<div style="margin-top:12px"><div style="font-size:12px;opacity:.7">${hhEsc(f("week"))}</div><div style="font-size:30px;font-weight:300;line-height:1.2">${d.estimated ? "≈ " : ""}${hhEsc(money(d.week.cost))}</div><div style="font-size:13px;opacity:.75">${hhEsc(f("kwh", Math.round(d.week.kwh)))}</div>${trend}</div>` +
       (rows ? `<div style="margin-top:14px"><div style="font-size:12px;opacity:.7;margin-bottom:2px">${hhEsc(f("top"))}</div>${rows}</div>` : "") +
       (tips ? `<div style="margin-top:14px"><div style="font-size:12px;opacity:.7;margin-bottom:2px">${hhEsc(f("tips"))}</div>${tips}</div>` : "") + `</ha-card>`;
@@ -2554,8 +2585,8 @@ class CozifyPairingCard extends HTMLElement {
       `<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:15px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hhEsc(r.name)}</div><div style="flex:none;opacity:.75">${hhEsc(f("w", r.watts))}</div></div>` +
       `<div style="font-size:13px;opacity:.7;line-height:1.35">${hhEsc(why(r))}</div>` +
       (r.status === "learning" ? `<div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.1);margin-top:6px"><div style="height:4px;border-radius:2px;width:${Math.round(r.progress * 100)}%;background:rgb(${dot(r.status)})"></div></div>` : "") + `</div></div>`).join("") : "";
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
-      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0">${this._config.folded ? "" : `<div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>`}<div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
       `<div style="font-size:15px;margin-top:12px">${hhEsc(f("summary", d.found, d.using, d.learning))}</div>` + rows +
       `<div style="margin-top:12px"><div role="button" tabindex="0" data-tg style="display:inline-block;cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;border:1px solid rgba(${rgb},0.3);background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(f(this._s.open ? "hide" : "show"))}</div></div></ha-card>`;
     const go = () => { this._s.open = !this._s.open; this._render(); };
@@ -2642,8 +2673,8 @@ class CozifyDayOneCard extends HTMLElement {
     }
     const shareChip = `<div style="margin-top:10px">${chip(s.showShare ? "data-shhide" : "data-shsee", f(s.showShare ? "sh_hide" : "sh_see"), false)}</div>`;
     const keep = focusedField(this);
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
-      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:home-search-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:home-search-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0">${this._config.folded ? "" : `<div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>`}` +
       `<div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + tiles +
       (ao && !s.open ? `<div style="margin-top:12px">${chip("data-show", f("ao_show"), false)}</div>` : s.open ? `<div style="margin-top:10px">${chip("data-hide", f("ao_hide"), false)}</div>` : "") + list + shareChip + shareBox + `</ha-card>`;
     const q = (sel) => this.querySelectorAll(sel);
@@ -2696,18 +2727,26 @@ class CozifyProgressCard extends HTMLElement {
     this.style.display = "";
     const num = (n) => String(n).replace(".", this._config.comma || ".");
     const COL = { measured: "77,182,172", recognised: "129,199,132", always_on: "255,202,40" };
+    // the three parts are rounded so that they add up to the total shown (largest remainder)
+    const pct = (() => {
+      if (!pg) return {};
+      const keys = ["measured", "recognised", "always_on"], tot = Math.round(pg.total * 100), raw = keys.map((k) => pg[k] * 100), fl = raw.map(Math.floor);
+      let left = tot - fl.reduce((x, y) => x + y, 0);
+      raw.map((v, i) => [v - fl[i], i]).sort((x, y) => y[0] - x[0]).forEach(([, i]) => { if (left > 0) { fl[i] += 1; left -= 1; } });
+      return Object.fromEntries(keys.map((k, i) => [k, Math.max(0, fl[i])]));
+    })();
     const head = pg ? f("title", Math.round(pg.total * 100)) : f("learning");
     const bar = pg ? `<div style="display:flex;height:10px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,0.08);margin-top:8px" role="img" aria-label="${hhEsc(head)}">` +
       ["measured", "recognised", "always_on"].map((k) => `<div style="width:${(pg[k] * 100).toFixed(1)}%;background:rgb(${COL[k]})"></div>`).join("") + `</div>` : "";
     const legend = pg && !this._config.compact ? `<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;opacity:.8">` +
       [["measured", "measured"], ["recognised", "recognised"], ["always_on", "always"]].map(([k, lk]) =>
-        `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:rgb(${COL[k]});margin-right:5px"></span>${hhEsc(f(lk))} ${Math.round(pg[k] * 100)} %</span>`).join("") + `</div>` : "";
+        `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:rgb(${COL[k]});margin-right:5px"></span>${hhEsc(f(lk))} ${pct[k]} %</span>`).join("") + `</div>` : "";
     const step = pic && pic.ready && pic.next;
     const goes = step === "always_on" ? "appliances" : step === "teach" || step === "turnon" ? "teach" : "";
     const next = step && !this._config.compact ? `<div style="margin-top:12px;font-size:12px;opacity:.7">${hhEsc(f("next"))}</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">` +
       `<div style="font-size:14px;flex:1;min-width:160px">${hhEsc(f("step_" + step))}${pic.next_gain != null ? ` <span style="opacity:.7">· ${hhEsc(f("gain", num(pic.next_gain)))}</span>` : ""}</div>` +
       (goes ? `<div role="button" tabindex="0" data-go="${goes}" style="cursor:pointer;padding:9px 16px;border-radius:12px;font-size:14px;min-height:22px;border:1px solid rgba(100,181,246,0.95);background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(f("go"))}</div>` : "") + `</div>` : "";
-    this.innerHTML = `<ha-card style="padding:14px 16px;border-radius:20px;border:1px solid rgba(129,199,132,0.3);background:var(--ha-card-background, var(--card-background-color));">` +
+    this.innerHTML = `<ha-card style="padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:10px"><ha-icon icon="mdi:progress-check" style="color:rgb(129,199,132);flex:none"></ha-icon>` +
       `<div style="flex:1;min-width:0"><div style="font-size:${this._config.compact ? 15 : 17}px;font-weight:500">${hhEsc(head)}</div>` +
       (pg ? "" : `<div style="font-size:12px;opacity:.7">${hhEsc(f("learning_sub"))}</div>`) + `</div></div>` + bar + legend + next + `</ha-card>`;
@@ -2715,6 +2754,111 @@ class CozifyProgressCard extends HTMLElement {
   }
 }
 if (!customElements.get(`${TYPE}-progress-card`)) customElements.define(`${TYPE}-progress-card`, CozifyProgressCard);
+
+
+// --- Teach: the one question that matters most, with the best names as buttons ----------------------------------
+class CozifyFirstQuestionCard extends HTMLElement {
+  setConfig(config) { this._c = config; this._s = this._s || { want: null }; }
+  getCardSize() { return 3; }
+  set hass(hass) { this._hass = hass; if (this._c) this._paint(); }
+  _choose(un) {
+    const events = (un && un.attributes.events) || [], byId = new Map(events.map((e) => [e.id, e]));
+    const groups = (un && un.attributes.groups) || events.map((e) => ({ n: 1, ids: [e.id], rep: e.id }));
+    // the question worth most: not a watched one; the most energy (how many times x how big x how long)
+    let best = null, bestV = -1;
+    groups.forEach((g) => {
+      const rep = byId.get(g.rep); if (!rep || rep.watching) return;
+      const v = (g.n || 1) * (g.power_typ || rep.power_w || 0) * (g.dur_typ || (rep.end - rep.start) || 60);
+      if (v > bestV) { best = { g, rep }; bestV = v; }
+    });
+    return best;
+  }
+  _paint() {
+    const h = this._hass, c = this._c, L = c.labels, un = h.states[c.entities.unknown], pick = h.states[c.entities.pick];
+    if (!un) { this.style.display = "none"; return; }
+    this.style.display = "";
+    const best = this._choose(un), lang = c.lang || "en";
+    const options = (pick && pick.attributes.options) || [];
+    const f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
+    let html;
+    if (!best) {
+      html = `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:check-circle-outline" style="color:var(--secondary-text-color);flex:none"></ha-icon><div style="font-size:15px;line-height:1.4">${hhEsc(L.calm)}</div></div>`;
+    } else {
+      const { g, rep } = best, n = g.n || 1;
+      const opt = n >= 2 ? options.find((o) => String(o).startsWith("G#" + g.rep + " ")) : options.find((o) => String(o).startsWith("#" + rep.id + " "));
+      // the picked event is this one: the naming buttons below act on it
+      if (opt && pick && pick.state !== opt && this._s.want !== opt + "|" + pick.state) { this._s.want = opt + "|" + pick.state; h.callService("select", "select_option", { entity_id: c.entities.pick, option: opt }); }
+      const w = n >= 2 ? (g.power_typ || rep.power_w) : rep.power_w;
+      const mins = Math.max(1, Math.round(((n >= 2 ? g.dur_typ : (rep.end || rep.start) - rep.start) || 60) / 60));
+      const first = new Date((n >= 2 ? g.first : rep.start) * 1000);
+      const when = n >= 2 ? f("times", n, shortDate(first, lang)) : f("once", shortDate(new Date(rep.start * 1000), lang, true));
+      const names = ((pick && pick.attributes.choices) || []).slice(0, 3);
+      const choice = (i) => (c.entities.choices || [])[i];
+      html = `<div style="font-size:17px;font-weight:500">${hhEsc(L.title)}</div>` +
+        `<div style="font-size:15px;margin-top:6px;line-height:1.4">${hhEsc(L[sizeKey(w).replace("fq_", "")])}, ${hhEsc(mins <= 1 ? L.min1 : f("min", mins))}, ${hhEsc(when)}</div>` +
+        `<div style="font-size:12px;opacity:.65;margin-top:2px">${hhEsc(powerText(w, c.dec))}</div>` +
+        (names.length ? `<div style="font-size:12px;opacity:.7;margin:14px 0 6px">${hhEsc(L.names)}</div><div style="display:flex;flex-direction:column;gap:8px">` +
+          names.map((nm, i) => `<div role="button" tabindex="0" data-choice="${i}" style="${BTN}">${hhEsc(nm)}</div>`).join("") + `</div>` : "") +
+        `<div role="button" tabindex="0" data-watch style="${BTN};margin-top:8px;opacity:.85"><span>${hhEsc(L.dont)}</span><span style="opacity:.6;font-size:12px;margin-left:8px">${hhEsc(L.dont_d)}</span></div>`;
+      const more = ((un.attributes.questions != null ? un.attributes.questions : 1) - 1);
+      if (more > 0) html += `<div style="font-size:12px;opacity:.65;margin-top:10px">${hhEsc(more === 1 ? L.more_q1 : f("more_q", more))}</div>`;
+    }
+    const key = html.replace(/\s+/g, " ");
+    if (key === this._last) return;
+    this._last = key;
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">${html}</ha-card>`;
+    const press = (id) => id && this._hass.callService("button", "press", { entity_id: id });
+    const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    this.querySelectorAll("[data-choice]").forEach((el) => act(el, () => press((c.entities.choices || [])[Number(el.getAttribute("data-choice"))])));
+    this.querySelectorAll("[data-watch]").forEach((el) => act(el, () => press(c.entities.watch)));
+  }
+}
+const BTN = "cursor:pointer;padding:11px 14px;border-radius:12px;font-size:15px;min-height:22px;display:flex;align-items:center;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.04);color:var(--primary-text-color)";
+if (!customElements.get(`${TYPE}-first-card`)) customElements.define(`${TYPE}-first-card`, CozifyFirstQuestionCard);
+
+
+// --- the third top tile: what today has cost so far, as a gauge against a usual day (the average of the last 7 whole days
+// from the week-in-money data). Plain text, as before, until there are 7 whole days. Drawn like the two other gauges. -----------
+class CozifyCostGaugeCard extends HTMLElement {
+  setConfig(config) { this._c = config; this.style.display = "block"; this._s = this._s || { d: null, asked: false }; this._paint(); }
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first && !this._s.asked) { this._s.asked = true; this._load(); } this._paint(); }
+  getCardSize() { return 2; }
+  async _load() {
+    try { this._s.d = await this._hass.callWS({ type: EUROS_WS, entry_id: this._c.entry_id }); } catch (err) { this._s.d = null; }
+    this._paint();
+  }
+  _paint() {
+    const c = this._c, h = this._hass; if (!c || !h) return;
+    const cs = h.states[c.cost], ts = h.states[c.today], L = c.labels || {};
+    const money = cs ? parseFloat(cs.state) : NaN, total = ts ? Number(ts.state) || 0 : 0;
+    const unit = cs ? String(cs.attributes.unit_of_measurement || "") : "", sym = /^(eur|€)$/i.test(unit) ? "€" : unit;
+    const num = (v, d) => Number(v).toFixed(d).replace(".", c.dec || ".");
+    const d = this._s.d, usual = d && d.ready && d.week && d.week.cost > 0 ? d.week.cost / 7 : 0;
+    const known = !Number.isNaN(money), f = known && usual ? Math.max(0, Math.min(1, money / (usual * 2))) : 0;
+    // 0 .. twice a usual day; green to a usual day, amber up to one and a half, red above
+    const Z = [[0.5, "102,187,106"], [0.75, "255,179,0"], [1, "239,83,80"]];
+    const col = (Z.find((z) => f <= z[0]) || Z[2])[1];
+    const pt = (g) => { const a = Math.PI * (1 - g); return [60 + 50 * Math.cos(a), 58 - 50 * Math.sin(a)]; };
+    const arc = (g0, g1) => { const A = pt(g0), B = pt(g1); return `M${A[0].toFixed(1)} ${A[1].toFixed(1)}A50 50 0 0 1 ${B[0].toFixed(1)} ${B[1].toFixed(1)}`; };
+    const muted = (t) => `<span style="color:var(--secondary-text-color);font-size:12px">${hhEsc(t)}</span>`;
+    let body;
+    if (usual && known) {
+      let prev = 0, dim = "";
+      Z.forEach((z) => { dim += `<path d="${arc(prev, z[0])}" fill="none" stroke="rgb(${z[1]})" stroke-opacity="0.45" stroke-width="9"/>`; prev = z[0]; });
+      const K = pt(f), lit = f > 0.005 ? `<path d="${arc(0, f)}" fill="none" stroke="rgb(${col})" stroke-width="9" stroke-linecap="round"/>` : "";
+      body = `<div style="${HERO_INNER}"><svg viewBox="0 0 120 66" style="width:100%;max-width:84px;height:auto;flex:none">${dim}${lit}<circle cx="${K[0].toFixed(1)}" cy="${K[1].toFixed(1)}" r="5.5" fill="rgb(${col})" stroke="#fff" stroke-width="1.5"/></svg>` +
+        `<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
+        `<div style="margin-top:1px">${muted((L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}</div></div>`;
+    } else if (known) {
+      body = `<div style="${HERO_INNER}"><div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
+        `<div style="margin-top:4px;font-size:12px;color:var(--secondary-text-color)">${hhEsc(num(total, 1))} kWh</div><div style="margin-top:4px">${muted(L.label || "")}</div></div>`;
+    } else body = `<div style="${HERO_INNER}">${muted("–")}</div>`;
+    // the frame is grey; it takes the colour of the zone only in the warning and the high zone
+    const edge = usual && known && f > 0.5 ? `rgba(${col},0.6)` : "rgba(255,255,255,0.12)";
+    this.innerHTML = `<ha-card style="display:block;box-sizing:border-box;height:${GAUGE_H}px;padding:10px 8px;overflow:hidden;border-radius:18px;border:1px solid ${edge};background:var(--ha-card-background, var(--card-background-color));box-shadow:none">${body}</ha-card>`;
+  }
+}
+if (!customElements.get(`${TYPE}-costgauge-card`)) customElements.define(`${TYPE}-costgauge-card`, CozifyCostGaugeCard);
 
 // --- the appliance tiles: equal height, the period picked here and on Now, filters, a share bar on each tile ---------
 class CozifyTilesCard extends HTMLElement {
@@ -2740,19 +2884,31 @@ class CozifyTilesCard extends HTMLElement {
       .v { font-size: 15px; font-weight: 500; } .s { font-size: 12px; color: var(--secondary-text-color); line-height: 1.3; }
       .share { margin-top: auto; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); overflow: hidden; } .share i { display: block; height: 100%; background: #ffb300; }
       .empty { color: var(--secondary-text-color); padding: 8px 2px; }
+      .detail { grid-column: 1 / -1; min-width: 0; } .detail[hidden] { display: none; }
       .fold { grid-column: 1 / -1; font: inherit; font-size: 13px; cursor: pointer; text-align: left; border-radius: 12px; padding: 9px 12px; min-height: 40px; color: var(--secondary-text-color);
         background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); display: flex; justify-content: space-between; align-items: center; }
       .fold ha-icon { --mdc-icon-size: 18px; }
     </style><div class="bar"><span class="grp per"></span><span class="grp flt"></span></div><div class="grid"></div><div class="empty" hidden></div>`;
   }
   getCardSize() { return 4; }
-  set hass(hass) { this._hass = hass; if (this._root) this._paint(); }
+  set hass(hass) { this._hass = hass; if (this._root) this._paint(); if (this._st) this._st.hass = hass; }
+  async _stack() {
+    if (this._st || this._making || !this._c.detail || !window.loadCardHelpers) return;
+    this._making = true;
+    try {
+      const helpers = await window.loadCardHelpers();
+      this._st = helpers.createCardElement({ type: "vertical-stack", cards: this._c.detail });
+      this._detail.append(this._st);
+      if (this._hass) this._st.hass = this._hass;
+    } catch (err) { this._making = false; }
+  }
   // The details open in the card under the tiles, which can be far below the tapped tile: bring them into view,
   // smoothly, and only as far as needed (a card already in view does not move the page).
   _reveal() {
     const up = (n) => (n && n.parentNode instanceof ShadowRoot ? n.parentNode.host : n && n.parentNode);
     clearTimeout(this._revealT);
     this._revealT = setTimeout(() => {
+      if (this._detail && !this._detail.hidden && this._detail.parentNode) { reveal(this._detail); return; }
       // the first card after the tiles that shows: hidden ones (the hint that just went away) are passed over
       const shown = (x) => { for (let s = x.nextElementSibling; s; s = s.nextElementSibling) if (s.getBoundingClientRect().height > 0) return s; return null; };
       let n = this, next = null;
@@ -2804,6 +2960,8 @@ class CozifyTilesCard extends HTMLElement {
     const foldHtml = fold ? `<button class="fold" type="button" data-fold="1" aria-expanded="${!!this._unused}"><span>${esc(String(word).replace("{0}", idle.length))}</span><ha-icon icon="mdi:chevron-${this._unused ? "up" : "down"}"></ha-icon></button>` : "";
     const grid = this._root.querySelector(".grid");
     const gridHtml = html + foldHtml;
+    if (!this._detail) { this._detail = document.createElement("div"); this._detail.className = "detail"; this._detail.hidden = true; }
+    if (this._detail.parentNode) this._detail.remove();          // not lost when the tiles are drawn again
     if (grid.dataset.h !== gridHtml) {
       grid.innerHTML = gridHtml; grid.dataset.h = gridHtml;
       const fb = grid.querySelector("[data-fold]");
@@ -2815,6 +2973,16 @@ class CozifyTilesCard extends HTMLElement {
         if (own && c.edit) this._hass.callService("select", "select_option", { entity_id: c.edit, option: opening ? own : "–" });
         if (own && c.edit && opening) this._reveal();         // closing it again does not move the page
       }));
+    }
+    // The details of the tapped appliance open right under its row of tiles (the cards are made once and stay)
+    const selTile = grid.querySelector(".tile.sel");
+    this._detail.hidden = !selTile;
+    if (selTile && c.detail && c.detail.length) {
+      const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length);
+      const tiles = [...grid.querySelectorAll(".tile")], at = tiles.indexOf(selTile);
+      const last = tiles[Math.min(tiles.length - 1, (Math.floor(at / cols) + 1) * cols - 1)];
+      last.after(this._detail);
+      this._stack();
     }
     const empty = this._root.querySelector(".empty");
     empty.hidden = !!items.length || fold; empty.textContent = this._filter === "running" ? L.noneOn : this._filter === "guess" ? L.noneGuess : (c.appliances.length ? L.wait : L.none);
@@ -2835,9 +3003,9 @@ class CozifyTeachCard extends HTMLElement {
     .row .t { display: flex; flex-direction: column; min-width: 0; flex: 1; } .rw { display: flex; gap: 6px; align-items: stretch; } .rw.sub { margin-left: 22px; } .rw .row { flex: 1; min-width: 0; width: auto; } .rw.sub .row { min-height: 40px; }
     .chev { flex: none; width: 48px; min-width: 48px; min-height: 48px; padding: 0; border-radius: 12px; cursor: pointer; color: var(--primary-text-color); display: flex; align-items: center; justify-content: center;
       background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.16); } .chev ha-icon { --mdc-icon-size: 24px; color: #ffca28; } .chev:active { transform: scale(.94); }
-    .row .n { font-size: 12px; font-weight: 700; color: #ffca28; flex: none; }
-    .row.sel { border-color: rgba(100,181,246,0.95);  background: var(--ha-card-background, var(--card-background-color)); }
-    .row ha-icon { --mdc-icon-size: 20px; color: #ffca28; flex: none; } .row .when { font-weight: 600; } .row .what { color: var(--secondary-text-color); font-size: 13px; }
+    .row .n { font-size: 12px; font-weight: 700; color: var(--secondary-text-color); flex: none; }
+    .row.sel { border-color: rgba(255,255,255,0.7);  background: var(--ha-card-background, var(--card-background-color)); }
+    .row ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; } .row .when { font-weight: 600; } .row .what { color: var(--secondary-text-color); font-size: 13px; }
     .row:active { transform: scale(.98); }
     .more { font: inherit; font-size: 13px; cursor: pointer; min-height: 40px; border-radius: 12px; color: var(--secondary-text-color); background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); }
     .wrap { display: block; max-width: 1100px; } .detail { margin: 8px 0 4px; } .detail[hidden] { display: none; }
@@ -2858,31 +3026,33 @@ class CozifyTeachCard extends HTMLElement {
     const p2 = (n) => String(n).padStart(2, "0"), now = new Date();
     const mid = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
     const dec = c.dec || ".";
-    const dayOf = (d) => { const age = Math.round((mid(now) - mid(d)) / 86400000); return age === 0 ? L.day[0] : age === 1 ? L.day[1] : d.getDate() + "." + (d.getMonth() + 1) + "."; };
+    const dayOf = (d) => { const age = Math.round((mid(now) - mid(d)) / 86400000); return age === 0 ? L.day[0] : age === 1 ? L.day[1] : shortDate(d, c.lang || "en"); };
     const clock = (d) => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
     const view = (ev) => {
       const d = new Date(ev.start * 1000);
       const opt = options.find((o) => String(o).startsWith("#" + ev.id + " "));
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
-      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), what: `${powerText(ev.power_w, dec)}${(ev.lines || "").includes("+") ? " " + L.phTotal : ""}${ev.lines ? " · " + ev.lines : ""} · ${mins} ${L.min}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
+      const len = mins <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", mins);
+      return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), plain: `${L[sizeKey(ev.power_w)]}, ${len}`,
+        what: `${powerText(ev.power_w, dec)}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
     };
     this._open = this._open || {};
     const rows = [];
     groups.forEach((g) => {
       const members = g.ids.map((id) => byId.get(id)).filter(Boolean).map(view);
       if (!members.length) return;
-      if (members.length === 1 || g.n < 2) { const m = members[0]; rows.push({ ...m, rk: "e" + m.id, when: `${m.day} ${m.time}` }); return; }
+      if (members.length === 1 || g.n < 2) { const m = members[0]; rows.push({ ...m, rk: "e" + m.id, when: m.plain, what: `${m.day} ${m.time} · ${m.what}` }); return; }
       // a group of events: its header is a row of its own (tap = answer them all), the single events fold under it
       const gopt = options.find((o) => String(o).startsWith("G#" + g.rep + " "));
-      const exp = members.some((x) => x.sel) || !!this._open[g.rep];
+      const pgs = pick && pick.attributes.group; const exp = members.some((x) => x.sel) || !!this._open[g.rep] || (!!pgs && g.ids.includes(pick.attributes.cycle_id));      // one tap target: the group opens when it is picked
       const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000);
       const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
       const lenText = m2 > 10 * m1 && g.dur_typ != null ? L.gAbout.replace("{0}", Math.max(1, Math.round(g.dur_typ / 60))) : m1 === m2 ? m1 : m1 + "–" + m2;
       const span = mid(d1) === mid(d2) ? `${dayOf(d2)} ${clock(d1)}–${clock(d2)}` : `${dayOf(d1)} ${clock(d1)} – ${dayOf(d2)} ${clock(d2)}`;
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
-      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: L.gTitle.replace("{0}", g.n),
-        what: `${powerText(g.power_typ, dec)}${(g.lines || "").includes("+") ? " " + L.phTotal : ""}${g.lines ? " · " + g.lines : ""} · ${lenText} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
+      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: `${L[sizeKey(g.power_typ)]}, ${m2 > 10 * m1 && g.dur_typ != null ? L.fqMin.replace("{0}", Math.max(1, Math.round(g.dur_typ / 60))) : (Math.max(1, Math.round((g.dur_typ || g.dur_max) / 60)) <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", Math.max(1, Math.round((g.dur_typ || g.dur_max) / 60))))}, ${L.fqTimes.replace("{0}", g.n).replace("{1}", shortDate(d1, c.lang || "en"))}`,
+        what: `${powerText(g.power_typ, dec)}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     // the list is short: the first few events (a group with its single events is one), the open one always, the rest behind "Show all"
@@ -2896,7 +3066,7 @@ class CozifyTeachCard extends HTMLElement {
     this._rows = rows;
     // Arriving on Teach (the banner on Now opens this tab) with no event open: the first one is opened, so the page
     // lands on a question. Only once per page: closing it again is the user's choice.
-    if (events.length && !this._landed) {
+    if (events.length && !this._landed && !c.noLand) {
       this._landed = true;
       const first = (picked && picked !== "–") ? null : rows.find((r) => r.opt && !r.watching);
       if (first) this._hass.callService("select", "select_option", { entity_id: c.entities.pick, option: first.opt });
@@ -2947,7 +3117,7 @@ class CozifyTeachCard extends HTMLElement {
       if (!w) {
         w = document.createElement("div");
         w.innerHTML = `<button type="button" class="row"><ha-icon></ha-icon><span class="t"><span class="when"></span><span class="what"></span></span></button>` +
-          (r.head ? `<button type="button" class="chev"><ha-icon></ha-icon></button>` : "");
+          "";
         this._rowEls.set(r.rk, w);
       }
       seen.add(r.rk); w._r = r;
@@ -3017,17 +3187,18 @@ class CozifyFoldCard extends HTMLElement {
     this._root.innerHTML = `<style>${FRAME_CSS}
       .head { width: 100%; box-sizing: border-box; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 14px; text-align: left;
         color: var(--primary-text-color); background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 18px; }
-      .head ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); } .head .t { flex: 1; font-weight: 600; } .head .c { transition: transform .2s ease; }
+      .head ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); } .head .t { flex: 1; display: flex; flex-direction: column; min-width: 0; } .head .tt { font-weight: 600; } .head .td { font-size: 12px; color: var(--secondary-text-color); } .head .td:empty { display: none; } .head .c { transition: transform .2s ease; }
       .head[aria-expanded="true"] .c { transform: rotate(180deg); }
       .body { padding-top: 8px; } .body[hidden] { display: none; }
-    </style><button class="head" type="button" aria-expanded="false"><ha-icon class="i"></ha-icon><span class="t"></span><ha-icon class="c" icon="mdi:chevron-down"></ha-icon></button><div class="body" hidden></div>`;
+    </style><button class="head" type="button" aria-expanded="false"><ha-icon class="i"></ha-icon><span class="t"><span class="tt"></span><span class="td"></span></span><ha-icon class="c" icon="mdi:chevron-down"></ha-icon></button><div class="body" hidden></div>`;
     const head = this._root.querySelector(".head");
     head.addEventListener("click", () => {
       const body = this._root.querySelector(".body");
       body.hidden = !body.hidden;
       head.setAttribute("aria-expanded", String(!body.hidden));
     });
-    this._root.querySelector(".t").textContent = config.label || "";
+    this._root.querySelector(".tt").textContent = config.label || "";
+    this._root.querySelector(".td").textContent = config.desc || "";
     this._root.querySelector(".i").setAttribute("icon", config.icon || "mdi:pencil-outline");
   }
   getCardSize() { return 1; }
