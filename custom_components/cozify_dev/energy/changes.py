@@ -7,6 +7,7 @@ user stopped following and the devices the user wants shown.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Awaitable, Callable
 
 from homeassistant.core import callback
@@ -216,3 +217,40 @@ async def apply(rt, item: dict) -> Undo | None:
     if do == "link":
         return await _link(rt, item["eid"], item["b"])
     return await _correct(rt, item)
+
+
+# --- a stated power figure never overrides what was measured ---------------------------------------------------------
+POWER_FIGURE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(kW|W)(?![A-Za-z])", re.I)
+FIGURE_FACTOR = 5.0         # a stated power this many times above or below the measured one is asked about, not kept as it stands
+
+
+def power_conflict(fact: str, appliances, measured_w) -> dict | None:
+    """A fact that gives a power for an appliance ("the washing machine draws 0,1 kW") that is far from what its measured runs
+    show. {"name", "stated_w", "measured_w"} or None. `measured_w(name)` is the typical power of its measured runs (None: unknown).
+    Likely the owner read an energy per run (kWh) off a display; the chat asks once and the measured readings stay the truth."""
+    m = POWER_FIGURE.search(fact or "")
+    if not m:
+        return None
+    stated = float(m.group(1).replace(",", ".")) * (1000.0 if m.group(2).lower() == "kw" else 1.0)
+    low = (fact or "").lower()
+    for name in sorted(appliances, key=len, reverse=True):
+        if name and name.lower() in low:
+            seen = measured_w(name)
+            if seen and stated > 0 and (stated < seen / FIGURE_FACTOR or stated > seen * FIGURE_FACTOR):
+                return {"name": name, "stated_w": stated, "measured_w": float(seen)}
+            return None
+    return None
+
+
+def units_question(language: str, conflict: dict) -> str:
+    """The one question asked instead of keeping such a figure."""
+    kw = lambda w: f"{w / 1000:.1f}".replace(".", ",")      # noqa: E731
+    n, s, m = conflict["name"], kw(conflict["stated_w"]), kw(conflict["measured_w"])
+    if language == "sv":
+        return (f"Du sa att {n} drar {s} kW, men jag har mätt upp till {m} kW när den går. Menade du {s} kWh per körning? "
+                f"Svara ja så sparar jag det. Tills vidare gäller mina mätningar.")
+    if language == "fi":
+        return (f"Sanoit, että {n} ottaa {s} kW, mutta olen mitannut sen käydessä jopa {m} kW. Tarkoititko {s} kWh per ajo? "
+                f"Vastaa kyllä, niin tallennan sen. Toistaiseksi mittaukseni pätevät.")
+    return (f"You said {n} draws {s} kW, but I measured up to {m} kW when it runs. Did you mean {s} kWh per run? "
+            f"Say yes and I keep that. Until then my measurements stand.")

@@ -183,6 +183,8 @@ ASK_CALLS = 3          # a question is sent to the AI Task at most this often (l
 ASK_TIME_S = 75         # and takes at most this long in all
 MAX_REPLY = 1200        # the longest answer the one box shows, several remarks answered together
 UNDO_S = 600.0         # a naming or an ignoring can be taken back for this long
+TEACH_LOG = "teach_log"  # the note with the last teachings: when, what, which events, because of what (tap, chat, statement, notification)
+TEACH_KEEP = 50
 GUEST_CAR = {"en": "Guest car", "sv": "Gästbil", "fi": "Vieras auto"}      # a charging session of a car that is not ours
 EDIT_OPEN_S = 1800      # the details of a picked appliance close after this long (longer than writing a question takes)
 ASK_ABOUT = re.compile(r"^(?:About|Om|Laitteesta) [^\n]{1,120}?: ")      # how the box of an appliance begins its messages
@@ -397,6 +399,8 @@ class NilmRuntime:
         self._skipped: set[int] = set()   # events the user skipped for now
         self._patterns: dict[int, dict] = {}    # a listed group's newest event -> {"ids": every event of it, "summary"}
         self._pat_cache: tuple | None = None    # (key of the unnamed events, the groups made from them)
+        self._units_asked: set[str] = set()      # power figures already asked about ("is that kWh per run?"): asked once
+        self.last_teaching: dict | None = None      # the last teaching, for the plain line after it
         self.last_result: dict | None = None     # what the last answer to a question did: {"kind", "n", "of", "at"}
         self.ai_answers: dict[int, dict] = {}   # event id -> {"names": [...], "note": "..."} from the user's AI Task
         self.ai_state = "idle"                  # idle, asking, failed (done = an answer exists for the picked event)
@@ -519,15 +523,60 @@ class NilmRuntime:
         self._same[(device, appliance)] = 0
         self._same_at.pop((device, appliance), None)
 
-    def _label_ids(self, ids: list[int], pick: int, name: str, category: str) -> None:
+    def _log_teaching(self, source: str, name: str, ids: list[int]) -> dict | None:
+        """Executor: remember one teaching (what was saved, for which times, because of what) so that it can be shown and taken back."""
+        rows = [self.store.get_cycle(i) for i in ids]
+        events = [r[0] for r in rows if r]
+        if not events:
+            return None
+        note = self.store.note(TEACH_LOG) or {"items": [], "n": 0}
+        note["n"] = int(note.get("n", 0)) + 1
+        item = {"id": note["n"], "at": _now(), "source": source, "name": name, "ids": [i for i, r in zip(ids, rows) if r],
+                "from": min(e.start for e in events), "to": max((e.end or e.start) for e in events), "undone": False}
+        note["items"] = (note.get("items") or [])[-(TEACH_KEEP - 1):] + [item]
+        self.store.set_note(TEACH_LOG, note)
+        self.last_teaching = {k: item[k] for k in ("id", "source", "name", "from", "to")} | {"n": len(item["ids"])}
+        return item
+
+    def teachings(self, limit: int = 10) -> list[dict]:
+        """Executor: the last teachings, the newest first, with whether the events still carry that name (so Undo is only offered then)."""
+        items = (self.store.note(TEACH_LOG) or {}).get("items") or []
+        out = []
+        for it in reversed(items[-limit:]):
+            live = 0
+            if not it.get("undone"):
+                for i in it["ids"]:
+                    r = self.store.get_cycle(i)
+                    if r and r[1]["label"] == it["name"]:
+                        live += 1
+            out.append({"id": it["id"], "at": it["at"], "source": it["source"], "name": it["name"], "n": len(it["ids"]),
+                        "from": it["from"], "to": it["to"], "undone": bool(it.get("undone")) or live == 0, "can_undo": live > 0})
+        return out
+
+    async def async_teaching_undo(self, teach_id: int) -> dict:
+        """Take back exactly the events of one teaching (the same as taking back the name of single events)."""
+        note = await self.hass.async_add_executor_job(self.store.note, TEACH_LOG) or {}
+        item = next((i for i in note.get("items") or [] if i["id"] == int(teach_id)), None)
+        if item is None or item.get("undone"):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        got = await self.async_unlabel([int(i) for i in item["ids"]])
+        item["undone"] = True
+        await self.hass.async_add_executor_job(self.store.set_note, TEACH_LOG, note)
+        if self.tell.get("saved", {}).get("id") == item["id"]:
+            self.tell = {"state": "idle", "assign": [], "names": [], "advice": ""}
+            self._write_naming()
+        return got
+
+    def _label_ids(self, ids: list[int], pick: int, name: str, category: str, source: str = "tap") -> None:
         """Executor: name events. One event is named as ever. A group is one answer about one pattern: the learning
         gets ONE example (the event of the group closest to its typical power), so thirteen events named with one tap
         are one confirmation, not thirteen; the others are named too but marked 'group', which the learning that
         is rebuilt from the user's namings does not count."""
         if len(ids) < 2:
             self.engine.label(ids[0], name, category)
-            return
-        self.engine.label_group(ids, pick, name, category)
+        else:
+            self.engine.label_group(ids, pick, name, category)
+        self._log_teaching(source, name, ids)
 
     async def async_name_event(self, cycle_id: int, name: str) -> None:
         """The user's answer to "what was this?" from a notification: the same as the label_cycle action."""
@@ -535,6 +584,7 @@ class NilmRuntime:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="unknown_cycle",
                                          translation_placeholders={"cycle_id": str(cycle_id)})
         await self.hass.async_add_executor_job(self.engine.label, cycle_id, name, guess_category(name))
+        await self.hass.async_add_executor_job(self._log_teaching, "notification", name, [cycle_id])
         await self.async_appliances_changed()
 
     def _sauna_hot(self, cyc) -> bool | None:
@@ -742,6 +792,7 @@ class NilmRuntime:
                 name = st["name"]
                 self.store.allow(name)
                 self.engine.label(res.cycle_id, name, self.appliances().get(name) or guess_category(name))
+                self._log_teaching("statement", name, [res.cycle_id])
                 res.status, res.label, res.source = "labelled", name, "user"
                 for hit in hits:
                     st["tracked"].remove(hit)
@@ -1512,6 +1563,17 @@ class NilmRuntime:
             out[name] = got
         self.patterns = out
 
+    def measured_power_w(self, name: str) -> float | None:
+        """Executor: the typical power of an appliance's measured runs (W): its learned pattern, else the biggest of its named events
+        of the last two weeks. None when nothing was measured."""
+        got = self.pattern_of(name)
+        if got and got.get("power_w"):
+            return float(got["power_w"])
+        now = _now()
+        rows = [c for c in self.store.cycles_between(now - 14 * 86400, now, 300)
+                if c["label"] and self._alias.get(c["label"], c["label"]) == name]
+        return max((float(c["power_w"]) for c in rows if c["power_w"]), default=None)
+
     def pattern_of(self, name: str) -> dict | None:
         if name in self.thermal:
             return self.thermal[name].get("pattern")
@@ -1665,6 +1727,8 @@ class NilmRuntime:
         honest = identified_mod.compute(cycles, hours, by_day, since.date().isoformat())       # one window: where the devices' energy is recorded
         if honest:
             honest["usage"] = [{"name": n, "kwh": round(usage[n][0], 1)} for n in sorted(names) if n in usage and usage[n][0] > 0]
+            honest["devices"] = identified_mod.per_device(                  # the same figures per device, by the one method
+                cycles, hours, since.date().isoformat(), {n: usage[n][0] for n in names if n in usage})[:20]
         book = always_on.booking(self.always_on_rows(), self.always_on_floor())
         picture = await self.hass.async_add_executor_job(partial(
             day_one.compute, hours, price, self._currency_now(),
@@ -2792,7 +2856,7 @@ class NilmRuntime:
                     return {"status": "gone", **self.tell_state()}
                 category = self.appliances().get(name) or guess_category(name)
                 await self.hass.async_add_executor_job(self.store.allow, name)
-                await self.hass.async_add_executor_job(self._label_ids, ids, ids[0], name, category)
+                await self.hass.async_add_executor_job(self._label_ids, ids, ids[0], name, category, "statement")
                 sid = await self.hass.async_add_executor_job(
                     self.store.add_statement, name, when, statement.STATE_APPLIED, at)
                 await self.hass.async_add_executor_job(partial(self.store.update_statement, sid, cycle_ids=ids))
@@ -3020,6 +3084,7 @@ class NilmRuntime:
             self.tell_text = ""
             self._write_naming()
             return
+        taught: dict[str, list[int]] = {}
         for cid, name in self.tell["assign"]:
             if self.unknown_event(cid) is None and await self.hass.async_add_executor_job(
                     self.store.get_cycle, cid) is None:
@@ -3027,7 +3092,16 @@ class NilmRuntime:
             category = self.appliances().get(name) or guess_category(name)
             await self.hass.async_add_executor_job(self.store.allow, name)
             await self.hass.async_add_executor_job(self.engine.label, cid, name, category)
-        self.tell = {"state": "done", "assign": [], "names": self.tell["names"], "advice": ""}
+            taught.setdefault(name, []).append(cid)
+        saved = None
+        for name, ids in taught.items():
+            item = await self.hass.async_add_executor_job(self._log_teaching, "chat", name, ids)
+            if item:
+                saved = {k: item[k] for k in ("id", "source", "name", "from", "to")} | {"n": len(item["ids"])}
+                async def _undo(tid=item["id"]) -> None:
+                    await self.async_teaching_undo(tid)
+                self._undo = [_undo]
+        self.tell = {"state": "done", "assign": [], "names": self.tell["names"], "advice": "", **({"saved": saved} if saved else {})}
         self.tell_text = ""
         await self.async_appliances_changed()
         self._write_naming()
@@ -3208,7 +3282,15 @@ class NilmRuntime:
                 if not got["items"]:
                     got = {**{k: v for k, v in got.items() if k not in ("items", "skipped")}, "kind": "answer",
                            "answer": got.get("answer") or ""}
+            asked_units: list[str] = []
             for fact in told_now:
+                conflict = await self.hass.async_add_executor_job(
+                    changes.power_conflict, fact, list(self.appliances()), self.measured_power_w)
+                key = f"{conflict['name']}|{round(conflict['stated_w'])}" if conflict else ""
+                if conflict and key not in self._units_asked:
+                    self._units_asked.add(key)          # asked once: a figure that is told again is kept as the owner says it
+                    asked_units.append(changes.units_question(self.hass.config.language, conflict))
+                    continue
                 undo = await changes._remember(self, fact)
                 self._undo.append(undo)
                 parsed = chat_mod.parse_fact(fact, _now(), dt_util.DEFAULT_TIME_ZONE)
@@ -3223,6 +3305,8 @@ class NilmRuntime:
                         self.ai_answers.setdefault(cid, {"names": [], "note": ""})["names"] = list(got["best"])
                         self.ai_answers[cid]["first"] = True
                 await self.hass.async_add_executor_job(self.refresh_stats)
+        if got and asked_units:
+            got["answer"] = " ".join([got.get("answer") or "", *asked_units]).strip()
         self._ask_pending = ""
         if got and got.get("fault"):                # a clear fault of the app: offered once, the owner decides
             key = re.sub(r"\W+", " ", got["fault"]["happened"].lower())[:80]
@@ -3274,6 +3358,8 @@ class NilmRuntime:
             await self.hass.async_add_executor_job(self.store.allow, name)
             for cid in got["assign"]:
                 await self.hass.async_add_executor_job(self.engine.label, cid, name, category)
+            if got["assign"]:
+                await self.hass.async_add_executor_job(self._log_teaching, "chat", name, list(got["assign"]))
             await self.async_appliances_changed()
         local = lambda ts: when_text(dt_util.as_local(dt_util.utc_from_timestamp(ts)), dt_util.now())      # noqa: E731
         level = None
@@ -3376,7 +3462,8 @@ class NilmRuntime:
             span = self.tell.get("span") or [None, None]
             return {"state": self.tell["state"], "kind": kind, "a": ", ".join(self.tell["names"]),
                     "count": len(self.tell["assign"]) or (1 if self.tell.get("live") else 0), "advice": self.tell["advice"],
-                    "from": span[0], "to": span[1]}
+                    "from": span[0], "to": span[1],
+                    **({"saved": self.tell["saved"], "undo": bool(self._undo)} if self.tell.get("saved") else {})}
         if kind == "changes":
             return {"state": self.ask["state"], "kind": kind, "undo": bool(self._undo),
                     "items": [{k: v for k, v in i.items() if k != "eid"} for i in self.ask.get("items") or []],
@@ -3436,7 +3523,7 @@ class NilmRuntime:
                 self.naming["category"] = known
             if (self.naming.get("type") or "other") == "other":
                 self.naming["type"] = guess_type(self.ask["name"])
-            await self.async_label_picked()
+            await self.async_label_picked("chat")
             kept = [await changes.apply(self, i) for i in self.ask.get("items") or []]      # facts that came with it
             self._undo = self._undo + [u for u in kept if u]
         self.ask = {"state": "done", "kind": kind, "answer": "", "name": ""}
@@ -3627,8 +3714,10 @@ class NilmRuntime:
     def _set_result(self, kind: str, done: int, asked: int) -> None:
         """What the last answer did, for the dashboard to say in words ("Named 13 events")."""
         self.last_result = {"kind": kind, "n": done, "of": asked, "at": _now()}
+        if kind == "name" and self.last_teaching:        # what was saved, for which times, because of what: said in words beside the Undo
+            self.last_result["teach"] = dict(self.last_teaching)
 
-    async def async_label_picked(self) -> str:
+    async def async_label_picked(self, source: str = "tap") -> str:
         """Name the picked event, or every event of the picked group, with the name and category on the dashboard."""
         cid, name = self.naming.get("cycle_id"), (self.naming.get("name") or "").strip()
         if cid is None or self.unknown_event(cid) is None:
@@ -3647,7 +3736,7 @@ class NilmRuntime:
         await self.hass.async_add_executor_job(self.store.allow, name)
         ids = await self._group_targets()
         asked = len(self.naming.get("group_ids") or [cid])
-        await self.hass.async_add_executor_job(self._label_ids, ids or [cid], cid, name, category)
+        await self.hass.async_add_executor_job(self._label_ids, ids or [cid], cid, name, category, source)
         self._undo_event = {"kind": "name", "cid": cid, "ids": ids or [cid], "name": name, "at": _now()}
         self._set_result("name", len(ids or [cid]), asked)
         if make or model or kind != "other":
@@ -3689,7 +3778,7 @@ class NilmRuntime:
         mix = MIX_JOIN.join(names)
         ids = await self._group_targets()
         asked = len(self.naming.get("group_ids") or [cid])
-        await self.hass.async_add_executor_job(self._label_ids, ids or [cid], cid, mix, MIXED)
+        await self.hass.async_add_executor_job(self._label_ids, ids or [cid], cid, mix, MIXED, "tap")
         self._set_result("name", len(ids or [cid]), asked)
         self.naming = self._blank_naming()
         await self.async_appliances_changed()
@@ -5370,6 +5459,7 @@ def async_register_services(hass: HomeAssistant) -> None:
         await _cycle(cur, call.data["cycle_id"])
         await hass.async_add_executor_job(
             cur.engine.label, call.data["cycle_id"], call.data["name"], call.data["category"])
+        await hass.async_add_executor_job(cur._log_teaching, "service", call.data["name"], [call.data["cycle_id"]])
         await cur.async_appliances_changed()
 
     async def _ignore(call: ServiceCall) -> None:

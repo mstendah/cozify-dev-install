@@ -37,6 +37,7 @@ WS_AI_HOME = f"{DOMAIN}/energy_ai_home"
 WS_TELL = f"{DOMAIN}/energy_tell"
 WS_REPORT = f"{DOMAIN}/energy_report"
 WS_DAYONE = f"{DOMAIN}/energy_dayone"
+WS_TEACHINGS = f"{DOMAIN}/energy_teachings"
 WS_SHARE = f"{DOMAIN}/energy_share"
 WS_TURNON = f"{DOMAIN}/energy_turnon"
 WS_EUROS = f"{DOMAIN}/energy_euros"
@@ -57,6 +58,7 @@ async def async_setup_dashboard(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_tell)
     websocket_api.async_register_command(hass, ws_report)
     websocket_api.async_register_command(hass, ws_dayone)
+    websocket_api.async_register_command(hass, ws_teachings)
     websocket_api.async_register_command(hass, ws_share)
     websocket_api.async_register_command(hass, ws_turnon)
     websocket_api.async_register_command(hass, ws_euros)
@@ -475,3 +477,26 @@ async def ws_pairing(hass, connection, msg) -> None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
         return
     connection.send_result(msg["id"], rt.pairing_view())
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_TEACHINGS,
+    vol.Required("entry_id"): str,
+    vol.Optional("op", default="list"): vol.In(["list", "undo"]),
+    vol.Optional("teaching"): vol.Coerce(int),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_teachings(hass, connection, msg) -> None:
+    """The recent teachings (when, what, how many events, because of what) and Undo for exactly one of them."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    try:
+        if msg["op"] == "undo" and msg.get("teaching") is not None:
+            await rt.async_teaching_undo(msg["teaching"])
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], {"items": await hass.async_add_executor_job(rt.teachings, 10)})

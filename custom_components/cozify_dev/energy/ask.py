@@ -186,6 +186,7 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "appliances is welcome, marked 'In general, ...', never as a fact about this home.\n"
         "- If the event is a group, the owner answers all of those similar events at once: say 'these events' and use "
         "their count, spacing, power and length together; a name you choose applies to every one of them.\n"
+        "- A stated power far from the measured runs never overrides them (it may be kWh per run): ask once.\n"
         "- Facts the owner states go in `remember` (kept at once; they can undo it). Event facts' on_screen says what "
         "the owner can tap right now: never tell them to pick from a list or press a button that is not there; they can "
         "always type a name.\n"

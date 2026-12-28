@@ -105,7 +105,7 @@ def compute(hours: dict[float, float], price_per_kwh: float | None = None, curre
     sure = bool(detail) and detail.get("total_kwh", 0) > 0 and detail.get("false_kwh", 0) <= UNSURE_FALSE * detail["total_kwh"]
     if identified is not None and sure:
         out["identified"] = {"share": round(identified, 2)}
-        for k in ("from", "to", "usage", "with_background", "total_kwh", "measured_kwh", "named_kwh", "background_kwh", "false_kwh", "false_events", "days"):
+        for k in ("from", "to", "usage", "with_background", "total_kwh", "measured_kwh", "named_kwh", "background_kwh", "false_kwh", "false_events", "days", "devices"):
             if detail and k in detail:                  # the numbers behind the share, so it can be checked
                 out["identified"][k] = round(detail[k], 2) if isinstance(detail[k], float) else detail[k]
     out["next"], gain = next_step(out, questions, measured_devices, always_on_confirmed_w, detail if sure else None, untaught)
