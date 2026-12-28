@@ -28,7 +28,7 @@ from . import always_on, day_one, euros, finished, identified as identified_mod,
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
-from . import appliance_list
+from . import appliance_list, kind_idle
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W, Result, far_below
 from .nilm.signatures import Cycle
@@ -56,6 +56,8 @@ _LOGGER = logging.getLogger(__name__)
 EVENT_UNKNOWN = f"{DOMAIN}_unknown_appliance"
 EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
+NOTE_IDLE_WATCH = "idle_watch"
+IDLE_HISTORY_DAYS = 10
 # words of a charger's or a car's name that say nothing about which car it is
 CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wallbox", "box", "left", "right", "car", "cars",
                                "ev", "garage", "home", "station", "plug", "the", "and", "power", "energy", "sensor", "meter",
@@ -290,6 +292,8 @@ class NilmRuntime:
         self.meters.apart = {frozenset(p) for p in store.note(NOTE_APART) or [] if len(p) == 2}
         self.meters.on_apart = self._on_apart
         self.notes = changes.load(store)            # facts to remember, stopped and wanted devices
+        self.idle_watch = kind_idle.IdleWatch()      # when the home's air heat pump units were not off
+        self.idle_watch.load(store.note(NOTE_IDLE_WATCH))
         self.meters.pinned = set(self.notes["pinned"])
         self._stopped: dict[str, tuple] = {}        # sensors stopped since the start, to take back
         self._undo: list = []                       # how to take back what the last tap did
@@ -1092,6 +1096,8 @@ class NilmRuntime:
                 self.hass.async_add_executor_job(self._late_hint, eid, onset, s)
             return
         elif kind == "climate":
+            if kind_idle.is_unit(new.attributes):
+                self.idle_watch.update(eid, new.state, now)
             s_new = context_state(new.attributes.get("hvac_action") or new.state)
             s_old = context_state((old.attributes.get("hvac_action") or old.state) if old else None)
         else:
@@ -1099,6 +1105,36 @@ class NilmRuntime:
         if s_new is None or s_new == s_old:
             return
         self.hass.async_add_executor_job(self.store.add_context, now, eid, s_new)
+
+    def _contradicted(self, sig, ev: dict) -> bool:
+        """A starter guess of a kind of device the home's own units of that kind were not running for, in that time."""
+        return (sig.source in BUILT_IN_GUESSES and sig.kind in kind_idle.IDLE_KINDS
+                and self.idle_watch.idle(ev["start"], ev["end"]) is True)
+
+    async def async_seed_idle(self) -> None:
+        """The recorder's account of the air units: when they were not off, for the days it keeps (read once, at start)."""
+        ids = sorted(eid for eid, k in self._kind.items() if k == "climate"
+                     and (st := self.hass.states.get(eid)) is not None and kind_idle.is_unit(st.attributes))
+        if not ids or "recorder" not in self.hass.config.components:
+            return
+        end = dt_util.utcnow()
+        start = end - timedelta(days=IDLE_HISTORY_DAYS)
+        try:
+            states = await self._async_states(start, end, ids)
+        except Exception as err:                     # noqa: BLE001 - the guess then simply stays
+            _LOGGER.debug("No history of the air units: %s", err)
+            return
+        series = {eid: self._points(states.get(eid)) for eid in ids}
+        if not any(series.values()):
+            return
+        self.idle_watch.seed(start.timestamp(), end.timestamp(), series)
+        await self.hass.async_add_executor_job(self.save_idle_watch)
+
+    def save_idle_watch(self) -> None:
+        """Executor: keep the account of the air units between restarts."""
+        if self.idle_watch.dirty:
+            self.idle_watch.dirty = False
+            self.store.set_note(NOTE_IDLE_WATCH, self.idle_watch.dump())
 
     def _late_hint(self, eid: str, onset: float, state: str) -> None:
         self.store.add_context(onset, eid, state)
@@ -1167,6 +1203,7 @@ class NilmRuntime:
             self.refresh_reliability()
             self.save_daily()
             self._read_counters()
+        self.save_idle_watch()
         starters = self._refresh_owned()
         gone = self.store.rejected() | starters
         auto = {n: c for n, c in self.store.auto_labels(_now() - 30 * 86400).items()
@@ -1243,7 +1280,8 @@ class NilmRuntime:
             ps = (self._patterns.get(e["id"]) or {}).get("summary", {})
             scored = [(sig.name, sc) for sig, sc in (self.engine.library.guess(
                 got[0], ps.get("rhythm"), self._has_charger(), top=6,
-                run={k: ps.get(k) for k in ("run_s", "period_s", "duty")}) if got else []) if sc >= 0.3][:2]
+                run={k: ps.get(k) for k in ("run_s", "period_s", "duty")}) if got else [])
+                if sc >= 0.3 and not self._contradicted(sig, e)][:2]
             guesses = [n for n, _ in scored]
             e["guesses"] = [{"name": n, "score": round(sc, 2)} for n, sc in scored]   # what the AI is shown
             # the appliances you named that are on this event's phases come before the ones that never are
@@ -4281,6 +4319,7 @@ class NilmRuntime:
         prices of earlier today were known, and it is only worked out again when a cycle ends."""
         before = len(self.price.known) if self.price else 0
         await self.async_seed_price()
+        await self.async_seed_idle()
         again = bool(self.price) and len(self.price.known) != before
         if again:
             await self.hass.async_add_executor_job(self.refresh_energy)
