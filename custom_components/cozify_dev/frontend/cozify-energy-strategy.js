@@ -30,7 +30,7 @@ const TITLE = "Cozify Energy";
 
 const STR = {
   en: {
-    now: "Now", overview: "Overview", teach: "Teach", appliances: "Appliances", banner_n: "{0} things need a name", banner_n1: "1 thing needs a name", banner_d: "About a minute. Tap to answer.", teach_done: "Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today", cost_usual: "A usual day {0}", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
+    now: "Now", overview: "Overview", teach: "Teach", appliances: "Appliances", banner_n: "{0} things need a name", banner_n1: "1 thing needs a name", banner_d: "About a minute. Tap to answer.", teach_done: "Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today", cost_usual: "A usual day {0}", cost_usual_s: "Usual {0}", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
     none_named: "No appliances named yet. Name an event below and it gets its own card here.", name_events: "Name events",
     pick: "Event to name", name: "Name", category: "Category", do_name: "Name it", do_ignore: "Ignore", unknown: "Unknown events",
     unknown_help: "Pick an event, write what it was and press Name it. Give the same name to the same appliance, even if the power differs.",
@@ -136,7 +136,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     pf_show: "Show the devices", pf_hide: "Hide the devices", pf_w: "{0} W", pf_none: "No device that measures its own power was found yet.",
   },
   sv: {
-    now: "Nu", overview: "Översikt", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad i dag", cost_usual: "En vanlig dag {0}", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
+    now: "Nu", overview: "Översikt", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad i dag", cost_usual: "En vanlig dag {0}", cost_usual_s: "Vanlig {0}", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
     none_named: "Inga apparater döpta ännu. Döp en händelse nedan så får den ett eget kort här.", name_events: "Döp händelser",
     pick: "Händelse att döpa", name: "Namn", category: "Kategori", do_name: "Döp", do_ignore: "Ignorera",
     unknown: "Okända händelser",
@@ -243,7 +243,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     pf_show: "Visa enheterna", pf_hide: "Dölj enheterna", pf_w: "{0} W", pf_none: "Ingen enhet som mäter sin egen effekt har hittats ännu.",
   },
   fi: {
-    now: "Nyt", overview: "Yleiskatsaus", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tänään", cost_usual: "Tavallinen päivä {0}", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
+    now: "Nyt", overview: "Yleiskatsaus", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tänään", cost_usual: "Tavallinen päivä {0}", cost_usual_s: "Normaali {0}", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
     none_named: "Laitteita ei ole vielä nimetty. Nimeä tapahtuma alla, niin se saa oman korttinsa tähän.",
     name_events: "Nimeä tapahtumia", pick: "Nimettävä tapahtuma", name: "Nimi", category: "Luokka", do_name: "Nimeä",
     do_ignore: "Ohita", unknown: "Tuntemattomat tapahtumat",
@@ -1019,7 +1019,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
     // the kWh and how much of it is known.
     const cost = meter.cost_today && hass.states[meter.cost_today] ? meter.cost_today : null;
     if (cost && m.entry_id) hero.push({ type: `custom:${TYPE}-costgauge-card`, entry_id: m.entry_id, cost, today: e.nilm_today, dec: DEC,
-      labels: { label: T(l, "cost_today"), usual: T(l, "cost_usual") }, grid_options: { columns: 4, rows: "auto" } });
+      labels: { label: T(l, "cost_today"), usual: T(l, "cost_usual"), usualShort: T(l, "cost_usual_s") }, grid_options: { columns: 4, rows: "auto" } });
     else     hero.push(sized(heroBox(luxPanel({ entity: e.nilm_today, update: cost ? [e.nilm_today, cost] : [e.nilm_today], rgbJs: "BLUE", htmlJs: `
       const a = entity.attributes, total = Number(entity.state) || 0;
       const known = a.known_kwh != null && total > 0 ? Math.round(a.known_kwh / total * 100) : null;
@@ -1340,23 +1340,18 @@ function settingsView(m, e, l, lux, advanced) {
 // Tab labels (the Cozify rule, same as the other Cozify dashboards): the name of the tab as text; with six tabs
 // or more they do not fit a phone, so then every tab gets an icon instead (the name stays as its label).
 const TAB_ICONS = { now: "mdi:speedometer", appliances: "mdi:home-lightning-bolt", teach: "mdi:brain", learning: "mdi:brain", settings: "mdi:cog-outline" };
-const TAB_SHORT = { Overview: "Now", "Översikt": "Nu", Yleiskatsaus: "Nyt", Appliances: "Devices", Apparater: "Enheter" };
 function tabIcons(views) {
   // Home Assistant's tab bar scrolls (and its arrow covers the last tab) when the tabs are wider than the bar; a tab is about its text
-  // plus 32 px, an icon tab 56 px (measured live: Overview 89, Devices 82, Teach 70, cog 56; the bar is about 270 px wide at 375 and
-  // about 295 at 402/412, from x = 52). So on a phone with four tabs: Settings is the cog (the same cog as on a wide screen), Teach an
-  // icon, the first tab "Now" and Appliances "Devices" below 430 px, and below 400 px Appliances is an icon too:
-  //   375 px: Now 63 + three icons 168 = 231, the cog ends near x = 283 (about 39 px spare)
-  //   402/412 px: Now 63 + Devices 82 + two icons 112 = 257, the cog ends near x = 309 (about 35 px spare)
-  // With six tabs (advanced) there is no room for words at all: every tab is an icon (its name stays as its label and tooltip).
+  // plus 32 px, an icon tab 56 px (measured live: Overview 89, Devices 82, Teach 70, cog 56; the bar runs from x = 52 to about 322 at
+  // 375 px and about 342 at 402/412). One style on a phone with four tabs (below 430 px): "Overview" as the word, then three icons
+  // (Appliances, Teach, and Settings as the cog, the same cog as on a wide screen): 89 + 3 x 56 = 257, the cog ends near x = 309
+  // (about 13 px spare at 375, about 33 px at 402/412). With six tabs (advanced) every tab is an icon. Names stay as labels and tooltips.
   const few = views.filter((v) => !v.subview).length, w = window.innerWidth || 1000;
   if (few >= 6) { views.forEach((v) => { v.icon = TAB_ICONS[v.path] || "mdi:view-dashboard"; }); return; }
   views.forEach((v) => { if (/(^|-)settings$/.test(v.path || "")) v.icon = "mdi:cog-outline"; });
   if (few < 4 || w >= 430) return;
-  const is = (v, re) => re.test(v.path || "");
   views.forEach((v) => {
-    if (TAB_SHORT[v.title] && (is(v, /(^|-)now$/) || is(v, /(^|-)appliances$/))) v.title = TAB_SHORT[v.title];
-    if (is(v, /(^|-)teach$/) || (w < 400 && is(v, /(^|-)appliances$/))) v.icon = TAB_ICONS[(v.path || "").replace(/^.*-(?=appliances$|teach$)/, "")] || "mdi:view-dashboard";
+    if (/(^|-)(appliances|teach)$/.test(v.path || "")) v.icon = TAB_ICONS[(v.path || "").replace(/^.*-(?=appliances$|teach$)/, "")] || "mdi:view-dashboard";
   });
 }
 
@@ -2941,7 +2936,7 @@ class CozifyCostGaugeCard extends HTMLElement {
       body = `<div style="${HERO_INNER}justify-content:flex-start;" title="${hhEsc((L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}"><svg viewBox="0 0 120 66" style="width:100%;max-width:84px;height:auto;flex:none">${dim}${lit}${tick}<circle cx="${K[0].toFixed(1)}" cy="${K[1].toFixed(1)}" r="5.5" fill="rgb(${col})" stroke="#fff" stroke-width="1.5"/></svg>` +
         `<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
         `<div style="line-height:15px">${muted(L.label || "")}</div>` +
-        `<div style="line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${muted("| " + (L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}</div></div>`;
+        `<div data-usual style="line-height:15px;white-space:nowrap;max-width:100%">${muted("| " + (L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}</div></div>`;
     } else if (known) {
       body = `<div style="${HERO_INNER}"><div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
         `<div style="margin-top:4px;font-size:12px;color:var(--secondary-text-color)">${hhEsc(num(total, 1))} kWh</div><div style="margin-top:4px">${muted(L.label || "")}</div></div>`;
@@ -2949,6 +2944,13 @@ class CozifyCostGaugeCard extends HTMLElement {
     // the frame is grey; it takes the colour of the zone only in the warning and the high zone
     const edge = usual && known && f > 0.5 ? `rgba(${col},0.6)` : "rgba(255,255,255,0.12)";
     this.innerHTML = `<ha-card style="display:block;box-sizing:border-box;height:${GAUGE_H}px;padding:10px 8px;overflow:hidden;border-radius:18px;border:1px solid ${edge};background:var(--ha-card-background, var(--card-background-color));box-shadow:none">${body}</ha-card>`;
+    // a money figure is never cut with an ellipsis: when the line does not fit the tile it says the shorter "Usual 1,95 €", then drops the bar
+    const line = this.querySelector("[data-usual]");
+    if (line && line.scrollWidth > line.clientWidth + 1) {
+      const fig = num(usual, 2) + " " + sym, span = line.firstElementChild;
+      if (L.usualShort) span.textContent = "| " + L.usualShort.replace("{0}", fig);
+      if (line.scrollWidth > line.clientWidth + 1) span.textContent = (L.usualShort || L.usual || "{0}").replace("{0}", fig);
+    }
   }
 }
 if (!customElements.get(`${TYPE}-costgauge-card`)) customElements.define(`${TYPE}-costgauge-card`, CozifyCostGaugeCard);
