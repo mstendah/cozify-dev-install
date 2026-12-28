@@ -1001,7 +1001,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   if (power.length) {
     const ids = JSON.stringify(power);
     const kwJs = `(${ids}.reduce((a, id) => { const s = states[id]; if (!s) return a; const n = parseFloat(s.state); if (Number.isNaN(n)) return a; return a + (String(s.attributes.unit_of_measurement || '').toLowerCase() === 'kw' ? n : n / 1000); }, 0))`;
-    hero.push(luxGauge({ entity: power[0], update: power, valueJs: kwJs, max: fuseMaxKw(hass, meter, phaseCount(meter, power), cfg.max_kw), label: T(l, "power_now"),
+    hero.push(luxGauge({ entity: power[0], update: power, valueJs: kwJs, max: fuseMaxKw(hass, meter, phaseCount(meter, power), cfg.max_kw), label: T(l, "power_now"), arcPx: 84,
       zones: [[0.5, "102,187,106"], [0.8, "255,179,0"], [1, "239,83,80"]], textJs: `((k) => (k > -0.9995 && k < 0.9995 ? Math.round(k * 1000) + ' W' : ${fmt}(k, 1) + ' kW'))(${kwJs})` }));
   }
   if (price) {
@@ -1011,7 +1011,7 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
     const limits = (hass.states[meter.price_limits] || hass.states[price] || {}).attributes || {}, lo = Number(limits.price_low), hi = Number(limits.price_high);
     const han = lo > 0 && hi > lo;
     const pm = han ? lo : cfg.price_medium, ph = han ? hi : cfg.price_high, top = ph * 1.5;
-    hero.push(luxGauge({ entity: price, update: [price], valueJs: cJs, max: top, label: T(l, "price_now"),
+    hero.push(luxGauge({ entity: price, update: [price], valueJs: cJs, max: top, label: T(l, "price_now"), arcPx: 84,
       zones: [[pm / top, "102,187,106"], [ph / top, "79,195,247"], [1, "239,83,80"]], textJs: `((p) => (p ? ${fmt}(p.v, p.d) + ' ' + p.unit : '–'))(${info})` }));
   }
   if (e.nilm_today) {
@@ -1340,14 +1340,24 @@ function settingsView(m, e, l, lux, advanced) {
 // Tab labels (the Cozify rule, same as the other Cozify dashboards): the name of the tab as text; with six tabs
 // or more they do not fit a phone, so then every tab gets an icon instead (the name stays as its label).
 const TAB_ICONS = { now: "mdi:speedometer", appliances: "mdi:home-lightning-bolt", teach: "mdi:brain", learning: "mdi:brain", settings: "mdi:cog-outline" };
+const TAB_SHORT = { Overview: "Now", "Översikt": "Nu", Yleiskatsaus: "Nyt", Appliances: "Devices", Apparater: "Enheter" };
 function tabIcons(views) {
-  // four tabs on a phone: words for the first three (nobody should have to guess an icon) and the cog for Settings, the same cog as on a
-  // wide screen. "Overview" is wider than "Now" was, so at 400 px and below "Appliances" is the shorter "Devices": the cog can never
-  // fall off the edge. With six tabs (advanced) there is no room for words: every tab is an icon (its name stays as its label).
+  // Home Assistant's tab bar scrolls (and its arrow covers the last tab) when the tabs are wider than the bar; a tab is about its text
+  // plus 32 px, an icon tab 56 px (measured live: Overview 89, Devices 82, Teach 70, cog 56; the bar is about 270 px wide at 375 and
+  // about 295 at 402/412, from x = 52). So on a phone with four tabs: Settings is the cog (the same cog as on a wide screen), Teach an
+  // icon, the first tab "Now" and Appliances "Devices" below 430 px, and below 400 px Appliances is an icon too:
+  //   375 px: Now 63 + three icons 168 = 231, the cog ends near x = 283 (about 39 px spare)
+  //   402/412 px: Now 63 + Devices 82 + two icons 112 = 257, the cog ends near x = 309 (about 35 px spare)
+  // With six tabs (advanced) there is no room for words at all: every tab is an icon (its name stays as its label and tooltip).
   const few = views.filter((v) => !v.subview).length, w = window.innerWidth || 1000;
   if (few >= 6) { views.forEach((v) => { v.icon = TAB_ICONS[v.path] || "mdi:view-dashboard"; }); return; }
   views.forEach((v) => { if (/(^|-)settings$/.test(v.path || "")) v.icon = "mdi:cog-outline"; });
-  if (few >= 4 && w < 400) views.forEach((v) => { if (/(^|-)appliances$/.test(v.path || "") && v.title === "Appliances") v.title = "Devices"; });      // the other languages' words are already short
+  if (few < 4 || w >= 430) return;
+  const is = (v, re) => re.test(v.path || "");
+  views.forEach((v) => {
+    if (TAB_SHORT[v.title] && (is(v, /(^|-)now$/) || is(v, /(^|-)appliances$/))) v.title = TAB_SHORT[v.title];
+    if (is(v, /(^|-)teach$/) || (w < 400 && is(v, /(^|-)appliances$/))) v.icon = TAB_ICONS[(v.path || "").replace(/^.*-(?=appliances$|teach$)/, "")] || "mdi:view-dashboard";
+  });
 }
 
 // Buttons that open the Settings view of their own meter: its path is known once the views are named.
@@ -2926,16 +2936,19 @@ class CozifyCostGaugeCard extends HTMLElement {
       // a thin tick on the arc marks a usual day (halfway); the same size and the same lines as the other two gauges
       const T0 = pt(0.5), T1 = [60 + 58 * Math.cos(Math.PI * 0.5), 58 - 58 * Math.sin(Math.PI * 0.5)];
       const tick = `<line x1="${(60 + 44 * Math.cos(Math.PI * 0.5)).toFixed(1)}" y1="${(58 - 44 * Math.sin(Math.PI * 0.5)).toFixed(1)}" x2="${T1[0].toFixed(1)}" y2="${T1[1].toFixed(1)}" stroke="var(--primary-text-color)" stroke-opacity="0.8" stroke-width="1.6"/>`;
-      body = `<div style="${HERO_INNER}" title="${hhEsc((L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}"><svg viewBox="0 0 120 66" style="width:100%;max-width:104px;height:auto;flex:none">${dim}${lit}${tick}<circle cx="${K[0].toFixed(1)}" cy="${K[1].toFixed(1)}" r="5.5" fill="rgb(${col})" stroke="#fff" stroke-width="1.5"/></svg>` +
+      // the layout of the HAN gauges that have a small line: the arc 84 px wide, the content from the top, value, label and the line
+      // under it, each 15 px high; the same arc and top as the other two gauges, so all three line up
+      body = `<div style="${HERO_INNER}justify-content:flex-start;" title="${hhEsc((L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}"><svg viewBox="0 0 120 66" style="width:100%;max-width:84px;height:auto;flex:none">${dim}${lit}${tick}<circle cx="${K[0].toFixed(1)}" cy="${K[1].toFixed(1)}" r="5.5" fill="rgb(${col})" stroke="#fff" stroke-width="1.5"/></svg>` +
         `<div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;line-height:1.2;margin-top:2px;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
-        `<div>${muted(L.label || "")}</div><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.15">${muted("| " + (L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}</div></div>`;
+        `<div style="line-height:15px">${muted(L.label || "")}</div>` +
+        `<div style="line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${muted("| " + (L.usual || "{0}").replace("{0}", num(usual, 2) + " " + sym))}</div></div>`;
     } else if (known) {
       body = `<div style="${HERO_INNER}"><div style="font-size:clamp(13px,4.2vw,19px);font-weight:300;white-space:nowrap">${hhEsc(num(money, 2) + " " + sym)}</div>` +
         `<div style="margin-top:4px;font-size:12px;color:var(--secondary-text-color)">${hhEsc(num(total, 1))} kWh</div><div style="margin-top:4px">${muted(L.label || "")}</div></div>`;
     } else body = `<div style="${HERO_INNER}">${muted("–")}</div>`;
     // the frame is grey; it takes the colour of the zone only in the warning and the high zone
     const edge = usual && known && f > 0.5 ? `rgba(${col},0.6)` : "rgba(255,255,255,0.12)";
-    this.innerHTML = `<ha-card style="display:block;box-sizing:border-box;height:${GAUGE_H}px;padding:7px 8px;overflow:hidden;border-radius:18px;border:1px solid ${edge};background:var(--ha-card-background, var(--card-background-color));box-shadow:none">${body}</ha-card>`;
+    this.innerHTML = `<ha-card style="display:block;box-sizing:border-box;height:${GAUGE_H}px;padding:10px 8px;overflow:hidden;border-radius:18px;border:1px solid ${edge};background:var(--ha-card-background, var(--card-background-color));box-shadow:none">${body}</ha-card>`;
   }
 }
 if (!customElements.get(`${TYPE}-costgauge-card`)) customElements.define(`${TYPE}-costgauge-card`, CozifyCostGaugeCard);
