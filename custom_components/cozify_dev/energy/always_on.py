@@ -203,6 +203,14 @@ def booking(rows: list[dict], floor_w: float | None) -> dict:
             "scale": round(scale, 3)}
 
 
+def proposal_w(rows: list[dict], floor_w: float | None) -> float:
+    """What confirming the proposed rows would add to the explained watts, the same sum as the list's own preview line
+    ("Confirming all explains about N W"): the rows still only proposed, capped by what the floor leaves after the confirmed ones."""
+    todo = sum(float(r.get("watts") or 0) for r in rows if r.get("state") != CONFIRMED and r.get("source") != "owner")
+    room = max(0.0, float(floor_w or 0.0) - booking(rows, floor_w)["explained_w"])
+    return round(min(todo, room), 1)
+
+
 def today_kwh(book: dict, hours: float) -> dict[str, float]:
     """kWh so far today per booked device."""
     return {b["name"]: round(b["watts"] * hours / 1000.0, 3) for b in book["rows"]}

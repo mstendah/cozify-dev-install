@@ -559,6 +559,21 @@ class NilmRuntime:
                         "from": it["from"], "to": it["to"], "undone": bool(it.get("undone")) or live == 0, "can_undo": live > 0})
         return out
 
+    def named_how(self, name: str) -> dict | None:
+        """Executor: how and when the appliance got its name, from the newest teaching that is not taken back (None when unknown)."""
+        for it in reversed((self.store.note(TEACH_LOG) or {}).get("items") or []):
+            if it.get("undone") or it.get("name") != name or it.get("op") == "delete":
+                continue
+            return {"source": it.get("op") or it.get("source"), "at": it.get("at")}
+        return None
+
+    async def async_pick_edit_how(self, name: str | None) -> None:
+        """Pick an appliance and, once the teaching log is read (in the executor), say how and when it was named."""
+        self.async_pick_edit(name)
+        how = await self.hass.async_add_executor_job(self.named_how, name) if name else None
+        if self.editing.get("name") == name:
+            self.async_edit(named_how=how)
+
     async def async_teaching_undo(self, teach_id: int) -> dict:
         """Take back exactly the events of one teaching (the same as taking back the name of single events)."""
         note = await self.hass.async_add_executor_job(self.store.note, TEACH_LOG) or {}
@@ -1863,8 +1878,12 @@ class NilmRuntime:
             watts = round(floor)
             ao.update({"watts": watts, "kwh_year": round(watts * 8.76), "estimated": False, "source": "measured",
                        "cost_year": round(watts * 8.76 * ratio) if ratio else None})
-            if out.get("next") == day_one.STEP_ALWAYS_ON and "next_gain" in out:        # the gain of this step is the level shown above, not the estimate it was first worked out from
-                out["next_gain"] = round(watts * 24.0 / 1000.0, 1)
+            if out.get("next") == day_one.STEP_ALWAYS_ON and "next_gain" in out:        # one true figure: what confirming the proposed list explains (the list's own sum), none when nothing is proposed
+                gain = always_on.proposal_w(self.always_on_rows(), self.always_on_floor()) * 24.0 / 1000.0
+                if gain > 0:
+                    out["next_gain"] = round(gain, 1)
+                else:
+                    out.pop("next_gain")
         else:
             ao.update({"estimated": True, "source": "recorded hours"})
         book = always_on.booking(self.always_on_rows(), self.always_on_floor())
@@ -3790,8 +3809,9 @@ class NilmRuntime:
         if name and name in self.appliances():
             got = self.details_of(name)
             got["type"] = got["type"] or guess_type(name)
-            self.async_edit(name=name, new=name, **got)
+            self.async_edit(name=name, new=name, named_how=None, **got)
         else:
+            self.editing.pop("named_how", None)
             self.async_edit(name=None, new="", make="", model="", type="other")
 
     async def async_save_details(self, name: str, make: str, model: str, old: str | None = None,

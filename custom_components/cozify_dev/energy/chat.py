@@ -230,7 +230,7 @@ def _plain_fact(text: str) -> str:
         if cut == text:
             break
         text = cut
-    return re.sub(r"[\s.]+", " ", text.lower()).strip()
+    return re.sub(r"[^\w]+", " ", text.casefold()).strip()          # punctuation and spacing do not make a different fact
 
 
 class Memory:

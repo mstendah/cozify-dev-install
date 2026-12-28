@@ -128,12 +128,13 @@ class EditSelect(NamingEntity, SelectEntity):
             "week_kwh": period("week").get("kwh"), "week_cost": period("week").get("cost"),
             "month_kwh": period("month").get("kwh"), "month_cost": period("month").get("cost"),
             "currency": rt.currency() if rt.currency else None,
+            "named_how": rt.editing.get("named_how"),
         }
 
     async def async_select_option(self, option: str) -> None:
         # picking the same appliance again closes its details
         same = option == self._rt.editing.get("name")
-        self._rt.async_pick_edit(None if option == NONE or same else option)
+        await self._rt.async_pick_edit_how(None if option == NONE or same else option)
 
 
 class CategorySelect(NamingEntity, SelectEntity):
