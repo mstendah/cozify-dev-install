@@ -67,6 +67,9 @@ class PriceRuntime:
         self.meter_id = meter_id
         self.ledger = Ledger(dt_util.get_default_time_zone())     # consumption and cost per quarter (quarters.py)
         self.store: QuarterStore | None = None
+        self.starting = False                                   # the quarters are being opened and read
+        self.failed = False                                     # ... and could not be: the running sums are used
+        self.floors = True                                      # until the first sums after that are written (see _Held)
         self._raw_src = None
         self._raw: list[list] = []
         self.day = CostMeter("day")
@@ -207,16 +210,53 @@ class PriceRuntime:
     # --- the file ------------------------------------------------------------------------------------------------
     async def async_start(self, hass, entry) -> None:
         """Open the file, read the quarters, and write what changed once a minute and when the entry stops."""
-        self.store = await async_store(hass)
-        since = time.time() - LOAD_DAYS * 86400
-        rows, last_kwh, last_ts = await hass.async_add_executor_job(self.store.load, self.meter_id, since)
-        self.ledger.set_loaded(rows, last_kwh, last_ts)
+        self._write_on_schedule(hass, entry)
+        await self._async_load(hass)
 
+    @property
+    def waiting(self) -> bool:
+        """The quarters are being read: the sums say what they said before the restart, never the running sums, which
+        differ from the quarters (a sensor that showed one value and then the other would make a false jump in the history)."""
+        return self.starting and not self.ledger.loaded and not self.failed
+
+    def start_in_background(self, hass, entry) -> None:
+        """The same, but the sensor platform does not wait for it: at start the executor and the disk are busy, and Home
+        Assistant counts the time the platform takes to be set up (it warned after 10 seconds). Until the quarters are
+        read the sums come from the running sums the sensors restore, and the meter's readings are not put in the
+        quarters (the step to the first reading after the load is spread over the time between them)."""
+        if self.starting:
+            return
+        self.starting = True
+        self._write_on_schedule(hass, entry)
+        entry.async_create_background_task(hass, self._async_load_and_publish(hass), f"{DOMAIN}_quarters_{self.meter_id}")
+
+    def _write_on_schedule(self, hass, entry) -> None:
         async def _flush(_now=None) -> None:
             await self.async_flush(hass)
 
         entry.async_on_unload(async_track_time_interval(hass, _flush, FLUSH_EVERY, cancel_on_shutdown=True))
         entry.async_on_unload(_flush)
+
+    async def _async_load(self, hass) -> None:
+        self.starting = True
+        self.store = await async_store(hass)
+        since = time.time() - LOAD_DAYS * 86400
+        rows, last_kwh, last_ts = await hass.async_add_executor_job(self.store.load, self.meter_id, since)
+        self.ledger.set_loaded(rows, last_kwh, last_ts)
+
+    async def _async_load_and_publish(self, hass) -> None:
+        try:
+            await self._async_load(hass)
+        except Exception as err:  # noqa: BLE001 - the running sums keep the sensors going
+            _LOGGER.warning("The quarter-hour costs could not be read, the running sums are used: %s", err)
+            self.failed = True
+            self.update()
+            self.coordinator.async_update_listeners()       # the sensors now go over to the running sums
+            self.floors = False
+            return
+        self.update()
+        self.coordinator.async_update_listeners()           # the sensors now say what the quarters say
+        self.floors = False
 
     async def async_flush(self, hass) -> None:
         if self.store is None:
@@ -338,7 +378,66 @@ class CurrentTariffSensor(_PriceEntity, SensorEntity):
         return {"transfer_price": self._price.pricing.transfer(dt_util.now())}
 
 
-class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
+_STANDARD_ATTRIBUTES = frozenset({"unit_of_measurement", "device_class", "friendly_name", "icon", "state_class", "last_reset",
+                                  "supported_features", "suggested_display_precision", "options"})
+ROLLING_HELD_MAX_AGE = timedelta(hours=1)
+
+
+class _Held(RestoreEntity):
+    """What the sums said before the restart, shown until the quarters are read (PriceRuntime.waiting): only when it is of
+    the same day, month or year (a window: not older than an hour), else nothing (unknown).
+
+    The first sums written after the quarters are read (or could not be) are never less than that: a period's sum only
+    grows, a window is never 0 where it was not (a sum that goes down, or to 0, at a start is a false step in the long-term
+    statistics of a total). Later sums are free to be corrected."""
+
+    _held = None            # the restored state, when it is of the period now
+
+    def _same_period(self, last) -> bool:
+        now = dt_util.now()
+        then = dt_util.as_local(last.last_updated)
+        meter = getattr(self, "_meter", None)
+        if meter is None:
+            return now - then <= ROLLING_HELD_MAX_AGE
+        same = {"day": (then.year, then.month, then.day) == (now.year, now.month, now.day),
+                "month": (then.year, then.month) == (now.year, now.month),
+                "year": then.year == now.year}.get(meter.period, False)
+        period = last.attributes.get("period")          # a cost sensor says which period its sum was of
+        if same and period is not None:
+            same = period == now.strftime({"day": "%Y-%m-%d", "month": "%Y-%m"}.get(meter.period, "%Y"))
+        return same
+
+    def _take_held(self, last) -> None:
+        if last is None or last.state in ("unknown", "unavailable", ""):
+            return
+        if self._same_period(last):
+            self._held = last
+
+    def _holding(self) -> bool:
+        return self._price.waiting
+
+    def _held_value(self):
+        try:
+            return float(self._held.state) if self._held is not None else None
+        except ValueError:
+            return None
+
+    def _held_attributes(self) -> dict:
+        if self._held is None:
+            return {}
+        return {k: v for k, v in self._held.attributes.items() if k not in _STANDARD_ATTRIBUTES}
+
+    def _not_below_held(self, value):
+        """The value to write: the first one after the start is not below what the sum said before the restart."""
+        held = self._held_value()
+        if held is None or not self._price.floors or not self._same_period(self._held):
+            return value
+        if getattr(self, "_meter", None) is None:           # a window: only a 0 (or nothing) where there was something
+            return held if (value is None or value == 0) and held > 0 else value
+        return held if value is None or value < held else value
+
+
+class CostSensor(_PriceEntity, _Held, SensorEntity):
     """Cost since the start of the day or the month; survives restarts."""
 
     _attr_device_class = SensorDeviceClass.MONETARY
@@ -353,6 +452,7 @@ class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         last = await self.async_get_last_state()
+        self._take_held(last)
         if last is not None:     # once per start: the sum so far, and the meter reading it was made at
             a = last.attributes
             # meter_since is where the running sum began; `since` may be the quarters' (older versions: the same)
@@ -376,10 +476,10 @@ class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
 
     @property
     def native_value(self):
+        if self._holding():
+            return self._held_value()
         t = self._price.totals(self._meter.period)
-        if t is None:
-            return None
-        return round(t.cost + self._fees_since(t.since), 4)
+        return self._not_below_held(None if t is None else round(t.cost + self._fees_since(t.since), 4))
 
     @property
     def last_reset(self):
@@ -387,6 +487,8 @@ class CostSensor(_PriceEntity, RestoreEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self._holding():
+            return self._held_attributes()
         t = self._price.totals(self._meter.period)
         since = t.since if t else self._meter.since
         attrs = {"period": self._meter.key, "energy_kwh": round(self._meter.energy, 3),
@@ -408,7 +510,7 @@ def _partial(meter) -> bool:
     return meter.since > meter.start(dt_util.now()).date().isoformat()
 
 
-class EnergySensor(_PriceEntity, SensorEntity):
+class EnergySensor(_PriceEntity, _Held, SensorEntity):
     """Electricity used since the start of the day, the month or the year (the same sum the cost is made from)."""
 
     _attr_device_class = SensorDeviceClass.ENERGY
@@ -420,10 +522,16 @@ class EnergySensor(_PriceEntity, SensorEntity):
         super().__init__(coordinator, entry, price, info, key, name, "mdi:lightning-bolt")
         self._meter = meter
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._take_held(await self.async_get_last_state())
+
     @property
     def native_value(self):
+        if self._holding():
+            return self._held_value()
         t = self._price.totals(self._meter.period)
-        return None if t is None else round(t.kwh, 3)
+        return self._not_below_held(None if t is None else round(t.kwh, 3))
 
     @property
     def last_reset(self):
@@ -431,6 +539,8 @@ class EnergySensor(_PriceEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
+        if self._holding():
+            return self._held_attributes()
         t = self._price.totals(self._meter.period)
         attrs = {"since": t.since if t else self._meter.since}
         if self._meter.period in ("month", "year"):
@@ -439,7 +549,7 @@ class EnergySensor(_PriceEntity, SensorEntity):
         return attrs
 
 
-class RollingSensor(_PriceEntity, RestoreEntity, SensorEntity):
+class RollingSensor(_PriceEntity, _Held, SensorEntity):
     """Cost or energy over the last 24 hours or 7 days. `partial` is true until there is history for all of it."""
 
     _attr_state_class = SensorStateClass.TOTAL
@@ -454,9 +564,10 @@ class RollingSensor(_PriceEntity, RestoreEntity, SensorEntity):
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
+        last = await self.async_get_last_state()
+        self._take_held(last)
         if not self._keeps:
             return
-        last = await self.async_get_last_state()
         if last is not None and not self._price.rolling.hours:
             a = last.attributes
             self._price.rolling.restore(a.get("hours"), a.get("meter_kwh"), a.get("began"), a.get("currency"))
@@ -497,11 +608,15 @@ class RollingSensor(_PriceEntity, RestoreEntity, SensorEntity):
 
     @property
     def native_value(self):
+        if self._holding():
+            return self._held_value()
         kwh, cost, _partial_, _known = self._price.window(self._hours)
-        return round(cost, 4) if self._cost else round(kwh, 3)
+        return self._not_below_held(round(cost, 4) if self._cost else round(kwh, 3))
 
     @property
     def extra_state_attributes(self):
+        if self._holding():
+            return self._held_attributes()
         roll = self._price.rolling
         _kwh, _cost, partial, known = self._price.window(self._hours)
         if self._cost and not known:

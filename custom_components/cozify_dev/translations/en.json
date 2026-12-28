@@ -1242,6 +1242,10 @@
           }
         }
       }
+    },
+    "long_on": {
+      "title": "{name} has been on for a long time",
+      "description": "{name} has been on for about {hours} hours{usual}. Is it meant to be on?"
     }
   },
   "selector": {

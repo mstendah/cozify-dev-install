@@ -1242,6 +1242,10 @@
           }
         }
       }
+    },
+    "long_on": {
+      "title": "{name} on ollut päällä pitkään",
+      "description": "{name} on ollut päällä noin {hours} tuntia{usual}. Pitääkö sen olla päällä?"
     }
   },
   "selector": {

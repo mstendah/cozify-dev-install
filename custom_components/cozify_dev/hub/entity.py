@@ -133,8 +133,15 @@ class CozifyHubEntity(EntityNamesMixin, CoordinatorEntity[CozifyHubCoordinator])
         hub_id = entry.data.get(CONF_HUB_ID) or entry.unique_id if entry else None
         if hub_id and hub_id != self._device_id:
             # the hub's own device, made at setup
-            if SUPPORTS_VIA_DEVICE_ID and self.coordinator.hub_device_id:
-                info["via_device_id"] = self.coordinator.hub_device_id
+            via_id = self.coordinator.hub_device_id if SUPPORTS_VIA_DEVICE_ID else None
+            if SUPPORTS_VIA_DEVICE_ID and not via_id and entry is not None:
+                # the id was not kept at setup (a device made before it): the hub's device in the registry is the parent
+                from .han_link import hub_device
+
+                held = hub_device(self.hass, entry.entry_id, hub_id)
+                via_id = self.coordinator.hub_device_id = held.id if held is not None else None
+            if via_id:
+                info["via_device_id"] = via_id
             else:
                 info["via_device"] = (DOMAIN, hub_identifier(hub_id))
         return DeviceInfo(**info)  # a plain dict first: a device info is a dataclass from Home Assistant 2026.12

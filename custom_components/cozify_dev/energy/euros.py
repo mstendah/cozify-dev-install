@@ -13,7 +13,8 @@ FLEXIBLE = ("washing_machine", "tumble_dryer", "dishwasher", "ev_charger", "wate
 MIN_RUNS = 3                # runs seen before a suggestion is made
 MIN_SAVING = 0.10           # a saving under this share is not worth a suggestion
 MIN_PRICE_DAYS = 7          # days of prices behind the price of each hour of the day
-COVER = 0.9                 # a cost is stated only when this share of the hours has a price
+COVER = 0.6                 # a cost is stated only when this share of the hours has a price (restarts leave gaps in the price record)
+SURE = 0.9                  # at or above this share it is stated as measured; between COVER and SURE it is said to be about that
 
 
 def window_cost(hours: dict[float, float], prices: dict[float, float], start: float, end: float) -> tuple[float, float | None]:
@@ -28,6 +29,17 @@ def window_cost(hours: dict[float, float], prices: dict[float, float], start: fl
     if priced and unpriced:                         # the few hours without a price count at the mean price
         cost += unpriced * (cost / max(1e-9, sum(k for k, _p in priced)))
     return kwh, cost
+
+
+def coverage(hours: dict[float, float], prices: dict[float, float], start: float, end: float) -> float:
+    """The share of the energy of the hours in [start, end) that has a price (1.0 with no hours)."""
+    used = [(t, k) for t, k in hours.items() if start <= t < end]
+    total = sum(k for _t, k in used)
+    if not used:
+        return 1.0
+    if total <= 0:
+        return sum(1 for t, _k in used if t in prices) / len(used)
+    return sum(k for t, k in used if t in prices) / total
 
 
 def profile(prices: dict[float, float], hod_of: Callable[[float], int]) -> list[float] | None:

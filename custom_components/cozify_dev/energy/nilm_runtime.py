@@ -24,7 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
-from . import always_on, day_one, euros, finished, identified as identified_mod, pairing, turn_on
+from . import always_on, day_one, euros, finished, identified as identified_mod, pairing, turn_on, long_on as warn_mod
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
@@ -81,6 +81,7 @@ PROGRAM_HOLD_S = 1200   # the steps of a wash or dish program this close togethe
 PROGRAM_WORDS = re.compile(r"disk|dish|astianpesu|tvätt|wash|pesukone|tork|dryer|kuivaus", re.I)
 RHYTHM_S = 1800         # an appliance that ran this recently is believed sooner when it starts again
 RESTORE_S = 4 * 3600   # at start, the last hours of the meter are replayed to find the loads already on
+ANSWER_V = 3             # the saved day-one picture and week-in-money answer are made again when a build changes how they are worked out
 HOLD_S = 300   # a named appliance counts as running this long after its last cycle
 # Sensors that are not real devices of their own (estimates, sums, this meter itself)
 EXCLUDED_PLATFORMS = {
@@ -376,6 +377,10 @@ class NilmRuntime:
         self.naming: dict = self._blank_naming()
         self.big_steps: deque = deque(maxlen=20)   # the last readings that jumped by BIG_STEP_W or more (diagnostics)
         self._prev_sample: tuple[float, list[float], list[float]] | None = None
+        self._on_since: dict[str, float] = {}       # appliance -> when it was first seen on in this run (long-on warning)
+        self._usual_h: dict[str, float | None] = {}   # appliance -> the usual longest run in hours (cached, from the store)
+        self._usual_at = 0.0
+        self._warned: set[str] = set()
         self._trace: deque = deque(maxlen=90)       # the last readings (ts, residual, q): the quiet that "turn it on now" measures against
         self._turnon: turn_on.Session | None = None
         self._recent: deque = deque(maxlen=8)       # the last readings, kept with a big event
@@ -1560,7 +1565,7 @@ class NilmRuntime:
         """The week in money: what it cost against the week before, the appliances that cost most and, for appliances that
         may start at another time, what the cheapest time of day would save. Kept for three hours."""
         kept = await self.hass.async_add_executor_job(self.store.note, "euros")
-        if kept and not force and _now() - kept.get("at", 0) < 3 * 3600:
+        if kept and not force and kept.get("v") == ANSWER_V and _now() - kept.get("at", 0) < 3 * 3600:
             return kept["answer"]
         hours, _avg = await self._async_hours(days=15)
         prices = await self._async_prices(15)
@@ -1592,14 +1597,15 @@ class NilmRuntime:
         tips.sort(key=lambda t: -t["per_year"])
         answer = {"ready": cost is not None and kwh > 0, "currency": self._currency_now(), "week": {"kwh": round(kwh, 1), "cost": None if cost is None else round(cost, 2)},
                   "before": {"kwh": round(kwh0, 1), "cost": None if cost0 is None else round(cost0, 2)},
-                  "top": euros.top_cost(this, prev, avg, lambda n: n in self.thermal), "tips": tips[:3], "prices": prof is not None}
-        await self.hass.async_add_executor_job(self.store.set_note, "euros", {"at": _now(), "answer": answer})
+                  "top": euros.top_cost(this, prev, avg, lambda n: n in self.thermal), "tips": tips[:3], "prices": prof is not None,
+                  "estimated": euros.coverage(hours, prices, week, end) < euros.SURE}
+        await self.hass.async_add_executor_job(self.store.set_note, "euros", {"at": _now(), "v": ANSWER_V, "answer": answer})
         return answer
 
     async def async_day_one(self, force: bool = False) -> dict:
         """What we already know about the home, from what is recorded: no questions. Kept for six hours."""
         kept = await self.hass.async_add_executor_job(self.store.note, "day_one")
-        if kept and not force and _now() - kept.get("at", 0) < 6 * 3600:
+        if kept and not force and kept.get("v") == ANSWER_V and _now() - kept.get("at", 0) < 6 * 3600:
             return self._with_floor(kept["picture"])
         await self.async_refresh_always_on()
         hours, price = await self._async_hours()
@@ -1622,7 +1628,7 @@ class NilmRuntime:
             questions=ask, measured_devices=len(names), always_on_confirmed_w=book["explained_w"] or None))
         if picture.get("ready") and book["rows"]:
             picture["always_on"]["explained_w"] = book["explained_w"]
-        await self.hass.async_add_executor_job(self.store.set_note, "day_one", {"at": _now(), "picture": picture})
+        await self.hass.async_add_executor_job(self.store.set_note, "day_one", {"at": _now(), "v": ANSWER_V, "picture": picture})
         self._floor_est = (picture.get("always_on") or {}).get("watts")
         return self._with_floor(picture)
 
@@ -1680,6 +1686,46 @@ class NilmRuntime:
         dev = dr.async_get(self.hass).async_get(ent.device_id) if ent.device_id else None
         return dev.area_id if dev else None
 
+    async def _async_relay_tick(self, _when=None) -> None:
+        """Once a day: the shared library relay, only when sharing is on and a relay address is set (see relay.py)."""
+        from . import relay
+        if self._ready and relay.enabled(self):
+            await relay.async_send(self.hass, self)
+
+    async def _async_warn_tick(self, _when=None) -> None:
+        """Every five minutes: an appliance that has been on far longer than it ever is gets a message (a repair, and the
+        phone when one is chosen). Memory only on the loop; the earlier runs are read once an hour on the executor."""
+        if not self._ready:
+            return
+        now = _now()
+        if now - self._usual_at > 3600:
+            self._usual_at = now
+            runs = await self.hass.async_add_executor_job(self.usage_runs, now - warn_mod.HISTORY_DAYS * 86400)
+            by: dict[str, list[float]] = {}
+            for name, start, end, _k, _on, _wh in runs:
+                by.setdefault(name, []).append(end - start)
+            self._usual_h = {n: warn_mod.usual_hours(v) for n, v in by.items()}
+        apps = self.appliances()
+        for name, kind in apps.items():
+            if kind not in warn_mod.FLOOR_H:
+                continue
+            if not self.running(name, now):
+                self._on_since.pop(name, None)
+                if name in self._warned:
+                    self._warned.discard(name)
+                    ir.async_delete_issue(self.hass, DOMAIN, f"long_on_{self.entry.entry_id}_{slugify(name)}")
+                continue
+            since = self._on_since.setdefault(name, now)
+            got = warn_mod.check(kind, now - since, self._usual_h.get(name))
+            if got is None or name in self._warned:
+                continue
+            self._warned.add(name)
+            ph = warn_mod.placeholders(self.hass.config.language, name, got)
+            ir.async_create_issue(self.hass, DOMAIN, f"long_on_{self.entry.entry_id}_{slugify(name)}", is_fixable=False,
+                                  severity=ir.IssueSeverity.WARNING, translation_key="long_on", translation_placeholders=ph)
+            from .questions import async_warn_phone
+            async_warn_phone(self.hass, self, ph)
+
     async def _async_ao_tick(self, _now=None) -> None:
         await self.async_refresh_always_on()
 
@@ -1694,8 +1740,20 @@ class NilmRuntime:
                                       home_name=self.hass.config.location_name or "", meter_area=self._meter_area())
         return always_on.merge(proposed, saved or {})
 
+    @staticmethod
+    def _preload_files() -> None:
+        """Executor: the library data files that are read once and kept (reading a file inside the event loop blocks it)."""
+        from . import ai, describe
+        from .nilm import signatures
+        always_on.kinds()
+        describe._words()
+        ai.model_hints()
+        signatures.starter_block_max()
+        signatures.load_models()
+
     async def async_refresh_always_on(self) -> None:
         """Make the rows again: the owner's answers are read in the executor, the registry in the loop."""
+        await self.hass.async_add_executor_job(self._preload_files)         # the data files are read here, never on the loop
         saved = await self.hass.async_add_executor_job(self.store.note, "always_on")
         kept = await self.hass.async_add_executor_job(self.store.note, "day_one")
         self._floor_est = (((kept or {}).get("picture") or {}).get("always_on") or {}).get("watts")
@@ -3140,7 +3198,12 @@ class NilmRuntime:
                 await self.hass.async_add_executor_job(self.engine.label, cid, name, category)
             await self.async_appliances_changed()
         local = lambda ts: when_text(dt_util.as_local(dt_util.utc_from_timestamp(ts)), dt_util.now())      # noqa: E731
-        reply = finished.answer(self.hass.config.language, name, got, local, NAMED_LIVE_S)
+        level = None
+        if not got["ok"] and got["why"] == "none" and self.meter.power:        # no run: was a small steady rise seen on a phase?
+            figures = await self._async_figures(now - 4 * 3600, now, set(self.meter.power), "5minute")
+            names = {eid: f"L{i + 1}" for i, eid in enumerate(self.meter.power)}
+            level = finished.raised({names[e]: rows for e, rows in figures.items() if e in names}, now, (lo, hi)) if figures else None
+        reply = finished.answer(self.hass.config.language, name, got, local, NAMED_LIVE_S, level)
         thread = self._thread()
         self.chats.add(thread, text, reply, now)
         await self._save_chats()
@@ -4101,6 +4164,7 @@ class NilmRuntime:
 
     async def async_backfill_today(self) -> None:
         """Today's energy and cost of the measured devices from the recorder (after a restart or update)."""
+        await self.hass.async_add_executor_job(self._preload_files)         # before anything below needs a data file
         if self.store.rejudge:
             def again() -> tuple[int, int]:
                 reset = self.store.reset_auto(BIG_W, lambda label: bool(HAN_DEVICE.search(label)))
@@ -4180,6 +4244,8 @@ class NilmRuntime:
         try:
             await self.async_refresh_always_on()
             self._unsub.append(async_track_time_interval(self.hass, self._async_ao_tick, timedelta(hours=1)))
+            self._unsub.append(async_track_time_interval(self.hass, self._async_warn_tick, timedelta(minutes=5)))
+            self._unsub.append(async_track_time_interval(self.hass, self._async_relay_tick, timedelta(hours=24)))
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("The always-on list could not be made: %s", err)
         try:

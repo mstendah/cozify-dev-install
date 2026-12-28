@@ -19,7 +19,6 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.trigger import TriggerActionType, TriggerInfo
 from homeassistant.helpers.typing import ConfigType
 
-from .common import device_entry_ids
 from .const import DOMAIN, KIND, KIND_HUB
 from .hub.const import CONF_HUB_ID, EVENT_HUB
 from .hub.coordinator import CozifyHubCoordinator
@@ -41,11 +40,20 @@ TRIGGER_SCHEMA = DEVICE_TRIGGER_BASE_SCHEMA.extend(
 )
 
 
+def _entry_ids(device) -> tuple[str, ...]:
+    """The config entries of a device: from Home Assistant 2026.8 a device belongs to one (config_entry_id; the set
+    config_entries is deprecated), before that to a set."""
+    if device is None:
+        return ()
+    own = getattr(device, "config_entry_id", None)
+    return (own,) if own else tuple(device.config_entries)
+
+
 def _hub_entry(hass: HomeAssistant, device_id: str) -> tuple[ConfigEntry, str] | None:
     """The entry and the hub id of the hub whose own device this is; None for any other device (the devices
     behind the hub, a Cozify HAN, the appliance learning)."""
     device = dr.async_get(hass).async_get(device_id)
-    for entry_id in device_entry_ids(device) if device else ():
+    for entry_id in _entry_ids(device):
         entry = hass.config_entries.async_get_entry(entry_id)
         if entry is None or entry.domain != DOMAIN or entry.data.get(KIND) != KIND_HUB:
             continue

@@ -440,7 +440,7 @@ function chipCard({ update, htmlJs, tap }) {
   };
 }
 
-// diagnosticsPath: where the red chip leads (null: no Diagnostics tab, the chip only informs)
+// diagnosticsPath: where the red chip leads: the Diagnostics page (a tab with Advanced, else a page of its own with a back arrow)
 function statusCards(h, l, diagnosticsPath) {
   const esc = html;
   const consumers = h.devices.filter((d) => d.entities.active_power && hasControl(d))
@@ -477,7 +477,7 @@ function homeView(h, l, lux, hass, advanced) {
   const top = [];
   if (h.read_only) top.push(full({ type: "markdown", content: `**${T(l, "read_only")}.** ${T(l, "read_only_note")}` }));
   if (lux) {
-    top.push(...statusCards(h, l, advanced ? `/${window.location.pathname.split("/")[1]}/diagnostics` : null));
+    top.push(...statusCards(h, l, `/${window.location.pathname.split("/")[1]}/diagnostics`));
     const hero = [];
     const lights = h.devices.map((d) => d.entities.light).filter(Boolean);
     // the electricity meter (a device that measures power but controls nothing) is the whole home;
@@ -828,7 +828,7 @@ const TAB_ICONS = { home: "mdi:home", sensors: "mdi:thermometer", rules: "mdi:ro
 function tabIcons(views) {
   const isSettings = (v) => /(^|-)settings$/.test(v.path || "");
   // six tabs or more do not fit a phone: every tab gets an icon; fewer: text tabs, with Settings as the cog
-  if (views.length >= 6) views.forEach((v) => { v.icon = isSettings(v) ? TAB_ICONS.settings : TAB_ICONS[v.path] || "mdi:view-dashboard"; });
+  if (views.filter((v) => !v.subview).length >= 6) views.forEach((v) => { v.icon = isSettings(v) ? TAB_ICONS.settings : TAB_ICONS[v.path] || "mdi:view-dashboard"; });
   else views.forEach((v) => { if (isSettings(v)) v.icon = TAB_ICONS.settings; });
 }
 
@@ -854,6 +854,14 @@ class CozifyHubDashboardStrategy extends HTMLElement {
     const lux = config.luxury !== false && await defined("button-card", 1500);
     const views = [homeView(h, l, lux, hass, config.advanced), sensorsView(h, l, lux)];
     if (config.advanced) views.push(rulesView(h, l, lux, hass), techView(h, l, lux), diagnosticsView(h, l, lux, problemReport));
+    if (!config.advanced) {
+      // the red "not answering" chip on Home opens the list of the devices that do not answer: without Advanced the page has
+      // no tab, it opens from the chip and its back arrow leads home
+      const diagnostics = diagnosticsView(h, l, lux, problemReport);
+      diagnostics.subview = true;
+      diagnostics.back_path = `/${window.location.pathname.split("/")[1]}/home`;
+      views.push(diagnostics);
+    }
     views.push(settingsView(h, l, lux, problemReport));
     tabIcons(views);
     return { title: hubs.length > 1 ? h.title : NAME, views };

@@ -99,12 +99,49 @@ def window(req: dict, now: float) -> tuple[float, float]:
     return now - NOW_S - 120.0, now
 
 
+RAISE_MIN_W = 50.0          # a phase this far above its usual level ...
+RAISE_MAX_W = 1500.0        # ... but not so far that it would have been an event of its own
+RAISE_MIN_PERIODS = 3       # ... for at least this many 5-minute periods (15 min) is "a raised level"
+PERIOD_S = 300.0
+
+
+def raised(phases: dict[str, list[dict]], now: float, window: tuple[float, float]) -> dict | None:
+    """A steady, small rise of one phase that no event caught (a motor phase of 0.1 kW): {"phase", "start", "end", "raise_w",
+    "minutes"} for the one that ended in the window and lasted longest, else None. `phases`: phase name -> 5-minute figures
+    (rows with start and mean, W) of the last hours; the usual level of a phase is its quiet 30th percentile."""
+    best = None
+    for name, rows in phases.items():
+        rows = sorted((r for r in rows if r.get("mean") is not None), key=lambda r: r["start"])
+        if len(rows) < 12:
+            continue
+        vals = sorted(r["mean"] for r in rows)
+        base = vals[int(0.3 * (len(vals) - 1))]
+        run: list[dict] = []
+        for r in rows + [{"start": float("inf"), "mean": base}]:
+            up = r["mean"] - base
+            if RAISE_MIN_W <= up <= RAISE_MAX_W and (not run or r["start"] - run[-1]["start"] <= PERIOD_S + 1):
+                run.append(r)
+                continue
+            if len(run) >= RAISE_MIN_PERIODS:
+                end = run[-1]["start"] + PERIOD_S
+                if window[0] <= end <= window[1] + PERIOD_S:
+                    cand = {"phase": name, "start": run[0]["start"], "end": min(end, now),
+                            "raise_w": round(sum(x["mean"] for x in run) / len(run) - base), "minutes": len(run) * 5}
+                    if best is None or (cand["minutes"], cand["end"]) > (best["minutes"], best["end"]):
+                        best = cand
+            run = [r] if RAISE_MIN_W <= up <= RAISE_MAX_W else []
+    return best
+
+
 LABELS = {
     "en": {"done": "Matched to the run at {at} ({kw} kW, {mins}). It is now an example of {name}{timed}. {others}",
            "timed": ", saved as one named while it was fresh, which counts most when learning",
            "late": ", saved with lower weight because it ended {mins} minutes ago",
            "others": "Other runs in that period were left alone.", "len": "{m} min",
            "named": "I saw a run at {at}, but it already has the name {label}, so I left it as it is.",
+           "raised": "I saw no run end in that period, but {phase} sat about {kw} kW above its usual level from {at} to {to} ({mins}). "
+                      "That is too small and steady to be an event, so I did not save it as an example of {name}. If that was {name}, "
+                      "its quiet phase is about {kw} kW.",
            "none": "I saw no run end in that period, so nothing was saved. Small loads (around 0.1 kW) can be too small for the meter to see; "
                    "if it was a longer or bigger run, tell me roughly when it started."},
     "sv": {"done": "Kopplad till körningen {at} ({kw} kW, {mins}). Den är nu ett exempel på {name}{timed}. {others}",
@@ -112,6 +149,9 @@ LABELS = {
            "late": ", sparad med lägre vikt eftersom den slutade för {mins} minuter sedan",
            "others": "Andra körningar i perioden lämnades som de var.", "len": "{m} min",
            "named": "Jag såg en körning {at}, men den har redan namnet {label}, så jag lät den vara.",
+           "raised": "Jag såg ingen körning som slutade i den perioden, men {phase} låg ungefär {kw} kW över sin vanliga nivå från {at} till {to} ({mins}). "
+                      "Det är för litet och jämnt för att vara en händelse, så jag sparade det inte som exempel på {name}. Om det var {name} "
+                      "är dess lugna fas ungefär {kw} kW.",
            "none": "Jag såg ingen körning som slutade i den perioden, så inget sparades. Små laster (runt 0,1 kW) kan vara för små för mätaren; "
                    "om det var en längre eller större körning, säg ungefär när den startade."},
     "fi": {"done": "Yhdistetty ajoon {at} ({kw} kW, {mins}). Se on nyt esimerkki laitteesta {name}{timed}. {others}",
@@ -119,14 +159,22 @@ LABELS = {
            "late": ", tallennettu pienemmällä painolla, koska se päättyi {mins} minuuttia sitten",
            "others": "Muut jakson ajot jätettiin ennalleen.", "len": "{m} min",
            "named": "Näin ajon {at}, mutta sillä on jo nimi {label}, joten jätin sen ennalleen.",
+           "raised": "En nähnyt ajoa, joka olisi päättynyt tuona aikana, mutta {phase} oli noin {kw} kW tavallista tasoaan korkeammalla ajalla {at}–{to} ({mins}). "
+                      "Se on liian pieni ja tasainen ollakseen tapahtuma, joten en tallentanut sitä esimerkiksi laitteesta {name}. Jos se oli {name}, "
+                      "sen rauhallinen vaihe on noin {kw} kW.",
            "none": "En nähnyt yhtään ajoa, joka olisi päättynyt tuona aikana, joten mitään ei tallennettu. Pienet kuormat (noin 0,1 kW) voivat olla mittarille liian pieniä; "
                    "jos ajo oli pidempi tai suurempi, kerro suunnilleen milloin se alkoi."},
 }
 
 
-def answer(language: str, name: str, got: dict, at: Callable[[float], str], fresh_s: float) -> str:
-    """The plain sentence that says what was done (or why nothing was), in the language of Home Assistant."""
+def answer(language: str, name: str, got: dict, at: Callable[[float], str], fresh_s: float, level: dict | None = None) -> str:
+    """The plain sentence that says what was done (or why nothing was), in the language of Home Assistant. `level` is a raised
+    level seen when no run ended (see raised())."""
     t = LABELS.get(language, LABELS["en"])
+    if not got["ok"] and level and got["why"] == "none":
+        kw = f"{level['raise_w'] / 1000:.1f}" if language == "en" else f"{level['raise_w'] / 1000:.1f}".replace(".", ",")
+        return t["raised"].format(phase=level["phase"], kw=kw, at=at(level["start"]), to=at(level["end"]), name=name,
+                                  mins=t["len"].format(m=level["minutes"]))
     if not got["ok"]:
         if got["why"] == "named" and got.get("named"):
             n = got["named"][0]

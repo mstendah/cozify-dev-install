@@ -1242,6 +1242,10 @@
           }
         }
       }
+    },
+    "long_on": {
+      "title": "{name} har varit på länge",
+      "description": "{name} har varit på i ungefär {hours} timmar{usual}. Ska den vara på?"
     }
   },
   "selector": {

@@ -19,7 +19,7 @@ from typing import Any
 
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir, translation
-from homeassistant.util import slugify
+from homeassistant.util import dt as dt_util, slugify
 
 from .ai import AI_ENTITY
 from .ai_decide import AI_DECIDE, async_decide, automatic, lean
@@ -58,6 +58,15 @@ async def _texts(hass: HomeAssistant, issue: str) -> dict[str, str]:
         prefix = f"component.{DOMAIN}.issues.{issue}."
         out.update({k.removeprefix(prefix): v for k, v in got.items() if k.startswith(prefix)})
     return out
+
+
+QUIET_FROM, QUIET_TO = 22, 7        # no question about an unknown event goes to the phone from 22:00 to 07:00 (it stays in Teach)
+
+
+def _quiet(hass: HomeAssistant) -> bool:
+    """Whether it is night at home: a question about an event that nobody has to answer now waits in Teach instead."""
+    hour = dt_util.now().hour
+    return hour >= QUIET_FROM or hour < QUIET_TO
 
 
 def _allowed(hass: HomeAssistant) -> bool:
@@ -173,7 +182,7 @@ def async_ask_name(hass: HomeAssistant, rt, payload: dict) -> None:
 
 
 async def _phone_name(hass: HomeAssistant, service: str, entry_id: str, payload: dict, names: list[str]) -> None:
-    if not _allowed(hass):
+    if _quiet(hass) or not _allowed(hass):
         return
     texts = await _texts(hass, NAME_ISSUE)
     token = _token(hass, {"kind": "name", "entry_id": entry_id, "cycle_id": payload["cycle_id"], "names": names})
@@ -184,6 +193,24 @@ async def _phone_name(hass: HomeAssistant, service: str, entry_id: str, payload:
     actions.append({"action": "URI", "title": texts.get("fix_flow.step.init.menu_options.other", "Other"), "uri": "/"})
     await _send(hass, service, texts.get("title", "").format(**placeholders),
                 texts.get("description", "").format(**placeholders), f"cozify_name_{token}", actions)
+
+
+LONG_ON_ISSUE = "long_on"
+
+
+@callback
+def async_warn_phone(hass: HomeAssistant, rt, placeholders: dict[str, str]) -> None:
+    """A forgotten appliance to the phone, when one is chosen (never at all otherwise). It is sent day and night: a stove left
+    on matters most at night. One message per run."""
+    service = phone_service(rt.entry.options)
+    if service:
+        hass.async_create_task(_phone_warn(hass, service, placeholders))
+
+
+async def _phone_warn(hass: HomeAssistant, service: str, placeholders: dict[str, str]) -> None:
+    texts = await _texts(hass, LONG_ON_ISSUE)
+    await _send(hass, service, texts.get("title", "").format(**placeholders), texts.get("description", "").format(**placeholders),
+                f"cozify_long_on_{slugify(placeholders['name'])}", [])
 
 
 def _runtime(hass: HomeAssistant, entry_id: str):

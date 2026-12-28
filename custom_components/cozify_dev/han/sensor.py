@@ -136,7 +136,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     from .price_entities import price_sensors, runtime_for   # late: it builds on the classes below
     price = runtime_for(hass, entry, coordinator)
     if price.store is None:
-        await price.async_start(hass, entry)
+        price.start_in_background(hass, entry)         # not awaited: it is not for the platform setup to wait for the disk
     sensors.extend(price_sensors(coordinator, entry, price, device_info_init))
     price.update()
     entry.async_on_unload(coordinator.async_add_listener(price.update))
