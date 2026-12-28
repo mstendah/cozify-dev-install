@@ -994,9 +994,10 @@ class NilmRuntime:
         # answered as one; only the newest of a group (its representative) gets its own names worked out, the others
         # are the same kind of event and share them.
         # The groups the user keeps watching come after those to ask about, and never push one of them out of the list.
-        found = self._unknown_groups([e for e in recent if e["power_w"] >= LIST_MIN_W])
-        kept = [g for g in found if any(i in watched for i in g[1]["ids"])]
-        shown = [g for g in found if g not in kept][:groups_mod.MAX_GROUPS] + kept[:groups_mod.MAX_GROUPS]
+        found = self._unknown_groups([e for e in recent if e["power_w"] >= LIST_MIN_W or not e["changing"]])
+        ask, kept = groups_mod.ranked(found, _now(), LIST_MIN_W, watched)
+        shown = ask[:groups_mod.MAX_GROUPS] + kept[:groups_mod.MAX_GROUPS]
+        listed_ids = {i for g in ask + kept for i in g[1]["ids"]}
         unknown_events, self._patterns, full = [], {}, {}
         for members, summ in shown:
             listed = members[:groups_mod.MAX_MEMBERS]
@@ -1013,7 +1014,10 @@ class NilmRuntime:
             if e["group"] != e["id"]:
                 continue                    # a member of a group: filled in from its representative below
             got = self.store.get_cycle(e["id"])
-            scored = [(sig.name, sc) for sig, sc in (self.engine.library.match(got[0], top=6) if got else []) if sc >= 0.3][:2]
+            ps = (self._patterns.get(e["id"]) or {}).get("summary", {})
+            scored = [(sig.name, sc) for sig, sc in (self.engine.library.guess(
+                got[0], ps.get("rhythm"), self._has_charger(), top=6,
+                run={k: ps.get(k) for k in ("run_s", "period_s", "duty")}) if got else []) if sc >= 0.3][:2]
             guesses = [n for n, _ in scored]
             e["guesses"] = [{"name": n, "score": round(sc, 2)} for n, sc in scored]   # what the AI is shown
             # the appliances you named that are on this event's phases come before the ones that never are
@@ -1045,7 +1049,7 @@ class NilmRuntime:
         self._mark_watched(unknown_events, watched, full)
         self.stats = {
             "unknown_events": unknown_events,
-            "unknown_small": sum(1 for e in recent if e["power_w"] < LIST_MIN_W),
+            "unknown_small": sum(1 for e in recent if e["power_w"] < LIST_MIN_W and e["id"] not in listed_ids),
             "cycles": {s: self.store.count(s) for s in ("new", "auto", "labelled", "masked", "ignored")},
             "followed": kinds,
             "metered": metered,
@@ -1809,6 +1813,11 @@ class NilmRuntime:
             if ev["id"] == cycle_id:
                 return ev
         return None
+
+    def _has_charger(self) -> bool:
+        """Whether the home has a car charger: a measured charger or vehicle, or the household said so."""
+        return (any(m.role in ("charger", "vehicle") for m in self.meters.meters.values())
+                or "ev" in (household.summary(self.entry.options).get("appliances") or []))
 
     def _day_of(self, t: float):
         """The local day of a time (to count the days a kind of event happened on)."""

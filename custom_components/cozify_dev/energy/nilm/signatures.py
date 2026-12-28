@@ -87,6 +87,8 @@ class Signature:
     sorted_split: bool = False         # the split is compared without the phase names (a shared signature)
     longest_example_s: float = 0.0    # measured duration before the matching range is widened
     changing: bool = False             # a load that changes level (a hob): compared by phases and mean power only
+    period_max_s: float = 0.0          # the longest on/off period of a run it can be guessed for (a thermostat cycles fast)
+    rhythm: tuple | list = ()          # the rhythms of a run it can be guessed for (cycling, bursts, steady); empty: any
     block_max_s: float = 0.0           # the longest unbroken block it can make by itself (0: no limit): a longer event is not it
 
 
@@ -303,6 +305,7 @@ class Library:
         self.absent_kinds: set[str] = set()   # kinds of appliance the home does not have: no shared signature of them
         self.owned: set[str] = set()    # starter signatures of a kind of appliance the home has one of its own of (named or measured)
         self.owned_kinds: set[str] = set()      # ... and those kinds, for shared signatures
+        self.rules: list[dict] = []             # the seed's guess_rules, for the guess of an unnamed run
         self.wrong: set[tuple[str, str]] = set()    # (starter id, kind of cycle) the user said was a wrong guess
         self.blind = False      # the meter shows one total power: phases are not compared
 
@@ -313,6 +316,7 @@ class Library:
         fields = set(Signature.__dataclass_fields__)
         lib = cls()
         lib.other_names = {}        # a name in another language -> the name in this one
+        lib.rules = list(data.get("guess_rules") or [])
         for s in data["signatures"]:
             names = s.get("names") or {}
             name = names.get((language or "sv")[:2]) or names.get("en") or s["name"]
@@ -345,6 +349,61 @@ class Library:
                                "model": f"{entry['brand']} {entry['model']}"})
             self.add(sig)
         return found
+
+    def guess(self, cyc: Cycle, rhythm: str | None = None, charger: bool = False, top: int = 3,
+              hour: int | None = None, run: dict | None = None) -> list[tuple[Signature, float]]:
+        """`match`, for a kind of event whose runs have a known rhythm (nilm/runs.py). Only for guessing at unnamed
+        events (taught signatures are matched as ever, and the live naming does not come here):
+        - a starter kind that states its rhythm (a sauna heater cycles) or its longest period (`period_max_s`) is not
+          guessed for a run that does not fit;
+        - in a home with a charger a steady, even three-phase block is a charger, and the seed's `guess_rules` (long
+          steady blocks at charging currents, slow pauses) name a kind when nothing else fits. `run` has the run's
+          figures: run_s (length of a run), period_s, duty."""
+        got = self.match(cyc, top=top + 6, hour=hour)
+        run = run or {}
+        if rhythm is not None:
+            got = [(s, v) for s, v in got if s.source == "personal" or not s.rhythm or rhythm in s.rhythm]
+            period = run.get("period_s")
+            got = [(s, v) for s, v in got if s.source == "personal" or not s.period_max_s or not period or period <= s.period_max_s]
+        if charger and rhythm is not None:
+            fits = any(v >= 0.3 for _, v in got[:1])
+            for rule in self.rules:
+                if self._rule_applies(rule, cyc, rhythm, run) and (fits is False or not rule.get("only_when_nothing_fits", True)):
+                    sig = self._starter_of(rule["kind"], cyc)
+                    if sig is not None and not (rule.get("only_when_nothing_fits", True) is False and got and got[0][0].kind == rule["kind"] and got[0][1] >= 0.3):
+                        got = [(sig, max(score(sig, cyc, self.blind), 0.3))] + got
+                        break
+        return got[:top]
+
+    @staticmethod
+    def _rule_applies(rule: dict, cyc: Cycle, rhythm: str, run: dict) -> bool:
+        """Whether one of the seed's guess rules fits a run (see `_fields.guess_rules` in seed.json)."""
+        if rhythm not in rule.get("rhythm", ()):
+            return False
+        n, split = cyc.n_phases, cyc.split
+        if rule.get("even_phases") and (n != rule["even_phases"] or min(split) < 0.28):
+            return False
+        if (run.get("run_s") or cyc.end - cyc.start) < rule.get("min_s", 0):
+            return False
+        per_phase = cyc.total_w / max(n, 1)
+        low, high = rule.get("per_phase_w", (0, 1e9))
+        if n == 1:
+            low = max(low, rule.get("single_phase_w_min", 0))
+        if not low <= per_phase <= high:
+            return False
+        if n > 1 and min(split[i] for i in range(3) if abs(cyc.dp[i]) >= 0.25 * max(abs(x) for x in cyc.dp)) < 0.2:
+            return False
+        if rule.get("min_period_s") and (run.get("period_s") or 0) < rule["min_period_s"]:
+            return False
+        if rule.get("min_duty") and (run.get("duty") or 0) < rule["min_duty"]:
+            return False
+        return True
+
+    def _starter_of(self, kind: str, cyc: Cycle) -> "Signature | None":
+        """The starter signature of a kind that is nearest in phases and power."""
+        cands = [s for s in self.sigs if s.kind == kind and s.source in BUILT_IN_GUESSES and s.id not in self.skip
+                 and s.id not in self.owned and s.phases == (3 if cyc.n_phases >= 2 else 1)]
+        return max(cands, key=lambda s: score(s, cyc, self.blind), default=None)
 
     def same_load(self, cyc: Cycle) -> tuple[Signature, float] | None:
         """The user's own appliance at this power and on these phases, when its shape is not far off.

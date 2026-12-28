@@ -15,6 +15,9 @@ LENGTH = 4.0         # the longer of two similar events is at most this many tim
 SHORT_S = 60.0       # ... where anything shorter than this counts as this long (the meter reads every ten seconds)
 MAX_GROUPS = 10      # groups shown at a time
 MAX_MEMBERS = 40     # events of one group kept in the list (the newest)
+ONE_OFF_DAYS = 14    # a kind of event seen once (one day, one run) older than this is not asked about any more
+SMALL_DAYS = 7       # a small load is asked about when it happened on this many days ...
+SMALL_KWH = 5.0      # ... and added up to this much energy in the window
 LIST_DAYS = 60       # unnamed events this old or newer are grouped (the ones the user keeps watching are, however old)
 
 
@@ -63,6 +66,31 @@ def pattern_groups(events: list[dict], hold_s: float = runs_mod.HOLD_S) -> list[
     return out
 
 
+def recurring(s: dict) -> bool:
+    """Seen on at least two days or in at least two runs (for a load that changes level: two events)."""
+    return (s.get("days") or 0) >= 2 or (s.get("runs") or s["n"]) >= 2
+
+
+def ranked(found: list[tuple[list[dict], dict]], now: float, min_w: float, watched=()) -> tuple[list, list]:
+    """What to ask about, in order: kinds that came back (two days or two runs) first, the most energy first; then the
+    one-offs, newest first, and only the ones from the last ONE_OFF_DAYS days. A small load (under `min_w`) is asked about
+    only when it happened on SMALL_DAYS days and added up to SMALL_KWH. A group with an event the user keeps watching is
+    always kept, after the others. Returns (to ask about, the watched ones); the rest are only counted."""
+    ask, kept = [], []
+    for g in found:
+        s = g[1]
+        if any(i in watched for i in s["ids"]):
+            kept.append(g)
+        elif s["power_typ"] < min_w:
+            if (s.get("days") or 0) >= SMALL_DAYS and s["kwh"] >= SMALL_KWH and s.get("rhythm") is not None:
+                ask.append(g)
+        elif recurring(s) or now - s["last"] <= ONE_OFF_DAYS * 86400:
+            ask.append(g)
+    ask.sort(key=lambda g: (0, -g[1]["kwh"]) if recurring(g[1]) else (1, -g[1]["last"]))
+    kept.sort(key=lambda g: -g[1]["kwh"])
+    return ask, kept
+
+
 def _med(values: list[float]) -> int | None:
     return round(median(values)) if values else None
 
@@ -85,7 +113,7 @@ def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=No
         "gap_max": round(max(gaps)) if gaps else None,
         "kwh": round(sum(p * d for p, d in zip(powers, durations)) / 3.6e6, 3),
         "days": len({day(t) for t in starts}) if day else None,
-        "runs": None, "rhythm": None, "plateau_s": None, "pulse_s": None, "period_s": None,
+        "runs": None, "rhythm": None, "plateau_s": None, "pulse_s": None, "period_s": None, "run_s": None, "duty": None,
     }
     if pattern is not None:
         rs = pattern.runs
@@ -93,6 +121,7 @@ def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=No
             runs=len(rs), rhythm=pattern.rhythm, plateau_s=_med([r.plateau_s for r in rs]),
             pulse_s=_med([r.pulse_s for r in rs if len(r.steps) > 1]),
             period_s=_med([r.period_s for r in rs if r.period_s is not None]),
+            run_s=_med([r.last - r.first for r in rs]), duty=_med([r.duty for r in rs]),
             kwh=round(sum(r.kwh for r in rs), 3))
     return out
 

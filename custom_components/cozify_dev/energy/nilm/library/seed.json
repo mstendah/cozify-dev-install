@@ -205,6 +205,11 @@
       },
       "kind": "sauna",
       "elements": true,
+      "period_max_s": 300,
+      "rhythm": [
+        "cycling",
+        "bursts"
+      ],
       "block_max_s": 7200
     },
     {
@@ -413,6 +418,11 @@
       },
       "kind": "sauna",
       "elements": true,
+      "period_max_s": 300,
+      "rhythm": [
+        "cycling",
+        "bursts"
+      ],
       "block_max_s": 7200
     },
     {
@@ -436,6 +446,11 @@
       },
       "kind": "sauna",
       "elements": true,
+      "period_max_s": 300,
+      "rhythm": [
+        "cycling",
+        "bursts"
+      ],
       "block_max_s": 7200
     },
     {
@@ -459,7 +474,43 @@
       },
       "kind": "sauna",
       "elements": true,
+      "period_max_s": 300,
+      "rhythm": [
+        "cycling",
+        "bursts"
+      ],
       "block_max_s": 7200
+    }
+  ],
+  "guess_rules": [
+    {
+      "id": "even_steady_three_phase",
+      "kind": "ev",
+      "rhythm": ["steady"],
+      "even_phases": 3,
+      "min_s": 120,
+      "per_phase_w": [1100, 7400],
+      "only_when_nothing_fits": false,
+      "note": "One steady, even block of two minutes or more on three phases, at a charging current (no heat-up and no thermostat), is a charger when the home has one."
+    },
+    {
+      "id": "long_steady_block",
+      "kind": "ev",
+      "rhythm": ["steady"],
+      "min_s": 3600,
+      "per_phase_w": [1100, 7400],
+      "single_phase_w_min": 3200,
+      "note": "A steady block of an hour or more at a charging current (6 to 32 A at 230 V: 1.4 to 7.4 kW a phase; one phase only from 14 A, because boilers and heaters on one phase are mostly below 3 kW) is a charger when the home has one and no other kind fits. A heater of 3.7 kW or more that runs an hour unbroken on one phase can be taken for a charger."
+    },
+    {
+      "id": "paused_charge",
+      "kind": "ev",
+      "rhythm": ["cycling", "bursts"],
+      "even_phases": 3,
+      "min_s": 1800,
+      "min_period_s": 300,
+      "min_duty": 0.4,
+      "note": "A charge that pauses and resumes slowly (a period over 5 min, mostly on) is a charger when the home has one and no other kind fits: a sauna thermostat cycles faster (period_max_s)."
     }
   ],
   "sources": {
@@ -472,6 +523,9 @@
   },
   "_fields": {
     "kind": "Which household appliance this is (ev, sauna, water_heater, air_heat_pump, car_heater, dishwasher, washer, dryer). A kind the household says it does not have is never guessed.",
+    "rhythm": "The rhythms of a run (nilm/runs.py: steady, cycling, bursts) this kind is guessed for; absent: any. A sauna heater's run is a heat-up block followed by thermostat cycling, so one steady block with no cycling is never guessed as a sauna (typically a car charging). Only for guessing at unnamed events: the user's own signatures are matched as ever.",
+    "period_max_s": "Seconds. The longest on/off period of a run this kind is guessed for: a sauna thermostat switches the heater every minute or two, not every ten. Absent or 0: no limit. Only for guessing at unnamed events.",
+    "guess_rules": "Top level list. Each rule names a starter kind a run is guessed as, when the home has a charger (kind ev) and the run's rhythm, length (min_s), power per phase (per_phase_w, single_phase_w_min), evenness over three phases (even_phases), period (min_period_s) and duty (min_duty) fit; only_when_nothing_fits (default true) keeps it from overruling a better starter guess. Only for guessing at unnamed events.",
     "block_max_s": "Seconds. The longest unbroken block at this power the appliance can make by itself: an event longer than this is not named as it. A sauna heater's thermostat starts cycling once the room is hot (kind sauna: 7200). The user's own signature of that kind takes the limit from the starter of its kind. Absent or 0: no limit.",
     "elements": "true: equal heating elements, one per phase, that a thermostat may switch one at a time. While the appliance is running, a pulse of one element's power on one or two phases is the same appliance.",
     "hours": "Added to the score by the time of day the event started: night is 22-06. A dishwasher on a timer runs at night; an oven does not."

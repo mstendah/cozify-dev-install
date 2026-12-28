@@ -19,6 +19,8 @@ STEADY_DUTY = 0.9        # on this much of the time is one block, however many s
 CYCLE_MIN_STEPS = 3      # fewer than this is no rhythm yet: two steps have one gap, which is nothing to compare
 PERIOD_SPREAD = 0.35     # a thermostat is regular: the gaps between starts differ from their median by at most this much
 PATTERN_TOL = 0.10       # runs of one pattern have a median power this close: a pattern is stricter than a run
+SMALL_PATTERN_TOL = 0.25  # ... but a small load wanders more in watts (82, 98 and 101 W are one fridge-sized load) ...
+SMALL_W = 300.0          # ... under this power
 KNOWN_SOURCES = ("user", "metered")      # names that are certain; the learning's own guesses are not
 
 
@@ -206,12 +208,13 @@ class Pattern:
         return sum(r.kwh for r in self.runs)
 
 
-def patterns(runs: Iterable[Run], power_tol: float = PATTERN_TOL) -> list[Pattern]:
+def patterns(runs: Iterable[Run], power_tol: float = PATTERN_TOL, small_tol: float = SMALL_PATTERN_TOL) -> list[Pattern]:
     """Group runs into patterns, the biggest energy first. The same runs in any order give the same patterns."""
     found: list[Pattern] = []
     for run in sorted(runs, key=lambda r: (sorted(r.lines), r.rhythm, r.power_w, r.first)):
         for p in found:
-            if p.lines == run.lines and p.rhythm == run.rhythm and abs(run.power_w - p.power_w) <= power_tol * p.power_w:
+            tol = small_tol if p.power_w < SMALL_W else power_tol
+            if p.lines == run.lines and p.rhythm == run.rhythm and abs(run.power_w - p.power_w) <= tol * p.power_w:
                 p.add(run)
                 break
         else:
