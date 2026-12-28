@@ -113,7 +113,7 @@ class StallWatch:
         self._census_n: int | None = None
         self._census_took = 0.0
         self.started = clock()
-        self.types_done = False
+        self.types_done = True   # the one-time object count has done its job (it took several seconds): off
 
     def start(self) -> None:
         self.last = self.started = self.clock()
