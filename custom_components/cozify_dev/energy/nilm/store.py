@@ -248,7 +248,7 @@ class Store:
     @_locked
     def name_metered(self, ids: list[int], name: str) -> int:
         """Unnamed events that a measured device explains afterwards (nilm.retro): named after it, as if it had named them live.
-        They are remembered (retro_named) so that they can be taken back like any teaching."""
+        The caller logs them as a teaching, which is what makes them take-back-able."""
         n, done = 0, []
         blocked = set(self.note("retro_back") or [])
         for cid in ids:
@@ -260,16 +260,15 @@ class Store:
                 n += 1
                 done.append(cid)
         self.db.commit()
-        if done:
-            self.set_note("retro_named", ((self.note("retro_named") or []) + done)[-5000:])
         return n
 
     @_locked
     def retro_ids(self) -> set[int]:
-        """The events that the retro pass named: its own list and the teachings logged as "recognised automatically"."""
-        out = set(self.note("retro_named") or [])
+        """The events the retro pass named: only those listed in a teaching "recognised automatically" that is not undone.
+        A name a measured device gave live (also label_src 'metered') is never in this set."""
+        out: set[int] = set()
         for it in (self.note("teach_log") or {}).get("items") or []:
-            if it.get("source") == "recognised automatically":
+            if it.get("source") == "recognised automatically" and not it.get("undone"):
                 out.update(it.get("ids") or [])
         return out
 

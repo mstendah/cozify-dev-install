@@ -4422,7 +4422,7 @@ class NilmRuntime:
         events = self.store.events_since(since)
         old = self.store.retro_ids()
         now = {e["id"]: e for e in events if e["id"] in old and e.get("label_src") == "metered" and e.get("status") == "auto"}
-        blind = [dict(e, named=False) if e["id"] in now else e for e in events]
+        blind = [dict(e, named=False, label=None, score=None) if e["id"] in now else e for e in events]     # as if never named (the pass leaves score 1.0)
         again = {p["id"]: p["name"] for p in retro.plan(blind, series, lines, no_wander, self.store.note("retro_back") or [])}
         gone = [i for i, e in now.items() if again.get(i) != e["label"]]
         if gone:
