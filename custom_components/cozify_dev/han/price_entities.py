@@ -78,6 +78,7 @@ class PriceRuntime:
         self.rolling = RollingMeter()
         self._slots_src = None
         self._slots: list[list] = []
+        self._sums: dict = {}               # what the sums were made of, and what they came to (see _memo)
 
     # --- what the HAN reports ---------------------------------------------
     @property
@@ -176,7 +177,24 @@ class PriceRuntime:
             self.ledger.live(now.timestamp(), meter, self.quarter_price, cur)
 
     # --- the sums: from the quarters when they reach back as far as the running sums, else the running sums ----------
+    def _memo(self, key, make):
+        """A sum is worked out once for as long as nothing it is made of has changed: not at every state write of each sensor
+        (a value and its attributes ask for the same sum, and so do two sensors). What it is made of: the rows (version), the
+        running sums (their readings) and the clock (a window moves with it, so it is good for one second)."""
+        meters = tuple((m.key, m.cost, m.energy, m.since, m.last_kwh, m.currency) for m in (self.day, self.month, self.year))
+        roll = self.rolling
+        stamp = (self.ledger.version, self.ledger.loaded, int(dt_util.now().timestamp()), meters,
+                 roll.last_kwh, roll.began, len(roll.hours), roll.currency, self.currency)
+        if self._sums.get("stamp") != stamp:
+            self._sums = {"stamp": stamp}
+        if key not in self._sums:
+            self._sums[key] = make()
+        return self._sums[key]
+
     def totals(self, kind: str) -> PeriodSum | None:
+        return self._memo(("totals", kind), lambda: self._totals(kind))
+
+    def _totals(self, kind: str) -> PeriodSum | None:
         meter = {"day": self.day, "month": self.month, "year": self.year}[kind]
         if self.ledger.loaded:
             today = datetime.fromtimestamp(dt_util.now().timestamp(), self.ledger.tz).date()
@@ -197,6 +215,9 @@ class PriceRuntime:
         return meter.key is None or self._holds_as_much(t.kwh, meter.energy)
 
     def window(self, hours: int) -> tuple[float, float, bool, bool]:
+        return self._memo(("window", hours), lambda: self._window(hours))
+
+    def _window(self, hours: int) -> tuple[float, float, bool, bool]:
         """(kWh, cost, partial, cost known) over the last hours."""
         now, roll = dt_util.now(), self.rolling
         if self.ledger.loaded:

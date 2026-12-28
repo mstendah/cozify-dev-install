@@ -44,6 +44,9 @@ ENERGY_TWIN_TOL = 0.08      # ... the car at most this much below the charger: t
 COUNTER_MIN_KWH = 0.02      # two energy counters above this that both moved ...
 COUNTER_MOVE_KWH = 0.001    # ... by at least this since the last reading ...
 COUNTER_TOL = (0.002, 0.02) # ... and read the same (max(0.002 kWh, 2 %)) are one load too
+COUNTER_WIDE_MIN_KWH = 0.2     # (the wider rule for one load seen by two integrations needs a real amount) ...
+COUNTER_WIDE_TOL = 0.10     # ... totals within 10 % ...
+COUNTER_STEP_TOL = 0.25     # ... and the last step of each within 25 % of the larger
 SAME_TOL = (2.0, 0.02)      # ... to the same value (max(2 W, 2 %)) show one load: indoor units of one outdoor unit
 APART_ON_W = 30.0           # two plugs taken for one load: one draws at least this much ...
 APART_OFF_W = 5.0           # ... while the other shows at most this ...
@@ -504,9 +507,14 @@ class Meters:
                     continue
                 if va - was[a] < COUNTER_MOVE_KWH or vb - was[b] < COUNTER_MOVE_KWH:
                     continue
+                da, db = va - was[a], vb - was[b]
                 ref[pair] = {a: va, b: vb}
                 top = max(va, vb)
-                if abs(va - vb) <= max(COUNTER_TOL[0], COUNTER_TOL[1] * top):
+                # the same load seen by two integrations reads a few percent apart (one counts later or rounds differently): then the
+                # totals are within 10 % AND each step moved by about the same amount, which two different loads rarely do
+                near = top >= COUNTER_WIDE_MIN_KWH and abs(va - vb) <= COUNTER_WIDE_TOL * top \
+                    and abs(da - db) <= COUNTER_STEP_TOL * max(da, db)
+                if abs(va - vb) <= max(COUNTER_TOL[0], COUNTER_TOL[1] * top) or near:
                     self._twin_hit(a, b)
                 elif abs(va - vb) > TWIN_TOL * top:
                     self._twin_miss[pair] = self._twin_miss.get(pair, 0) + 1

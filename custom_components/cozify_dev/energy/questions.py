@@ -199,18 +199,18 @@ LONG_ON_ISSUE = "long_on"
 
 
 @callback
-def async_warn_phone(hass: HomeAssistant, rt, placeholders: dict[str, str]) -> None:
+def async_warn_phone(hass: HomeAssistant, rt, placeholders: dict[str, str], issue: str = LONG_ON_ISSUE) -> None:
     """A forgotten appliance to the phone, when one is chosen (never at all otherwise). It is sent day and night: a stove left
     on matters most at night. One message per run."""
     service = phone_service(rt.entry.options)
     if service:
-        hass.async_create_task(_phone_warn(hass, service, placeholders))
+        hass.async_create_task(_phone_warn(hass, service, placeholders, issue))
 
 
-async def _phone_warn(hass: HomeAssistant, service: str, placeholders: dict[str, str]) -> None:
-    texts = await _texts(hass, LONG_ON_ISSUE)
+async def _phone_warn(hass: HomeAssistant, service: str, placeholders: dict[str, str], issue: str = LONG_ON_ISSUE) -> None:
+    texts = await _texts(hass, issue)
     await _send(hass, service, texts.get("title", "").format(**placeholders), texts.get("description", "").format(**placeholders),
-                f"cozify_long_on_{slugify(placeholders['name'])}", [])
+                f"cozify_{issue}_{slugify(placeholders.get('name') or placeholders.get('phase', ''))}", [])
 
 
 def _runtime(hass: HomeAssistant, entry_id: str):

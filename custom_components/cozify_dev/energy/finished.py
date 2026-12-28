@@ -6,8 +6,13 @@ level 2 in the learning, the same as a name given while it ran). The answer alwa
 """
 from __future__ import annotations
 
+import functools
+import json
 import re
+from pathlib import Path
 from typing import Callable
+
+DATA = Path(__file__).parent / "nilm" / "library" / "finished.json"
 
 NOW_S = 25 * 60.0           # "just finished": runs that ended up to this long ago are looked at
 SLACK_S = 6 * 60.0          # "finished 10 minutes ago": runs that ended within this much of that
@@ -26,6 +31,16 @@ _LEAD = re.compile(r"^(?:yes|no|ok|okay|but|and|so|ja|nej|men|kyllä|ei|mutta|pl
 _ASK = re.compile(r"(?:what|when|which|why|how|is|are|did|has|have|do|does|vad|när|vilken|är|har|mikä|milloin|onko)\b", re.I)
 _JUNK = re.compile(r"\([^)]*\)|[\"'`<>]")
 _SAY = re.compile(r"(?:^|[\s,.;:])(?:the |my |our |den |det |min |mitt |vår |vårt )?([a-zåäö][a-zåäö\- ]{2,38}?)\s+$", re.I)
+
+
+@functools.lru_cache(maxsize=1)
+def limits() -> dict[str, dict]:
+    """The smallest run that is trusted as the appliance of a category (library data, read once; call it on the executor first)."""
+    try:
+        got = json.loads(DATA.read_text(encoding="utf-8")).get("limits", {})
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in got.items() if isinstance(v, dict) and isinstance(v.get("min_w"), (int, float)) and isinstance(v.get("min_s"), (int, float))}
 
 
 def parse(text: str, known: list[str]) -> dict | None:
@@ -75,7 +90,7 @@ def runs(rows: list[dict]) -> list[list[dict]]:
     return out
 
 
-def decide(req: dict, steps: list[dict], named: list[dict], now: float) -> dict:
+def decide(req: dict, steps: list[dict], named: list[dict], now: float, limit: dict | None = None) -> dict:
     """What to do with the sentence. {"ok": True, "assign": [ids], "run": {start, end, power_w, steps}, "others": [..]} or
     {"ok": False, "why": "none" | "named" | "small", "named": [...]}. `steps` are the unnamed events that ended in the
     period, `named` the events of that period that already have a name (they are never renamed here)."""
@@ -88,6 +103,8 @@ def decide(req: dict, steps: list[dict], named: list[dict], now: float) -> dict:
     top = sorted(best, key=lambda s: -s["power_w"])[:MAX_STEPS]
     run = {"start": min(x["start"] for x in best), "end": max(x["end"] for x in best),
            "power_w": max(x["power_w"] for x in best), "steps": len(best)}
+    if limit and run["power_w"] < limit["min_w"] and run["end"] - run["start"] < limit["min_s"]:
+        return {"ok": False, "why": "small", "run": run, "named": named}              # too small and too short to trust
     others = [{"end": max(x["end"] for x in g), "power_w": max(x["power_w"] for x in g)} for g in gs if g is not best]
     return {"ok": True, "assign": [s["id"] for s in top], "run": run, "others": others, "age_s": max(0.0, now - run["end"])}
 
@@ -139,6 +156,7 @@ LABELS = {
            "late": ", saved with lower weight because it ended {mins} minutes ago",
            "others": "Other runs in that period were left alone.", "len": "{m} min",
            "named": "I saw a run at {at}, but it already has the name {label}, so I left it as it is.",
+           "small": "I saw a run at {at} ({kw} kW, {mins}), but that is too small and short to trust as {name}, so nothing was saved.",
            "raised": "I saw no run end in that period, but {phase} sat about {kw} kW above its usual level from {at} to {to} ({mins}). "
                       "That is too small and steady to be an event, so I did not save it as an example of {name}. If that was {name}, "
                       "its quiet phase is about {kw} kW.",
@@ -149,6 +167,7 @@ LABELS = {
            "late": ", sparad med lägre vikt eftersom den slutade för {mins} minuter sedan",
            "others": "Andra körningar i perioden lämnades som de var.", "len": "{m} min",
            "named": "Jag såg en körning {at}, men den har redan namnet {label}, så jag lät den vara.",
+           "small": "Jag såg en körning {at} ({kw} kW, {mins}), men den är för liten och kort för att lita på som {name}, så inget sparades.",
            "raised": "Jag såg ingen körning som slutade i den perioden, men {phase} låg ungefär {kw} kW över sin vanliga nivå från {at} till {to} ({mins}). "
                       "Det är för litet och jämnt för att vara en händelse, så jag sparade det inte som exempel på {name}. Om det var {name} "
                       "är dess lugna fas ungefär {kw} kW.",
@@ -159,6 +178,7 @@ LABELS = {
            "late": ", tallennettu pienemmällä painolla, koska se päättyi {mins} minuuttia sitten",
            "others": "Muut jakson ajot jätettiin ennalleen.", "len": "{m} min",
            "named": "Näin ajon {at}, mutta sillä on jo nimi {label}, joten jätin sen ennalleen.",
+           "small": "Näin ajon {at} ({kw} kW, {mins}), mutta se on liian pieni ja lyhyt luotettavaksi laitteena {name}, joten mitään ei tallennettu.",
            "raised": "En nähnyt ajoa, joka olisi päättynyt tuona aikana, mutta {phase} oli noin {kw} kW tavallista tasoaan korkeammalla ajalla {at}–{to} ({mins}). "
                       "Se on liian pieni ja tasainen ollakseen tapahtuma, joten en tallentanut sitä esimerkiksi laitteesta {name}. Jos se oli {name}, "
                       "sen rauhallinen vaihe on noin {kw} kW.",
@@ -176,6 +196,11 @@ def answer(language: str, name: str, got: dict, at: Callable[[float], str], fres
         return t["raised"].format(phase=level["phase"], kw=kw, at=at(level["start"]), to=at(level["end"]), name=name,
                                   mins=t["len"].format(m=level["minutes"]))
     if not got["ok"]:
+        if got["why"] == "small" and got.get("run"):
+            run = got["run"]
+            kw = f"{run['power_w'] / 1000:.1f}" if language == "en" else f"{run['power_w'] / 1000:.1f}".replace(".", ",")
+            mins = max(1, round((run["end"] - run["start"]) / 60))
+            return t["small"].format(at=at(run["start"]), kw=kw, mins=t["len"].format(m=mins), name=name)
         if got["why"] == "named" and got.get("named"):
             n = got["named"][0]
             return t["named"].format(at=at(n["start"]), label=n["label"])

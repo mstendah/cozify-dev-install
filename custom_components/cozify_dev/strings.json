@@ -1246,6 +1246,10 @@
     "long_on": {
       "title": "{name} has been on for a long time",
       "description": "{name} has been on for about {hours} hours{usual}. Is it meant to be on?"
+    },
+    "fuse_near": {
+      "title": "A phase is close to the main fuse",
+      "description": "{phase} has drawn about {amps} A for {minutes} minutes and the main fuse is {fuse} A. Switch something off before it trips."
     }
   },
   "selector": {

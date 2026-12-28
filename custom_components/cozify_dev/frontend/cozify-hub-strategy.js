@@ -342,7 +342,8 @@ function sensorTile(key, entity, name, l) {
       infoJs: "(entity.last_changed ? new Date(entity.last_changed).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '')" });
   }
   const zones = SENSOR_ZONES[key] || [[1e12, "77,182,172"]];
-  const digits = ["temperature", "pressure"].includes(key) ? 1 : 0;
+  // kWh: one decimal below 10 (a plug that used 0,5 kWh is not "0 kWh"), none from there
+  const digits = ["temperature", "pressure"].includes(key) ? "1" : key === "energy_today" ? "(Math.abs(parseFloat(entity.state)) < 9.95 ? 1 : 0)" : "0";
   return luxStat({ entity, name, icon: ICONS[key],
     valueJs: "parseFloat(entity.state)",
     textJs: `(isNaN(parseFloat(entity.state)) ? '–' : ${fmtJs(l)}(parseFloat(entity.state), ${digits})) + ' ' + (entity.attributes.unit_of_measurement || '')`,
@@ -547,7 +548,7 @@ function deviceSensorTile(d, keys, l) {
   const fmt = (id, digits, dash) => `(() => { const s = states['${id}']; let v = s ? parseFloat(s.state) : NaN; ` +
     `let u = s ? (s.attributes.unit_of_measurement || '') : ''; let d = ${digits}; ` +
     `if (Number.isNaN(v)) return '${dash ? "–" : ""}'; if (u === 'W' && Math.abs(v) >= 1000) { v = v / 1000; u = 'kW'; d = 1; } ` +
-    `if (u === 'Pa') { v = v / 100; u = 'hPa'; } if (u === 'hPa') d = 0; ` +
+    `if (u === 'Pa') { v = v / 100; u = 'hPa'; } if (u === 'hPa') d = 0; if (u === 'kWh') d = Math.abs(v) < 9.95 ? 1 : 0; ` +
     `return ${fmtJs(l)}(v, d) + (u ? ' ' + u : ''); })()`;
   const digits = (k) => (["temperature", "pressure"].includes(k) ? 1 : 0);
   return luxStat({

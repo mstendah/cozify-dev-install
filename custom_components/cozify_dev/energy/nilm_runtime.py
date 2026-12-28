@@ -24,7 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
-from . import always_on, day_one, euros, finished, identified as identified_mod, pairing, turn_on, long_on as warn_mod
+from . import always_on, day_one, euros, finished, identified as identified_mod, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
@@ -81,7 +81,7 @@ PROGRAM_HOLD_S = 1200   # the steps of a wash or dish program this close togethe
 PROGRAM_WORDS = re.compile(r"disk|dish|astianpesu|tvätt|wash|pesukone|tork|dryer|kuivaus", re.I)
 RHYTHM_S = 1800         # an appliance that ran this recently is believed sooner when it starts again
 RESTORE_S = 4 * 3600   # at start, the last hours of the meter are replayed to find the loads already on
-ANSWER_V = 3             # the saved day-one picture and week-in-money answer are made again when a build changes how they are worked out
+ANSWER_V = 4             # the saved day-one picture and week-in-money answer are made again when a build changes how they are worked out
 HOLD_S = 300   # a named appliance counts as running this long after its last cycle
 # Sensors that are not real devices of their own (estimates, sums, this meter itself)
 EXCLUDED_PLATFORMS = {
@@ -377,6 +377,8 @@ class NilmRuntime:
         self.naming: dict = self._blank_naming()
         self.big_steps: deque = deque(maxlen=20)   # the last readings that jumped by BIG_STEP_W or more (diagnostics)
         self._prev_sample: tuple[float, list[float], list[float]] | None = None
+        self._fuse_issue = False
+        self._fuse = fuse_mod.FuseWatch()           # a phase close to the main fuse (reported by a Cozify HAN)
         self._on_since: dict[str, float] = {}       # appliance -> when it was first seen on in this run (long-on warning)
         self._usual_h: dict[str, float | None] = {}   # appliance -> the usual longest run in hours (cached, from the store)
         self._usual_at = 0.0
@@ -1539,6 +1541,13 @@ class NilmRuntime:
             if m.role == "vehicle" and not self.meters.present(m):
                 continue                                # a car is listed once, as its charger
             by_name.setdefault(m.name, []).append(m)
+        # one physical device read by two integrations is one row: join the names whose sensors were found to be twins
+        names = list(by_name)
+        for i, x in enumerate(names):
+            for y in names[i + 1:]:
+                if x in by_name and y in by_name and any(self.meters.is_twin(p.entity_id, q.entity_id) for p in by_name[x] for q in by_name[y]):
+                    keep, drop = (x, y) if len(by_name[x]) >= len(by_name[y]) else (y, x)
+                    by_name[keep] = by_name[keep] + by_name.pop(drop)
         rows = []
         for name, ms in by_name.items():
             best = max(ms, key=lambda m: (bool(m.shares()), m.n))          # the device's best-known sensor stands for it
@@ -1594,6 +1603,7 @@ class NilmRuntime:
                     found.append({"name": name, **tip})
             return found
         tips = await self.hass.async_add_executor_job(work)
+        euros.tune_year(tips, this, avg)
         tips.sort(key=lambda t: -t["per_year"])
         answer = {"ready": cost is not None and kwh > 0, "currency": self._currency_now(), "week": {"kwh": round(kwh, 1), "cost": None if cost is None else round(cost, 2)},
                   "before": {"kwh": round(kwh0, 1), "cost": None if cost0 is None else round(cost0, 2)},
@@ -1625,7 +1635,7 @@ class NilmRuntime:
             day_one.compute, hours, price, self._currency_now(),
             charger_kwh=chargers if chargers > 0 else None,
             identified=honest["share"] if honest else (min(1.0, named / total) if total > 0 else None),
-            questions=ask, measured_devices=len(names), always_on_confirmed_w=book["explained_w"] or None))
+            questions=ask, measured_devices=len(names), always_on_confirmed_w=book["explained_w"] or None, detail=honest))
         if picture.get("ready") and book["rows"]:
             picture["always_on"]["explained_w"] = book["explained_w"]
         await self.hass.async_add_executor_job(self.store.set_note, "day_one", {"at": _now(), "v": ANSWER_V, "picture": picture})
@@ -1746,6 +1756,7 @@ class NilmRuntime:
         from . import ai, describe
         from .nilm import signatures
         always_on.kinds()
+        finished.limits()
         describe._words()
         ai.model_hints()
         signatures.starter_block_max()
@@ -3190,9 +3201,9 @@ class NilmRuntime:
         seen = await self.hass.async_add_executor_job(self.store.cycles_between, lo - 4 * 3600, hi)
         named = [{"start": c["start"], "label": c["label"]} for c in seen
                  if c["label"] and lo <= c["start"] + c["minutes"] * 60 <= hi]
-        got = finished.decide(req, steps, named, now)
+        category = self.appliances().get(name) or guess_category(name)
+        got = finished.decide(req, steps, named, now, finished.limits().get(category))
         if got["ok"]:
-            category = self.appliances().get(name) or guess_category(name)
             await self.hass.async_add_executor_job(self.store.allow, name)
             for cid in got["assign"]:
                 await self.hass.async_add_executor_job(self.engine.label, cid, name, category)
@@ -3804,10 +3815,31 @@ class NilmRuntime:
             return self._live_before + self._live_kwh
         return None
 
+    def _watch_fuse(self, now: float, p: list[float]) -> None:
+        """Memory only: a phase that stays close to the main fuse gets a repair and, when a phone is chosen, a message."""
+        fuse = self.meter.fuse
+        state = self.hass.states.get(fuse) if fuse else None
+        try:
+            amps = float(state.state) if state is not None else None
+        except (TypeError, ValueError):
+            amps = None
+        issue_id = f"fuse_near_{self.entry.entry_id}"
+        hit = self._fuse.update(now, list(p), amps)
+        if hit is not None:
+            ph = {k: str(v) for k, v in hit.items()}
+            ir.async_create_issue(self.hass, DOMAIN, issue_id, is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                                  translation_key="fuse_near", translation_placeholders=ph)
+            from .questions import async_warn_phone
+            async_warn_phone(self.hass, self, ph, "fuse_near")
+        elif not self._fuse.active and self._fuse_issue:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        self._fuse_issue = self._fuse.active
+
     async def async_feed(self, p: list[float], q: list[float] | None = None) -> None:
         """One reading of the house meter: net power per phase in W (L1, L2, L3), reactive the same or None."""
         now = _now()
         self._integrate(now, p)
+        self._watch_fuse(now, p)
         results = await self.hass.async_add_executor_job(self._feed, now, p, q)
         if self._statement_named:
             self._statement_named = False
@@ -5081,7 +5113,10 @@ def own_counters(series: dict[str, dict[int, tuple[str, float]]]) -> list[str]:
             hours = [h for h in mine if mine[h] > 0.0 or theirs.get(h, 0.0) > 0.0]
             same = sum(1 for h in hours if abs(mine.get(h, 0.0) - theirs.get(h, 0.0)) <= max(0.02, 0.1 * theirs.get(h, 0.0)))
             busy = sum(1 for h in hours if mine.get(h, 0.0) >= 0.02 and theirs.get(h, 0.0) >= 0.02)      # (two idle plugs are not twins)
-            if top >= 0.2 and busy >= 6 and abs(total - top) <= 0.05 * top + 0.05 and same >= 0.9 * len(hours):
+            # about the same total (a twin read by another integration can sit a few percent lower) and the same hour by hour
+            vals = [theirs[h] for h in hours if mine.get(h, 0.0) >= 0.02 and theirs.get(h, 0.0) >= 0.02]
+            varied = bool(vals) and max(vals) >= 1.5 * min(vals)           # hours of different size matching one by one is hard to be chance
+            if top >= 0.2 and busy >= (4 if top >= 0.5 and varied else 6) and abs(total - top) <= 0.10 * top + 0.05 and same >= 0.9 * len(hours):
                 break
         else:
             keep.append(cid)

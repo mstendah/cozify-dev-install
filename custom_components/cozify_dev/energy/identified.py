@@ -70,4 +70,5 @@ def compute(cycles: list[dict], hours: dict[float, float], measured_by_day: dict
             named += kwh
     known = min(total, measured + named)
     return {"share": known / total, "with_background": min(total, known + background) / total,
-            "false_kwh": round(false, 2), "false_events": n_false, "days": len(days)}
+            "false_kwh": round(false, 2), "false_events": n_false, "days": len(days), "total_kwh": round(total, 1),
+            "measured_kwh": round(measured, 1), "named_kwh": round(named, 1), "background_kwh": round(background, 1)}

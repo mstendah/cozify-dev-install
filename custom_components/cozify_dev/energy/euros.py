@@ -109,6 +109,18 @@ def top_cost(this: dict[str, tuple[float, float | None]], prev: dict[str, tuple[
     return rows[:n]
 
 
+def tune_year(tips: list[dict], this: dict[str, tuple[float, float | None]], avg_price: float | None) -> list[dict]:
+    """The yearly saving of a tip follows the appliance's own cost this week (the figure the owner sees in the list): the
+    week's cost times the share saved times 52. Prices of the last two weeks made a different, bigger number. With no
+    cost for the week the first figure is kept."""
+    for tip in tips:
+        kwh, cost = this.get(tip["name"], (0.0, None))
+        value = cost if cost is not None else (kwh * avg_price if avg_price is not None else None)
+        if value and value > 0:
+            tip["per_year"] = round(value * tip["saving_pct"] / 100.0 * 52, 1)
+    return tips
+
+
 WEEKLY = {      # the weekly notification, in the language of Home Assistant (English where it is missing)
     "en": ("Your week in electricity", "This week: {kwh} kWh, {cost}{vs}.{top}{tip}", " ({pct:+d} % on last week)", " Biggest: {name} ({cost}).",
            " Tip: {name} would cost {pct} % less if it started at {hour}:00."),

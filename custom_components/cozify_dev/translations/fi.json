@@ -1246,6 +1246,10 @@
     "long_on": {
       "title": "{name} on ollut päällä pitkään",
       "description": "{name} on ollut päällä noin {hours} tuntia{usual}. Pitääkö sen olla päällä?"
+    },
+    "fuse_near": {
+      "title": "Vaihe on lähellä pääsulaketta",
+      "description": "{phase} on vetänyt noin {amps} A {minutes} minuuttia ja pääsulake on {fuse} A. Sammuta jotain ennen kuin se laueaa."
     }
   },
   "selector": {

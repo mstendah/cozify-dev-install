@@ -1,0 +1,9 @@
+{
+  "note": "When someone says an appliance just finished, a matched run smaller than min_w AND shorter than min_s is too small to trust and is not saved as an example. Per category of the appliance; a category not listed has no limit.",
+  "limits": {
+    "laundry": {"min_w": 300, "min_s": 180},
+    "kitchen": {"min_w": 300, "min_s": 180},
+    "water": {"min_w": 300, "min_s": 180},
+    "sauna": {"min_w": 300, "min_s": 180}
+  }
+}

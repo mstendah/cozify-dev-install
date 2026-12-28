@@ -1246,6 +1246,10 @@
     "long_on": {
       "title": "{name} har varit på länge",
       "description": "{name} har varit på i ungefär {hours} timmar{usual}. Ska den vara på?"
+    },
+    "fuse_near": {
+      "title": "En fas ligger nära huvudsäkringen",
+      "description": "{phase} har dragit ungefär {amps} A i {minutes} minuter och huvudsäkringen är {fuse} A. Stäng av något innan den löser ut."
     }
   },
   "selector": {

@@ -75,6 +75,7 @@ class Ledger:
         self.state_dirty = False
         self._days: dict[str, dict] = {}
         self._first: int | None = None
+        self.version = 0            # counts every change of the rows: what a sum was made from is still good while it is the same
 
     # --- loading and saving -------------------------------------------------
     def set_loaded(self, rows: dict[int, list], last_kwh: float | None, last_ts: float | None) -> None:
@@ -83,6 +84,7 @@ class Ledger:
         self._days.clear()
         self._first = min(self.rows) if self.rows else None
         self.loaded = True
+        self.version += 1
 
     def take_dirty(self) -> tuple[list[tuple[int, list]], tuple | None]:
         rows = [(q, list(self.rows[q])) for q in sorted(self.dirty) if q in self.rows]
@@ -97,6 +99,7 @@ class Ledger:
 
     # --- changing rows ----------------------------------------------------------
     def _touch(self, q: int) -> None:
+        self.version += 1
         self._days.pop(day_of(q, self.tz).isoformat(), None)
         if self._first is None or q < self._first:
             self._first = q
@@ -123,6 +126,7 @@ class Ledger:
         row: seconds for a month's import.)"""
         if not rows:
             return
+        self.version += 1
         removed = False
         for q, row in rows.items():
             if row is None:

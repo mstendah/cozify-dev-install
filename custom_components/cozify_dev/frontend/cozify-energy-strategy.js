@@ -30,7 +30,7 @@ const TITLE = "Cozify Energy";
 
 const STR = {
   en: {
-    now: "Now", teach: "Teach", appliances: "Appliances", banner_n: "{0} things need a name", banner_n1: "1 thing needs a name", banner_d: "About a minute. Tap to answer.", teach_done: "All events are named. Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today so far", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
+    now: "Now", teach: "Teach", appliances: "Appliances", banner_n: "{0} things need a name", banner_n1: "1 thing needs a name", banner_d: "About a minute. Tap to answer.", teach_done: "Nothing to answer right now.", known_pct: "{0} % known", today_kwh: "Today so far", cost_today: "Cost today so far", price_c: "Price per kWh", power_kw: "Power now", last24: "Last 24 hours", plug: "Plug", power_now: "Power", price_now: "Price", running: "Recognised appliances",
     none_named: "No appliances named yet. Name an event below and it gets its own card here.", name_events: "Name events",
     pick: "Event to name", name: "Name", category: "Category", do_name: "Name it", do_ignore: "Ignore", unknown: "Unknown events",
     unknown_help: "Pick an event, write what it was and press Name it. Give the same name to the same appliance, even if the power differs.",
@@ -53,7 +53,7 @@ const STR = {
     u_title: "How it is used", u_runs: "Runs about {0} times a day", u_runs_rare: "Has run {0} times in two weeks",
     u_len: "for about {0} each time", u_every: "about every {0}", u_power: "draws about {0}", u_on: "on {0}", u_phase1: "on one phase",
     u_phaseN: "on {0} phases", u_instant: "starts at full power at once", u_ramps: "ramps up slowly",
-    u_resistive: "pure heat (no motor)", u_motor: "has a motor or compressor", u_part_night: "mostly at night",
+    u_resistive: "pure heat (no motor)", u_heat_part: "this is the heating part of its programme", u_motor: "has a motor or compressor", u_part_night: "mostly at night",
     u_part_morning: "mostly in the morning", u_part_day: "mostly in the daytime", u_part_evening: "mostly in the evening",
     u_last: "Latest starts", u_none: "Not enough runs yet to describe how it is used.", u_min: "min", u_h: "h",
     u_use: "Consumption", setup_hint: "Get started: three questions about your home",
@@ -100,7 +100,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     g_title: "{0} similar events", g_same: "{0} times on {1} between {2} and {3}: something drew about {4} for {5}", g_span: "{0} times between {1} {2} and {3} {4}: something drew about {5} for {6}",
     g_about: "about {0}", g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_s: "{0} s", g_r_runs: "{0} runs on {1} days. ", g_r_block1: "One steady block of about {0}.", g_r_blocks: "A steady block of about {0} each time.", g_r_heat: "A block of about {0}, then short pulses about every {1}.", g_r_pulses: "About {0} at a time, every {1}.", g_r_bursts: "Irregular bursts of about {0}.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
     ask_scope_group: "The AI Assistant sees these {0} events, the other groups of unnamed events and your appliances.", ask_name_all: "Name all {0} events {1}?", ask_do_all: "Do it for all {0}", ask_name_btn: "Name all {0}: {1}",
-    r_name: "Named {0} events", r_name1: "Named 1 event", r_ignore: "Ignored {0} events", r_ignore1: "Ignored 1 event", r_changed: " ({0} had changed meanwhile)", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", running_w: "Running", off_w: "Off",
+    r_name: "Named {0} events", r_name1: "Named 1 event", r_ignore: "Ignored {0} events", r_ignore1: "Ignored 1 event", r_changed: " ({0} had changed meanwhile)", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", running_w: "Running", off_w: "Off", standby_w: "Standby",
     today_w: "today", 
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
@@ -115,7 +115,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     ao_add: "Add something that is always on", ao_name: "What is it?", ao_watts: "Watts (optional)", ao_save: "Add", ao_cancel: "Cancel",
     ao_explained: "{0} W of {1} W explained", ao_left: "{0} W not yet explained", ao_over: "Your list is above what we measure, so it is scaled down.",
     ao_more: "Show {0} more", ao_fewer: "Show fewer", ao_typical: "typical {0} W", ao_none: "Nothing proposed yet.", ao_show: "Show the list", ao_hide: "Hide the list", ao_confirmed: "confirmed",
-    sh_see: "See exactly what is shared", sh_hide: "Hide what is shared", sh_title: "What would be shared", sh_off: "Sharing is off. Nothing leaves your home. This is the file that would be offered if you switched it on.",
+    sh_raw: "Show the raw file", sh_see: "See exactly what is shared", sh_hide: "Hide what is shared", sh_title: "What would be shared", sh_off: "Sharing is off. Nothing leaves your home. This is the file that would be offered if you switched it on.",
     sh_on: "Sharing is on.", sh_none: "Nothing yet. Only appliances you named while they were running, with a type, qualify.", sh_count: "{0} appliance(s) in the file",
     sh_note: "Only type, brand, model, rounded power, duration and counts. No names, rooms, places, times or device ids.",
     to_title: "Teach by switching it on", to_sub: "Name an appliance, switch it on, and watch it being learned.", to_name: "What are you switching on?", to_start: "Start",
@@ -127,16 +127,16 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     to_too_small: "That is too small to see reliably. Try again when the rest of the home is quiet.",
     to_noisy: "The home is too busy right now to see a small change. Try again in a quiet moment.", to_timeout: "I lost the live readings. Try again.",
     to_quiet: "Quiet level {0} W, a change must be at least {1} W", to_min: "{0} min", to_sec: "{0} s", to_own: "Not yet recognised:",
-    eu_title: "Your week in money", eu_sub: "The last seven whole days, from the hours and prices already recorded.", eu_week: "This week", eu_vs: "{0} % on the week before",
+    eu_title: "Your week in money", eu_sub: "The last seven whole days, from the hours and prices already recorded.", eu_week: "Last 7 full days", eu_vs: "{0} % on the week before",
     eu_top: "Cost most", eu_est: "estimated", eu_tips: "Cheaper time of day", eu_tip: "{0} usually starts at {1}:00. Starting at {2}:00 would cost {3} % less, about {4} a year.",
     eu_kwh: "{0} kWh", eu_up: "{0} % more energy than the week before", eu_down: "{0} % less energy than the week before",
     pf_title: "Devices found in your home", pf_sub: "Nothing to answer. This is what the learning found and what it uses each for.", pf_summary: "{0} found, {1} in use, {2} learning",
-    pf_using: "In use", pf_estimated: "In use (estimated)", pf_learning: "Learning which phase it is on. Switch it on and off once to speed it up.",
+    pf_using: "In use", pf_estimated: "In use (estimated)", pf_learning: "Still learning how this one is wired in. Switching it on and off once helps.",
     pf_mirror: "Shows your house meter, so it is not used", pf_fast: "Switches faster than it reports, so it is counted by its own energy",
     pf_show: "Show the devices", pf_hide: "Hide the devices", pf_w: "{0} W", pf_none: "No device that measures its own power was found yet.",
   },
   sv: {
-    now: "Nu", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Alla händelser har namn. Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
+    now: "Nu", teach: "Lär", appliances: "Apparater", banner_n: "{0} saker behöver ett namn", banner_n1: "1 sak behöver ett namn", banner_d: "Ungefär en minut. Tryck för att svara.", teach_done: "Inget att svara på just nu.", known_pct: "{0} % kända", today_kwh: "Hittills i dag", cost_today: "Kostnad hittills i dag", price_c: "Pris per kWh", power_kw: "Effekt nu", last24: "Senaste 24 timmarna", plug: "Plugg", power_now: "Effekt", price_now: "Elpris", running: "Igenkända apparater",
     none_named: "Inga apparater döpta ännu. Döp en händelse nedan så får den ett eget kort här.", name_events: "Döp händelser",
     pick: "Händelse att döpa", name: "Namn", category: "Kategori", do_name: "Döp", do_ignore: "Ignorera",
     unknown: "Okända händelser",
@@ -160,7 +160,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     q_title: "Vad var det?", u_title: "Så används den", u_runs: "Går ungefär {0} gånger per dygn",
     u_runs_rare: "Har gått {0} gånger på två veckor", u_len: "i ungefär {0} åt gången", u_every: "ungefär var {0}",
     u_power: "drar ungefär {0}", u_on: "på {0}", u_phase1: "på en fas", u_phaseN: "på {0} faser", u_instant: "startar på full effekt direkt",
-    u_ramps: "ökar långsamt", u_resistive: "ren värme (ingen motor)", u_motor: "har motor eller kompressor",
+    u_ramps: "ökar långsamt", u_resistive: "ren värme (ingen motor)", u_heat_part: "den delen av programmet som värmer", u_motor: "har motor eller kompressor",
     u_part_night: "mest på natten", u_part_morning: "mest på morgonen", u_part_day: "mest på dagen",
     u_part_evening: "mest på kvällen", u_last: "Senaste starter",
     u_none: "För få körningar ännu för att beskriva hur den används.", u_min: "min", u_h: "h", u_use: "Förbrukning",
@@ -208,7 +208,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     g_about: "cirka {0}", g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_s: "{0} s", g_r_runs: "{0} körningar på {1} dagar. ", g_r_block1: "Ett jämnt block på cirka {0}.", g_r_blocks: "Ett jämnt block på cirka {0} varje gång.", g_r_heat: "Ett block på cirka {0}, sedan korta pulser ungefär var {1}.", g_r_pulses: "Cirka {0} åt gången, var {1}.", g_r_bursts: "Oregelbundna skurar på cirka {0}.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
     ask_scope_group: "AI-assistenten ser de här {0} händelserna, de andra grupperna av namnlösa händelser och dina apparater.", ask_name_all: "Namnge alla {0} händelser {1}?", ask_do_all: "Gör det för alla {0}", ask_name_btn: "Namnge alla {0}: {1}",
     r_name: "Namngav {0} händelser", r_name1: "Namngav 1 händelse", r_ignore: "Ignorerade {0} händelser", r_ignore1: "Ignorerade 1 händelse", r_changed: " ({0} hade ändrats under tiden)", q_today: "Idag", q_yesterday: "Igår", q_min: "min", running_w: "Igång",
-    off_w: "Av", today_w: "i dag", 
+    off_w: "Av", standby_w: "Standby", today_w: "i dag", 
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
@@ -222,7 +222,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     ao_add: "Lägg till något som alltid är på", ao_name: "Vad är det?", ao_watts: "Watt (valfritt)", ao_save: "Lägg till", ao_cancel: "Avbryt",
     ao_explained: "{0} W av {1} W förklarat", ao_left: "{0} W ännu inte förklarat", ao_over: "Din lista är över det vi mäter, så den skalas ner.",
     ao_more: "Visa {0} till", ao_fewer: "Visa färre", ao_typical: "typiskt {0} W", ao_none: "Inget föreslaget ännu.", ao_show: "Visa listan", ao_hide: "Dölj listan", ao_confirmed: "bekräftad",
-    sh_see: "Se exakt vad som delas", sh_hide: "Dölj vad som delas", sh_title: "Vad som skulle delas", sh_off: "Delning är av. Inget lämnar ditt hem. Det här är filen som skulle erbjudas om du slog på den.",
+    sh_raw: "Visa råfilen", sh_see: "Se exakt vad som delas", sh_hide: "Dölj vad som delas", sh_title: "Vad som skulle delas", sh_off: "Delning är av. Inget lämnar ditt hem. Det här är filen som skulle erbjudas om du slog på den.",
     sh_on: "Delning är på.", sh_none: "Inget ännu. Bara apparater du namngav medan de gick, med en typ, räknas.", sh_count: "{0} apparat(er) i filen",
     sh_note: "Bara typ, märke, modell, avrundad effekt, varaktighet och antal. Inga namn, rum, platser, tider eller enhets-id.",
     to_title: "Lär genom att slå på", to_sub: "Namnge en apparat, slå på den och se hur den lärs in.", to_name: "Vad slår du på?", to_start: "Starta",
@@ -234,16 +234,16 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     to_too_small: "Det är för litet för att ses säkert. Försök igen när resten av hemmet är lugnt.",
     to_noisy: "Hemmet är för livligt just nu för att se en liten ändring. Försök igen i ett lugnt ögonblick.", to_timeout: "Jag tappade de levande mätvärdena. Försök igen.",
     to_quiet: "Lugn nivå {0} W, en ändring måste vara minst {1} W", to_min: "{0} min", to_sec: "{0} s", to_own: "Inte igenkända ännu:",
-    eu_title: "Din vecka i pengar", eu_sub: "De sju senaste hela dagarna, från timmar och priser som redan är sparade.", eu_week: "Den här veckan", eu_vs: "{0} % mot veckan före",
+    eu_title: "Din vecka i pengar", eu_sub: "De sju senaste hela dagarna, från timmar och priser som redan är sparade.", eu_week: "Senaste 7 hela dagarna", eu_vs: "{0} % mot veckan före",
     eu_top: "Kostar mest", eu_est: "uppskattat", eu_tips: "Billigare tid på dygnet", eu_tip: "{0} startar oftast kl. {1}:00. Start kl. {2}:00 skulle kosta {3} % mindre, ca {4} per år.",
     eu_kwh: "{0} kWh", eu_up: "{0} % mer energi än veckan före", eu_down: "{0} % mindre energi än veckan före",
     pf_title: "Enheter som hittats i ditt hem", pf_sub: "Inget att svara på. Det här är vad inlärningen hittat och vad den använder var och en till.", pf_summary: "{0} hittade, {1} används, {2} lär sig",
-    pf_using: "Används", pf_estimated: "Används (uppskattad)", pf_learning: "Lär sig vilken fas den sitter på. Slå på och av den en gång för att gå snabbare.",
+    pf_using: "Används", pf_estimated: "Används (uppskattad)", pf_learning: "Lär sig fortfarande hur den är kopplad. Det hjälper att slå på och av den en gång.",
     pf_mirror: "Visar husets mätare, så den används inte", pf_fast: "Slår om snabbare än den rapporterar, så den räknas med sin egen energi",
     pf_show: "Visa enheterna", pf_hide: "Dölj enheterna", pf_w: "{0} W", pf_none: "Ingen enhet som mäter sin egen effekt har hittats ännu.",
   },
   fi: {
-    now: "Nyt", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Kaikki tapahtumat on nimetty. Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
+    now: "Nyt", teach: "Opeta", appliances: "Laitteet", banner_n: "{0} asiaa tarvitsee nimen", banner_n1: "1 asia tarvitsee nimen", banner_d: "Noin minuutti. Napauta vastataksesi.", teach_done: "Ei vastattavaa nyt.", known_pct: "{0} % tunnettu", today_kwh: "Tänään tähän mennessä", cost_today: "Kustannus tähän mennessä", price_c: "Hinta per kWh", power_kw: "Teho nyt", last24: "Viimeiset 24 tuntia", plug: "Pistorasia", power_now: "Teho", price_now: "Hinta", running: "Tunnistetut laitteet",
     none_named: "Laitteita ei ole vielä nimetty. Nimeä tapahtuma alla, niin se saa oman korttinsa tähän.",
     name_events: "Nimeä tapahtumia", pick: "Nimettävä tapahtuma", name: "Nimi", category: "Luokka", do_name: "Nimeä",
     do_ignore: "Ohita", unknown: "Tuntemattomat tapahtumat",
@@ -267,7 +267,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     q_title: "Mikä se oli?", u_title: "Näin sitä käytetään", u_runs: "Käy noin {0} kertaa vuorokaudessa",
     u_runs_rare: "On käynyt {0} kertaa kahdessa viikossa", u_len: "noin {0} kerrallaan", u_every: "noin {0} välein",
     u_power: "ottaa noin {0}", u_on: "vaiheella {0}", u_phase1: "yhdellä vaiheella", u_phaseN: "{0} vaiheella",
-    u_instant: "käynnistyy heti täydellä teholla", u_ramps: "teho nousee hitaasti", u_resistive: "pelkkää lämpöä (ei moottoria)",
+    u_instant: "käynnistyy heti täydellä teholla", u_ramps: "teho nousee hitaasti", u_resistive: "pelkkää lämpöä (ei moottoria)", u_heat_part: "ohjelman lämmitysvaihe",
     u_motor: "siinä on moottori tai kompressori", u_part_night: "enimmäkseen yöllä", u_part_morning: "enimmäkseen aamulla",
     u_part_day: "enimmäkseen päivällä", u_part_evening: "enimmäkseen illalla", u_last: "Viimeisimmät käynnistykset",
     u_none: "Käyttökertoja on vielä liian vähän käytön kuvaamiseen.", u_min: "min", u_h: "h", u_use: "Kulutus",
@@ -317,7 +317,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     g_about: "noin {0}", g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_s: "{0} s", g_r_runs: "{0} jaksoa {1} päivänä. ", g_r_block1: "Yksi tasainen jakso, noin {0}.", g_r_blocks: "Tasainen jakso, noin {0} kerrallaan.", g_r_heat: "Noin {0} jakso, sitten lyhyitä pulsseja noin {1} välein.", g_r_pulses: "Noin {0} kerrallaan, {1} välein.", g_r_bursts: "Epäsäännöllisiä purskeita, noin {0}.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
     ask_scope_group: "Tekoälyavustaja näkee nämä {0} tapahtumaa, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_name_all: "Nimetäänkö kaikki {0} tapahtumaa {1}?", ask_do_all: "Tee se kaikille {0}", ask_name_btn: "Nimeä kaikki {0}: {1}",
     r_name: "Nimettiin {0} tapahtumaa", r_name1: "Nimettiin 1 tapahtuma", r_ignore: "Ohitettiin {0} tapahtumaa", r_ignore1: "Ohitettiin 1 tapahtuma", r_changed: " ({0} oli ehtinyt muuttua)", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min",
-    running_w: "Päällä", off_w: "Pois", today_w: "tänään", 
+    running_w: "Päällä", off_w: "Pois", standby_w: "Valmiustila", today_w: "tänään", 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
     meter_h: "Talon mittari", no_hints: "Ei vielä vihjeitä.",
@@ -331,7 +331,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     ao_add: "Lisää jotain, mikä on aina päällä", ao_name: "Mikä se on?", ao_watts: "Watteja (valinnainen)", ao_save: "Lisää", ao_cancel: "Peruuta",
     ao_explained: "{0} W / {1} W selitetty", ao_left: "{0} W vielä selittämättä", ao_over: "Listasi on yli mitatun, joten se skaalataan alas.",
     ao_more: "Näytä {0} lisää", ao_fewer: "Näytä vähemmän", ao_typical: "tyypillisesti {0} W", ao_none: "Ei vielä ehdotuksia.", ao_show: "Näytä lista", ao_hide: "Piilota lista", ao_confirmed: "vahvistettu",
-    sh_see: "Katso tarkalleen, mitä jaetaan", sh_hide: "Piilota jaettava", sh_title: "Mitä jaettaisiin", sh_off: "Jakaminen on pois päältä. Mitään ei poistu kodistasi. Tämä on tiedosto, joka tarjottaisiin, jos kytkisit sen päälle.",
+    sh_raw: "Näytä raakatiedosto", sh_see: "Katso tarkalleen, mitä jaetaan", sh_hide: "Piilota jaettava", sh_title: "Mitä jaettaisiin", sh_off: "Jakaminen on pois päältä. Mitään ei poistu kodistasi. Tämä on tiedosto, joka tarjottaisiin, jos kytkisit sen päälle.",
     sh_on: "Jakaminen on päällä.", sh_none: "Ei vielä mitään. Vain laitteet, jotka nimesit niiden toimiessa ja joilla on tyyppi, kelpaavat.", sh_count: "{0} laitetta tiedostossa",
     sh_note: "Vain tyyppi, merkki, malli, pyöristetty teho, kesto ja lukumäärät. Ei nimiä, huoneita, paikkoja, aikoja eikä laitetunnuksia.",
     to_title: "Opeta kytkemällä päälle", to_sub: "Nimeä laite, kytke se päälle ja katso, kuinka se opitaan.", to_name: "Mitä kytket päälle?", to_start: "Aloita",
@@ -343,11 +343,11 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     to_too_small: "Se on liian pieni nähtäväksi luotettavasti. Yritä uudelleen, kun muu koti on hiljaa.",
     to_noisy: "Koti on juuri nyt liian vilkas pienen muutoksen näkemiseen. Yritä uudelleen rauhallisella hetkellä.", to_timeout: "Menetin suorat lukemat. Yritä uudelleen.",
     to_quiet: "Hiljainen taso {0} W, muutoksen on oltava vähintään {1} W", to_min: "{0} min", to_sec: "{0} s", to_own: "Ei vielä tunnistettu:",
-    eu_title: "Viikkosi rahana", eu_sub: "Seitsemän viimeistä kokonaista päivää jo tallennetuista tunneista ja hinnoista.", eu_week: "Tällä viikolla", eu_vs: "{0} % edelliseen viikkoon verrattuna",
+    eu_title: "Viikkosi rahana", eu_sub: "Seitsemän viimeistä kokonaista päivää jo tallennetuista tunneista ja hinnoista.", eu_week: "Viimeiset 7 kokonaista päivää", eu_vs: "{0} % edelliseen viikkoon verrattuna",
     eu_top: "Maksavat eniten", eu_est: "arvio", eu_tips: "Halvempi aika vuorokaudesta", eu_tip: "{0} alkaa yleensä klo {1}:00. Aloitus klo {2}:00 maksaisi {3} % vähemmän, noin {4} vuodessa.",
     eu_kwh: "{0} kWh", eu_up: "{0} % enemmän energiaa kuin edellisellä viikolla", eu_down: "{0} % vähemmän energiaa kuin edellisellä viikolla",
     pf_title: "Kodistasi löydetyt laitteet", pf_sub: "Ei tarvitse vastata mihinkään. Tämä on se, mitä oppiminen löysi ja mihin se kutakin käyttää.", pf_summary: "{0} löydetty, {1} käytössä, {2} opettelee",
-    pf_using: "Käytössä", pf_estimated: "Käytössä (arvio)", pf_learning: "Opettelee, missä vaiheessa se on. Kytke se päälle ja pois kerran nopeuttaaksesi.",
+    pf_using: "Käytössä", pf_estimated: "Käytössä (arvio)", pf_learning: "Opettelee vielä, miten tämä on kytketty. Auttaa, kun kytket sen kerran päälle ja pois.",
     pf_mirror: "Näyttää talon mittarin, joten sitä ei käytetä", pf_fast: "Vaihtaa nopeammin kuin raportoi, joten se lasketaan oman energiansa mukaan",
     pf_show: "Näytä laitteet", pf_hide: "Piilota laitteet", pf_w: "{0} W", pf_none: "Omaa tehoaan mittaavaa laitetta ei ole vielä löytynyt.",
   },
@@ -554,6 +554,19 @@ const decimalMark = (hass, l) => {
   try { return (1.1).toLocaleString((hass && hass.locale && hass.locale.language) || l).charAt(1) || "."; } catch (err) { return l === "en" ? "." : ","; }
 };
 const comma_of = () => DEC;
+// What a person has typed outlives the card element: a card is re-created when the tab sleeps or the view is rebuilt.
+// One object per key on the window, mirrored to sessionStorage (so a reload keeps it too), saved on every write.
+const draftBox = (key) => {
+  const all = (window.__cozifyDevDrafts = window.__cozifyDevDrafts || {});
+  if (!all[key]) {
+    let saved = {}; try { saved = JSON.parse(sessionStorage.getItem("cozify-draft-" + key) || "{}") || {}; } catch (e) { saved = {}; }
+    all[key] = new Proxy(saved, { set(t, k, v) { t[k] = v; try { sessionStorage.setItem("cozify-draft-" + key, JSON.stringify(t)); } catch (e) { /* private mode: the window copy still works */ } return true; } });
+  }
+  return all[key];
+};
+const CUR_SYM = { EUR: "€", SEK: "kr", NOK: "kr", DKK: "kr", USD: "$", GBP: "£" };
+// one money format everywhere: the decimal mark of Home Assistant and the symbol after the amount, as on the appliance tiles
+const moneyText = (v, cur, digits) => `${Number(v).toFixed(digits == null ? (Math.abs(v) < 10 ? 2 : 0) : digits).replace(".", DEC)} ${CUR_SYM[cur] || cur || ""}`.trim();
 
 const CURRENCY = { EUR: "€", SEK: "kr", NOK: "kr", DKK: "kr", USD: "$", GBP: "£" };
 
@@ -768,7 +781,7 @@ function detailSection(e, l) {
       if (u.lines) shape.push('${T(l, "u_on")}'.replace('{0}', u.lines));
       else if (u.phases) shape.push(u.phases === 1 ? '${T(l, "u_phase1")}' : '${T(l, "u_phaseN")}'.replace('{0}', u.phases));
       if (u.instant != null) shape.push(u.instant ? '${T(l, "u_instant")}' : '${T(l, "u_ramps")}');
-      if (u.resistive != null) shape.push(u.resistive ? '${T(l, "u_resistive")}' : '${T(l, "u_motor")}');
+      if (u.resistive != null) shape.push(u.resistive ? (a.category === 'laundry' ? '${T(l, "u_heat_part")}' : '${T(l, "u_resistive")}') : '${T(l, "u_motor")}');
       if (shape.length) bits.push(shape.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.');
       if (u.part) bits.push('${T(l, "u_part_night")}|${T(l, "u_part_morning")}|${T(l, "u_part_day")}|${T(l, "u_part_evening")}'.split('|')[['night', 'morning', 'day', 'evening'].indexOf(u.part)].replace(/^./, (c) => c.toUpperCase()) + '.');
       out += '<div style="line-height:1.5">' + bits.join(' ') + '</div>';
@@ -819,7 +832,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   const named = m.appliances.length
     ? [{ type: `custom:${TYPE}-tiles-card`, grid_options: { columns: "full", rows: "auto" }, appliances: m.appliances, names: Object.fromEntries(m.appliances.map((id) => [id, labelOf(hass, id, 22)])), period: e.nilm_period, edit: e.nilm_edit, dec: DEC,
       labels: { today: T(l, "flow_total"), week: T(l, "flow_week"), month: T(l, "flow_month"), all: T(l, "f_all"), running: T(l, "f_running"), guesses: T(l, "f_guess"),
-        runningNow: T(l, "running_w"), off: T(l, "off_w"), none: T(l, "t_none"), wait: T(l, "t_wait"), noneOn: T(l, "t_none_on"), noneGuess: T(l, "t_none_guess"),
+        runningNow: T(l, "running_w"), off: T(l, "off_w"), standby: T(l, "standby_w"), none: T(l, "t_none"), wait: T(l, "t_wait"), noneOn: T(l, "t_none_on"), noneGuess: T(l, "t_none_guess"),
         unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") } }]
     : [{ type: "markdown", content: T(l, "none_named") }];
   const dayone = m.entry_id ? [{ type: `custom:${TYPE}-dayone-card`, entry_id: m.entry_id, comma, grid_options: { columns: "full", rows: "auto" },
@@ -828,7 +841,11 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^eu_/.test(k)).map((k) => [k.replace(/^eu_/, ""), T(l, k)])) }] : [];
   const pairingCard = m.entry_id ? [{ type: `custom:${TYPE}-pairing-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
     labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^pf_/.test(k)).map((k) => [k.replace(/^pf_/, ""), T(l, k)])) }] : [];
-  sections.push({ type: "grid", cards: [...dayone, ...eurosCard, ...pairingCard, heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...detailSection(e, l)] });
+  // The appliances come first: what the person came to see. The summaries sit below as closed rows that open on a tap, once there
+  // is something to look at above them; on a fresh install (nothing named yet) they stay open, as the first thing to read.
+  const folded = (label, icon, cards) => (m.appliances.length && cards.length ? [{ type: `custom:${TYPE}-fold-card`, label, icon, cards }] : cards);
+  sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...detailSection(e, l),
+    ...folded(T(l, "d1_title"), "mdi:home-analytics", dayone), ...folded(T(l, "eu_title"), "mdi:cash-multiple", eurosCard), ...pairingCard] });
 
   const naming = [];
   if (e.nilm_pick && e.nilm_unknown) {
@@ -936,7 +953,10 @@ function nowView(m, e, l, hass, sankey, apex, cfg) {
   if (price) {
     // cents per kWh; green below price_medium, blue up to price_high, red above (set in the strategy options)
     const info = PRICE_JS(`states['${price}']`), cJs = `((p) => (p ? p.z : 0))(${info})`;
-    const pm = cfg.price_medium, ph = cfg.price_high, top = ph * 1.5;
+    // the limits of a Cozify HAN's own price settings when the price comes from one (same scale as on the HAN's dashboard)
+    const own = (hass.states[price] || {}).attributes || {}, lo = Number(own.price_low), hi = Number(own.price_high);
+    const han = lo > 0 && hi > lo;
+    const pm = han ? lo : cfg.price_medium, ph = han ? hi : cfg.price_high, top = ph * 1.5;
     hero.push(luxGauge({ entity: price, update: [price], valueJs: cJs, max: top, label: T(l, "price_now"),
       zones: [[pm / top, "102,187,106"], [ph / top, "79,195,247"], [1, "239,83,80"]], textJs: `((p) => (p ? ${fmt}(p.v, p.d) + ' ' + p.unit : '–'))(${info})` }));
   }
@@ -1488,7 +1508,7 @@ class CozifyEventCard extends HTMLElement {
           background: rgba(255,255,255,0.04); border: 1px solid rgba(77,182,172,0.6); } .namehost button:disabled { opacity: .45; cursor: default; }
         .namehost .hint { padding-bottom: 6px; font-size: 13px; color: var(--secondary-text-color); }
       </style><div class="frame amber"><div class="body"></div><div class="namehost" hidden><div class="hint"></div><div class="row"><input type="text" maxlength="40" enterkeyhint="done" autocomplete="off"><button type="button" disabled></button></div></div><div class="actionhost"></div><div class="askwrap" hidden><button class="askrow" type="button" aria-expanded="false"><ha-icon icon="mdi:creation-outline"></ha-icon><span class="at"></span><ha-icon class="ac" icon="mdi:chevron-down"></ha-icon></button><div class="askhost" hidden></div></div></div>`;
-      this._nameHost = this._root.querySelector(".namehost"); this._drafts = {};
+      this._nameHost = this._root.querySelector(".namehost"); this._drafts = draftBox("event-names");
       const inp = this._nameHost.querySelector("input"), sv = this._nameHost.querySelector("button");
       const nameIt = async (name) => {
         const cc = this._c.entities, n = String(name || "").trim();
@@ -2198,7 +2218,11 @@ function tellNames(st, typed, expanded) {
 }
 
 class CozifyTellCard extends HTMLElement {
-  setConfig(config) { this._config = config; this._s = this._s || { open: false, st: null, when: "now", name: "", brand: "", model: "", text: "", time: "", load: null, events: [], msg: "", busy: false, cands: null }; this._render(); }
+  setConfig(config) {
+    this._config = config; const d = draftBox("tell-" + (config.entry_id || ""));
+    this._s = this._s || { open: !!d.open, st: null, when: d.when || "now", name: d.name || "", brand: d.brand || "", model: d.model || "", text: d.text || "", time: d.time || "", load: null, events: [], msg: "", busy: false, cands: null };
+    this._d = d; this._render();
+  }
   set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._load(); }
   getCardSize() { return 2; }
   _l() { return lang(this._hass); }
@@ -2222,7 +2246,7 @@ class CozifyTellCard extends HTMLElement {
     try {
       const res = await this._call({ op: "submit", name: s.name.trim(), brand: s.brand.trim(), model: s.model.trim(), text: s.text.trim(), when: s.when, ...extra });
       if (res.status === "candidates") { s.cands = res.events || []; s.msg = ""; s.events = []; }
-      else { s.st = { loads: res.loads || [], names: res.names || [], statements: res.statements || [], now: res.now }; s.msg = this._say(res); s.cands = null; if (res.status !== "gone") { s.open = false; s.name = s.brand = s.model = s.text = s.time = ""; s.load = null; s.events = []; } }
+      else { s.st = { loads: res.loads || [], names: res.names || [], statements: res.statements || [], now: res.now }; s.msg = this._say(res); s.cands = null; if (res.status !== "gone") { s.open = false; s.name = s.brand = s.model = s.text = s.time = ""; s.load = null; s.events = []; if (this._d) { this._d.name = this._d.brand = this._d.model = this._d.text = this._d.time = ""; this._d.open = false; } } }
     } catch (err) { s.msg = T(l, "tell_fail"); }
     s.busy = false; this._render();
   }
@@ -2285,13 +2309,13 @@ class CozifyTellCard extends HTMLElement {
     };
     bindNames();
     q("[data-f]").forEach((el) => el.addEventListener("input", () => {
-      s[el.getAttribute("data-f")] = el.value;
+      s[el.getAttribute("data-f")] = el.value; if (this._d) this._d[el.getAttribute("data-f")] = el.value;
       // Typing a name narrows the names to pick from (all of them are searched). Only the names are redrawn: a new
       // text box would close the keyboard of a phone.
       if (el.getAttribute("data-f") === "name") { this.querySelector("[data-names]").innerHTML = namesHtml(); bindNames(); }
     }));
-    q("[data-toggle]").forEach((el) => act(el, () => { s.open = !s.open; s.msg = ""; if (s.open) this._load(); else this._render(); }));
-    q("[data-when]").forEach((el) => act(el, () => { s.when = el.getAttribute("data-when"); s.load = null; s.events = []; s.cands = null; s.unseen = false; s.msg = ""; this._render(); }));
+    q("[data-toggle]").forEach((el) => act(el, () => { s.open = !s.open; if (this._d) this._d.open = s.open; s.msg = ""; if (s.open) this._load(); else this._render(); }));
+    q("[data-when]").forEach((el) => act(el, () => { s.when = el.getAttribute("data-when"); if (this._d) this._d.when = s.when; s.load = null; s.events = []; s.cands = null; s.unseen = false; s.msg = ""; this._render(); }));
     q("[data-load]").forEach((el) => act(el, () => { s.load = el.getAttribute("data-load"); this._render(); }));
     q("[data-noload]").forEach((el) => act(el, () => { s.load = ""; this._render(); }));
     q("[data-ev]").forEach((el) => act(el, () => { const id = Number(el.getAttribute("data-ev")); s.events = s.events.includes(id) ? s.events.filter((x) => x !== id) : [...s.events, id]; s.unseen = false; this._render(); }));
@@ -2436,7 +2460,7 @@ class CozifyTurnOnCard extends HTMLElement {
       body = msg(f(state)) + `<div style="margin-top:12px">${chip("data-retry", f("again"), true)}</div>`;
     }
     const keep = focusedField(this);
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + body + `</ha-card>`;
     const q = (sel) => this.querySelectorAll(sel);
     const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
@@ -2473,12 +2497,12 @@ class CozifyEurosCard extends HTMLElement {
     if (!d || !d.ready) { this.style.display = "none"; return; }
     this.style.display = "";
     const f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
-    const money = (v) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: d.currency || "EUR", maximumFractionDigits: v < 10 ? 2 : 0 }).format(v); } catch (e) { return `${v} ${d.currency || ""}`; } };
+    const money = (v) => moneyText(v, d.currency || "EUR");
     const before = d.before && d.before.cost, pct = before ? Math.round(100 * (d.week.cost - before) / before) : null;
     const trend = pct == null ? "" : `<div style="font-size:13px;opacity:.75">${hhEsc(f("vs", (pct > 0 ? "+" : "") + pct))}</div>`;
     const rows = (d.top || []).map((r) => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid rgba(255,255,255,0.07);font-size:15px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hhEsc(r.name)}${r.estimated ? ` <span style="font-size:12px;opacity:.6">${hhEsc(f("est"))}</span>` : ""}</div><div style="flex:none">${hhEsc(money(r.cost))}</div></div>`).join("");
     const tips = (d.tips || []).map((t) => `<div style="font-size:14px;line-height:1.4;padding:8px 0;border-top:1px solid rgba(255,255,255,0.07)">${hhEsc(f("tip", t.name, t.usual, t.best, t.saving_pct, money(t.per_year)))}</div>`).join("");
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:cash-multiple" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
       `<div style="margin-top:12px"><div style="font-size:12px;opacity:.7">${hhEsc(f("week"))}</div><div style="font-size:30px;font-weight:300;line-height:1.2">${d.estimated ? "≈ " : ""}${hhEsc(money(d.week.cost))}</div><div style="font-size:13px;opacity:.75">${hhEsc(f("kwh", Math.round(d.week.kwh)))}</div>${trend}</div>` +
       (rows ? `<div style="margin-top:14px"><div style="font-size:12px;opacity:.7;margin-bottom:2px">${hhEsc(f("top"))}</div>${rows}</div>` : "") +
@@ -2510,7 +2534,7 @@ class CozifyPairingCard extends HTMLElement {
       `<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;font-size:15px"><div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${hhEsc(r.name)}</div><div style="flex:none;opacity:.75">${hhEsc(f("w", r.watts))}</div></div>` +
       `<div style="font-size:13px;opacity:.7;line-height:1.35">${hhEsc(why(r))}</div>` +
       (r.status === "learning" ? `<div style="height:4px;border-radius:2px;background:rgba(255,255,255,0.1);margin-top:6px"><div style="height:4px;border-radius:2px;width:${Math.round(r.progress * 100)}%;background:rgb(${dot(r.status)})"></div></div>` : "") + `</div></div>`).join("") : "";
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:power-plug-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div><div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` +
       `<div style="font-size:15px;margin-top:12px">${hhEsc(f("summary", d.found, d.using, d.learning))}</div>` + rows +
       `<div style="margin-top:12px"><div role="button" tabindex="0" data-tg style="display:inline-block;cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;border:1px solid rgba(${rgb},0.3);background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(f(this._s.open ? "hide" : "show"))}</div></div></ha-card>`;
@@ -2548,8 +2572,8 @@ class CozifyDayOneCard extends HTMLElement {
     if (!d) { this.style.display = s.err ? "none" : ""; if (!s.err) this.innerHTML = ""; return; }
     this.style.display = "";
     const num = (n) => String(n).replace(".", this._config.comma || ".");
-    const money = (v, cur) => { try { return new Intl.NumberFormat(undefined, { style: "currency", currency: cur || "EUR", maximumFractionDigits: 0 }).format(v); } catch (e) { return `${v} ${cur || ""}`; } };
-    const tile = (label, value, sub, c) => `<div style="padding:12px 14px;border-radius:16px;border:1px solid rgba(${c},0.35);background:linear-gradient(135deg,rgba(${c},0.14),rgba(${c},0.02));min-width:0">` +
+    const money = (v, cur) => moneyText(v, cur || "EUR", 0);
+    const tile = (label, value, sub, c) => `<div style="padding:12px 14px;border-radius:16px;border:1px solid rgba(${c},0.35);background:var(--ha-card-background, var(--card-background-color));min-width:0">` +
       `<div style="font-size:12px;opacity:.75">${hhEsc(label)}</div><div style="font-size:22px;font-weight:300;line-height:1.25;margin:2px 0">${hhEsc(value)}</div>` +
       `<div style="font-size:12px;opacity:.7">${hhEsc(sub || "")}</div></div>`;
     const chip = (attr, label, strong, c = rgb) => `<div role="button" tabindex="0" ${attr} style="display:inline-block;cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;min-height:22px;border:1px solid rgba(${c},${strong ? 0.95 : 0.3});background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(label)}</div>`;
@@ -2592,11 +2616,13 @@ class CozifyDayOneCard extends HTMLElement {
       shareBox = `<div style="margin-top:14px;border-top:1px solid rgba(255,255,255,0.1);padding-top:12px"><div style="font-size:16px;font-weight:500">${hhEsc(f("sh_title"))}</div>` +
         `<div style="font-size:13px;opacity:.75;margin:4px 0">${hhEsc(sh.enabled ? f("sh_on") : f("sh_off"))}</div><div style="font-size:13px;opacity:.75;margin-bottom:6px">${hhEsc(f("sh_note"))}</div>` +
         `<div style="font-size:14px;margin-bottom:6px">${hhEsc(sh.count ? f("sh_count", sh.count) : f("sh_none"))}</div>` +
-        `<pre style="margin:0;padding:10px;border-radius:12px;background:rgba(255,255,255,0.05);font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto">${hhEsc(JSON.stringify(sh.file, null, 1))}</pre></div>`;
+        (sh.preview ? `<ul style="margin:0 0 6px;padding-left:20px;font-size:14px;line-height:1.5">${String(sh.preview).split("\n").filter(Boolean).map((x) => `<li>${hhEsc(x)}</li>`).join("")}</ul>` : "") +
+        `<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;opacity:.75;min-height:32px">${hhEsc(f("sh_raw"))}</summary>` +
+        `<pre style="margin:6px 0 0;padding:10px;border-radius:12px;background:rgba(255,255,255,0.05);font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:260px;overflow:auto">${hhEsc(JSON.stringify(sh.file, null, 1))}</pre></details></div>`;
     }
     const shareChip = `<div style="margin-top:10px">${chip(s.showShare ? "data-shhide" : "data-shsee", f(s.showShare ? "sh_hide" : "sh_see"), false)}</div>`;
     const keep = focusedField(this);
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:linear-gradient(135deg,rgba(${rgb},0.1),rgba(${rgb},0.02));">` +
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:20px;border:1px solid rgba(${rgb},0.3);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:home-search-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(f("title"))}</div>` +
       `<div style="font-size:13px;opacity:.7">${hhEsc(f("sub"))}</div></div></div>` + tiles +
       (ao && !s.open ? `<div style="margin-top:12px">${chip("data-show", f("ao_show"), false)}</div>` : s.open ? `<div style="margin-top:10px">${chip("data-hide", f("ao_hide"), false)}</div>` : "") + list + shareChip + shareBox + `</ha-card>`;
@@ -2704,7 +2730,7 @@ class CozifyTilesCard extends HTMLElement {
     const fEl = this._root.querySelector(".flt");
     if (fEl.dataset.h !== fh) { fEl.innerHTML = fh; fEl.dataset.h = fh; fEl.querySelectorAll("[data-flt]").forEach((b) => b.addEventListener("click", () => { this._filter = b.dataset.flt; this._paint(); })); }
     const html = items.map((i) => {
-      const kw = i.on ? (i.a.power_w >= 1 ? powerText(i.a.power_w, c.dec) : L.runningNow) : L.off;
+      const kw = i.on ? (i.a.power_w >= 1 ? powerText(i.a.power_w, c.dec) : L.runningNow) : (i.a.power_w >= 5 ? `${L.standby} ${powerText(i.a.power_w, c.dec)}` : L.off);      // a measured device that draws a little is in standby, not off
       const used = `${num(i.kwh, 1)} kWh`, money = i.cost ? `${num(i.cost, 2)} ${cur[i.a.currency] || i.a.currency || ""}` : "";
       const sel = edit && i.a.appliance === edit;
       return `<button class="tile${i.on ? " on" : ""}${sel ? " sel" : ""}" type="button" data-id="${esc(i.id)}" aria-pressed="${!!sel}">` +

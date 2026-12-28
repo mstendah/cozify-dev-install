@@ -73,9 +73,12 @@ def steady_blocks_kwh(days: dict[str, list[tuple[float, float]]]) -> tuple[float
     return blocks, sum(allv)
 
 
+UNSURE_FALSE = 0.05      # false events above this share of the energy make the identified figure unsure
+
+
 def compute(hours: dict[float, float], price_per_kwh: float | None = None, currency: str | None = None,
             charger_kwh: float | None = None, identified: float | None = None, questions: int = 0,
-            measured_devices: int = 0, always_on_confirmed_w: float | None = None) -> dict:
+            measured_devices: int = 0, always_on_confirmed_w: float | None = None, detail: dict | None = None) -> dict:
     """The day-one picture. hours: {hour start (epoch): kWh in that hour}; price_per_kwh in the currency's main unit."""
     days = full_days(hours)
     if len(days) < MIN_DAYS:
@@ -95,8 +98,14 @@ def compute(hours: dict[float, float], price_per_kwh: float | None = None, curre
     else:
         blocks, tot = steady_blocks_kwh(days)
         out["car"] = {"share": round(blocks / tot, 2) if tot and blocks / tot >= 0.03 else None, "estimated": True}
-    if identified is not None:
+    # a percentage is shown only when the numbers behind it are known and the events that claim more than the meter held
+    # (false events) are a small part of the total: otherwise the figure could be wrong, and saying nothing is honest
+    sure = bool(detail) and detail.get("total_kwh", 0) > 0 and detail.get("false_kwh", 0) <= UNSURE_FALSE * detail["total_kwh"]
+    if identified is not None and sure:
         out["identified"] = {"share": round(identified, 2)}
+        for k in ("with_background", "total_kwh", "measured_kwh", "named_kwh", "background_kwh", "false_kwh", "false_events", "days"):
+            if detail and k in detail:                  # the numbers behind the share, so it can be checked
+                out["identified"][k] = round(detail[k], 2) if isinstance(detail[k], float) else detail[k]
     out["next"] = next_step(out, questions, measured_devices, always_on_confirmed_w)
     return out
 
