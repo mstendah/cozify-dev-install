@@ -1,6 +1,9 @@
 """Ties detector, pairing, matching and store together."""
 from __future__ import annotations
 
+import re
+import time
+
 import logging
 from bisect import bisect_left, bisect_right
 from itertools import combinations
@@ -118,6 +121,8 @@ class NilmEngine:
         self.last_end: dict[str, float] = {}    # when each named appliance last ended a cycle
         self.judge = None                   # callable(signature, cycle) -> None (fine), "new" or "masked"
         self.namer = None                   # callable(cycle) -> name of a metered device, [(name, dp)] for several, or None
+        self.measured = None                # callable() -> the names of the devices that measure themselves
+        self.trim = None                    # callable(cycle, name) -> when the metered device's own power ended a long event, or None
         self.hint_name = lambda e: e        # entity id -> name to show for a hint
         self.trusted_hints: set[str] = set()  # hint devices the user listed in the options
         self.unreliable: set[str] = set()     # devices whose changes the meter never answers
@@ -238,6 +243,11 @@ class NilmEngine:
 
     def refresh_personal(self) -> None:
         personal = self.store.personal_signatures()
+        if self.measured is not None:
+            # an appliance that a plug or a meter of its own measures now is named by that, not by what it once was taught as
+            gone = {w for n in self.measured() for w in [frozenset(re.findall(r"[^\W_]+", n.casefold()))] if w}
+            personal = [sg for sg in personal
+                        if not (words := frozenset(re.findall(r"[^\W_]+", sg.name.casefold()))) or not any(words <= g for g in gone)]
         self.library.sigs = [s for s in self.library.sigs if s.source != "personal"] + personal
 
     # ------------------------------------------------------------------
@@ -450,6 +460,10 @@ class NilmEngine:
             # a device that measures its own power rose by the same amount: exact
             named = self.namer(cyc)
             if isinstance(named, str):
+                over = self.trim(cyc, named) if self.trim is not None else None
+                if over is not None and cyc.start < over < (cyc.end or 0.0):
+                    # the device's own power stopped long before the meter's step ended: the rest is not its
+                    cyc = Cycle(cyc.start, over, cyc.dp, cyc.dq, cyc.rise_s)
                 cid = self.store.add_cycle(cyc, None, 1.0, named, "metered", "auto")
                 return Result(cid, cyc, None, 1.0, named, [], "auto", "metered")
             if named:
@@ -531,7 +545,8 @@ class NilmEngine:
         """Devices that changed when the cycle started.
 
         Each co-occurrence is counted per kind of cycle (power and phases). A device the
-        user listed as a hint is suggested at once; a discovered one only after it has
+        user listed as a hint names the cycle at once when it is the only one that changed (several: it is
+        suggested); a discovered one only after it has
         shown up with this kind of cycle before, and it names the cycle automatically
         once it has done so at least AUTO_HINT_N times and in AUTO_HINT_SHARE of cases.
         """
@@ -541,8 +556,11 @@ class NilmEngine:
         if entities:
             self.store.add_assoc(bucket, entities)
         best = self.store.best_assoc(bucket)
+        trusted = sorted(entities & self.trusted_hints)
+        if len(trusted) == 1 and len(entities) == 1:
+            # a device the owner listed switched on as the load began, and nothing else did: that is it, at once
+            return self.hint_name(trusted[0]), "auto:hint", "auto"
         if best is None or best[0] not in entities:
-            trusted = sorted(entities & self.trusted_hints)
             if trusted:
                 return self.hint_name(trusted[0]), "context", "new"
             return None, None, "new"
@@ -595,15 +613,23 @@ class NilmEngine:
             out.append((ev, top[0][0] if top else None, top[0][1] if top else 0.0))
         return out
 
+    def _learn(self, name: str, category: str) -> None:
+        """The owner named an event: what is taught is read again from all that was named, by how far each can be trusted.
+        A category the owner gives is the appliance's; "other" leaves what it had."""
+        self.store.rebuild_personal(keep_foreign=True)
+        if category != "other":
+            self.store.db.execute("UPDATE personal SET category=? WHERE name=?", (category, name))
+            self.store.db.commit()
+
     def label(self, cycle_id: int, name: str, category: str = "other") -> None:
         """User labels a cycle: this also teaches a personal signature."""
         got = self.store.get_cycle(cycle_id)
         if not got:
             return
         cyc, row = got
-        self.store.set_label(cycle_id, name, "user")
+        self.store.set_label(cycle_id, name, "user", time.time())
         if not row["mean_w"]:           # a load kept as one event while it changed level has no one power to recognise it by
-            self.store.learn(signature_id(name), name, category, cyc)
+            self._learn(name, category)
         self.refresh_personal()
         self.reclassify()
 
@@ -619,9 +645,9 @@ class NilmEngine:
         typical = powers[len(powers) // 2]
         learn_id = min(cycles, key=lambda i: (abs(cycles[i].total_w - typical), i != pick))
         for cid in cycles:
-            self.store.set_label(cid, name, "user" if cid == learn_id else "group")
+            self.store.set_label(cid, name, "user" if cid == learn_id else "group", time.time() if cid == learn_id else None)
         if not (self.store.get_cycle(learn_id)[1]["mean_w"]):      # a load kept while it changed level: no signature
-            self.store.learn(signature_id(name), name, category, cycles[learn_id])
+            self._learn(name, category)
         self.refresh_personal()
         self.reclassify()
         return len(cycles)

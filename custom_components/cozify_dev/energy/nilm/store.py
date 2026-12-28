@@ -6,6 +6,7 @@ import json
 import math
 import sqlite3
 import threading
+import time
 from pathlib import Path
 
 from .categories import guess_category
@@ -75,6 +76,12 @@ CREATE TABLE IF NOT EXISTS charges (
 SCHEMA_VERSION = 5          # 2: one personal signature per power level of a named appliance
                             # 3: phase shares relearned from one load at a time
                             # 4: personal signatures remember the shape of the on-step
+NAMED_LIVE_S = 900.0        # a name given while the event ran, or this soon after it ended, is a timed one (trust level 2)
+PULSE_S = 30.0              # an example this short on fewer phases than the appliance's others is half a pulse
+OFF_TOL = 0.4               # an example this far (relative) from the appliance's others of the same phases is doubtful
+HALF_LIFE_DAYS = 30.0       # newer examples outweigh older: an example's weight halves in this many days ...
+MIN_AGE_WEIGHT = 0.15       # ... down to this
+LEVEL3_WEIGHT = 0.6         # a name given later from memory counts this much of a timed one
 SAME_MODE_TOL = 0.3         # labelled cycles within this relative power share a signature
 CHANGING_TOL = 0.7      # the mean power of a load that changes level may differ this much (natural log) from run to run
 
@@ -100,13 +107,15 @@ class Store:
         self.db = sqlite3.connect(self.path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
-        for col, kind in (("mean_w", "REAL"), ("varied", "INTEGER")):     # a load that changed level: its own mean power
+        for col, kind in (("mean_w", "REAL"), ("varied", "INTEGER"), ("named_at", "REAL")):     # a load that changed level: its own mean power
             if col not in {r["name"] for r in self.db.execute("PRAGMA table_info(cycles)")}:
                 self.db.execute(f"ALTER TABLE cycles ADD COLUMN {col} {kind}")
         have = {r["name"] for r in self.db.execute("PRAGMA table_info(personal)")}
         for col in ("rise", "q_ratio", "s1", "s2", "s3"):
             if col not in have:
                 self.db.execute(f"ALTER TABLE personal ADD COLUMN {col} REAL")
+        if "weak" not in have:
+            self.db.execute("ALTER TABLE personal ADD COLUMN weak INTEGER DEFAULT 0")
         version = self.db.execute("PRAGMA user_version").fetchone()[0]
         self.rejudge = 0 < version < 5      # 1.18.0: big automatic names are decided again with the evidence
         if version < SCHEMA_VERSION:
@@ -205,6 +214,27 @@ class Store:
         return [(r["id"], got[0], r["label"]) for r in rows if (got := self.get_cycle(r["id"]))]
 
     @_locked
+    def long_metered(self, min_s: float) -> list[tuple[int, Cycle, str]]:
+        """The long events named after a measured device because its step matched, the oldest first."""
+        rows = self.db.execute(
+            "SELECT id, label FROM cycles WHERE end IS NOT NULL AND end-start>=? AND label IS NOT NULL"
+            " AND label_src='metered' AND status='auto' ORDER BY start", (min_s,)).fetchall()
+        return [(r["id"], got[0], r["label"]) for r in rows if (got := self.get_cycle(r["id"]))]
+
+    @_locked
+    def unname_metered(self, ids: list[int]) -> int:
+        """These events were not the device's: they lose its name and are set aside. The device's own energy is its
+        counter's, so nothing is taken from the day's usage."""
+        kept = self.note("metered_taken_back") or []
+        for cid in ids:
+            row = self.db.execute("SELECT label FROM cycles WHERE id=?", (cid,)).fetchone()
+            self.db.execute("UPDATE cycles SET label=NULL, label_src=NULL, sig_id=NULL, score=NULL, status='ignored' WHERE id=?",
+                            (cid,))
+            kept.append([cid, row["label"] if row else None])
+        self.set_note("metered_taken_back", kept[-200:])
+        return len(ids)
+
+    @_locked
     def take_back(self, wrong: list[tuple[int, Cycle, str, str]], own: str, ask_since: float) -> int:
         """Events that had an appliance's name by mistake, as (id, event, name, day): they lose the name and the day loses
         their energy and its share of the cost (kept under that name, or under the user's `own` for the same thing).
@@ -264,8 +294,9 @@ class Store:
             (t0, t1)).fetchall()
 
     @_locked
-    def set_label(self, cid: int, label: str, src: str = "user") -> None:
-        self.db.execute("UPDATE cycles SET label=?, label_src=?, status='labelled' WHERE id=?", (label, src, cid))
+    def set_label(self, cid: int, label: str, src: str = "user", named_at: float | None = None) -> None:
+        self.db.execute("UPDATE cycles SET label=?, label_src=?, status='labelled', named_at=? WHERE id=?",
+                        (label, src, named_at, cid))
         self.db.commit()
 
     @_locked
@@ -460,6 +491,77 @@ class Store:
         self.db.execute("DELETE FROM usage WHERE name=?", (name,))
         self.db.commit()
         return n
+
+    @_locked
+    def unlabel(self, ids: list[int], day_of=None) -> dict:
+        """The owner takes back the name of single events: they lose it (and are no example of it any more), may be asked
+        about or named again by what is known now, and what only they taught goes. Nothing is put on the rejected list.
+        Measured, masked and unnamed events are refused. Returns what changed:
+        {"unnamed": [ids], "refused": [ids], "signatures_removed": [{name, phases, power_w}], "auto_cleared": [ids]}."""
+        before = [dict(r) for r in self.db.execute("SELECT * FROM personal")]
+        done, refused, taken = [], [], []
+        for cid in dict.fromkeys(ids):
+            row = self.db.execute("SELECT * FROM cycles WHERE id=?", (cid,)).fetchone()
+            if row is None or row["label"] is None or row["status"] not in ("labelled", "auto") \
+                    or row["label_src"] in ("metered", "mask", "context"):
+                refused.append(cid)
+                continue
+            self._give_back_usage(row, day_of)
+            cyc = self.get_cycle(cid)
+            if cyc is not None:
+                taken.append({"name": row["label"], "phases": cyc[0].n_phases, "power_w": cyc[0].total_w})
+            self.db.execute("UPDATE cycles SET label=NULL, label_src=NULL, sig_id=NULL, score=NULL, status='new' WHERE id=?",
+                            (cid,))
+            done.append(cid)
+        self.db.commit()
+        self.rebuild_personal()
+        after = [dict(r) for r in self.db.execute("SELECT * FROM personal")]
+        def same(a, b) -> bool:
+            return a["name"] == b["name"] and a["phases"] == b["phases"] \
+                and abs(a["power_w"] - b["power_w"]) / max(b["power_w"], 1.0) <= SAME_MODE_TOL
+        # the signatures the taken-back examples were in: the only ones that may go; what was taught elsewhere (no event
+        # here) is put back as it was, the rebuild knows only the events of this learning
+        mine = [b for b in before if any(same(a, b) for a in taken)]
+        for b in before:
+            if b not in mine and not any(same(a, b) for a in after):
+                cols = [c for c in b if b[c] is not None]
+                self.db.execute(f"INSERT OR REPLACE INTO personal({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
+                                [b[c] for c in cols])
+        after = [dict(r) for r in self.db.execute("SELECT * FROM personal")]
+        gone = [b for b in mine if not any(same(a, b) for a in after)]
+        for b in gone:
+            # passed on to the other learnings of the home, or the shared file would bring it back
+            self.db.execute("INSERT INTO teaching_pending(op, a, b) VALUES (?,?,?)",
+                            ("drop", b["name"], f"{b['phases']}:{round(b['power_w'])}"))
+        cleared = []
+        if gone:
+            marks = ",".join("?" * len(gone))
+            cleared = [r["id"] for r in self.db.execute(
+                f"SELECT id FROM cycles WHERE status='auto' AND label_src LIKE 'auto:personal%' AND sig_id IN ({marks})",
+                [b["id"] for b in gone])]
+            alive = {a["id"] for a in after}
+            cleared = [c for c in cleared if self.db.execute("SELECT sig_id FROM cycles WHERE id=?", (c,)).fetchone()[0] not in alive]
+            for cid in cleared:
+                self.db.execute("UPDATE cycles SET label=NULL, label_src=NULL, sig_id=NULL, score=NULL, status='new' WHERE id=?",
+                                (cid,))
+        self.db.commit()
+        return {"unnamed": done, "refused": refused, "auto_cleared": cleared,
+                "signatures_removed": [{"name": b["name"], "phases": b["phases"], "power_w": round(b["power_w"])} for b in gone]}
+
+    def _give_back_usage(self, row, day_of=None) -> None:
+        """The day's energy of the name loses what this event added (as take_back does), when it was booked under it."""
+        if row["end"] is None or row["label"] is None:
+            return
+        import datetime
+        day = (day_of(row["start"]) if day_of else datetime.datetime.fromtimestamp(row["start"]).date()).isoformat()
+        use = self.db.execute("SELECT name, kwh, cost FROM usage WHERE day=? AND name=?", (day, row["label"])).fetchone()
+        if not use or not use["kwh"]:
+            return
+        kwh = min(self._wh(row) / 1000.0, use["kwh"])
+        cost = use["cost"] * kwh / use["kwh"] if use["cost"] is not None else None
+        if kwh:
+            self.db.execute("UPDATE usage SET kwh=kwh-?, cost=cost-? WHERE day=? AND name=?",
+                            (kwh, cost or 0.0, day, use["name"]))
 
     @_locked
     def wrong_guess(self, name: str) -> int:
@@ -767,6 +869,41 @@ class Store:
         self.db.commit()
 
     @_locked
+    def correct_measured(self, rows: list[tuple[str, str, float, float | None]], today: str) -> int:
+        """(day, name, kWh, cost) of devices that count their own energy, read from their counters: a stored past day that
+        differs by more than 2 % (and 0.05 kWh) is set to the counter, which saw the whole day (live counting loses what
+        a restart or an outage missed). Only the named device's own row is touched, never today (still counted live), and
+        never beyond what the house meter held that day: the appliances estimated from events are scaled down to what
+        is left, and the always-on level cannot exceed what is left either. Returns the rows changed."""
+        changed, days = 0, set()
+        for day, name, kwh, cost in rows:
+            if day >= today:
+                continue
+            cur = self.db.execute("UPDATE usage SET kwh=?, cost=COALESCE(?, cost) WHERE day=? AND name=?"
+                                  " AND ABS(kwh-?) > MAX(0.05, 0.02*?)", (kwh, cost, day, name, kwh, kwh))
+            if cur.rowcount:
+                changed += cur.rowcount
+                days.add(day)
+        for day in days:
+            got = {r["name"]: r["kwh"] for r in self.db.execute("SELECT name, kwh FROM usage WHERE day=?", (day,))}
+            total = got.get("__total__")
+            if total is None:
+                continue
+            measured = {n for d, n, _k, _c in rows if d == day}
+            fixed = sum(v for n, v in got.items() if n in measured)
+            others = {n: v for n, v in got.items() if n not in measured and not n.startswith("__")}
+            room = max(0.0, total - fixed)
+            if others and sum(others.values()) > room:
+                f = room / sum(others.values())
+                for n, v in others.items():
+                    self.db.execute("UPDATE usage SET kwh=? WHERE day=? AND name=?", (round(v * f, 2), day, n))
+            if "__base__" in got:
+                self.db.execute("UPDATE usage SET kwh=MIN(kwh, ?) WHERE day=? AND name='__base__'",
+                                (round(max(0.0, room - min(sum(others.values()), room)), 2), day))
+        self.db.commit()
+        return changed
+
+    @_locked
     def usage_since(self, day: str, cur: str | None = None) -> dict[str, tuple[float, float | None]]:
         """name -> (kWh, cost) summed from a day (YYYY-MM-DD) on.
 
@@ -903,6 +1040,12 @@ class Store:
                     kept.append(r)
         elif op == "forget":
             self.db.execute("DELETE FROM personal WHERE name=?", (a,))
+        elif op == "drop" and b:
+            # one example's signature (phases:power) taken back; the appliance's others stay
+            phases, _, power = b.partition(":")
+            for r in self.db.execute("SELECT id, phases, power_w FROM personal WHERE name=?", (a,)).fetchall():
+                if str(r["phases"]) == phases and abs(r["power_w"] - float(power or 0)) / max(float(power or 1), 1.0) <= SAME_MODE_TOL:
+                    self.db.execute("DELETE FROM personal WHERE id=?", (r["id"],))
         elif op == "category" and b:
             self.db.execute("UPDATE personal SET category=? WHERE name=?", (b, a))
         self.db.commit()
@@ -967,22 +1110,105 @@ class Store:
         return best["id"]
 
     @_locked
-    def rebuild_personal(self) -> int:
-        """Re-learn all personal signatures from the cycles the user labelled.
+    def rebuild_personal(self, now: float | None = None, keep_foreign: bool = False) -> int:
+        """Re-learn all personal signatures from the cycles the user named, by how far each example can be trusted.
 
-        Used once when upgrading from 1.4.0 and earlier, where labels of different
-        power levels with the same name were averaged into one signature.
-        """
+        An example named while the event ran (or within NAMED_LIVE_S after) is a timed one; one named later, or whose naming
+        time is not known, counts LEVEL3_WEIGHT of it, and when timed examples of the appliance exist a later one that is far
+        from all of them is not used. Newer examples outweigh older (HALF_LIFE_DAYS). An example that is half a pulse
+        (under PULSE_S on fewer phases than the appliance's others) or far from the appliance's others is doubtful: it
+        makes a weak signature of its own, which is only ever a suggestion. With keep_foreign the signatures of names
+        no event here teaches (taught in another entry of the home) are kept as they are."""
+        now = now or time.time()
+        before = [dict(r) for r in self.db.execute("SELECT * FROM personal")]
         categories = {r["name"]: r["category"] for r in self.db.execute("SELECT name, category FROM personal")}
         rows = self.db.execute(
-            "SELECT id, label FROM cycles WHERE label_src='user' AND end IS NOT NULL ORDER BY id").fetchall()
+            "SELECT id, label, named_at FROM cycles WHERE label_src='user' AND end IS NOT NULL ORDER BY id").fetchall()
         self.db.execute("DELETE FROM personal")
+        by_name: dict[str, list[dict]] = {}
         for r in rows:
             got = self.get_cycle(r["id"])
             if got and not got[0].changing:     # (those are read from the events themselves: changing_signatures)
-                self.learn(signature_id(r["label"]), r["label"], categories.get(r["label"], "other"), got[0])
+                cyc = got[0]
+                live = r["named_at"] is not None and cyc.start - 60 <= r["named_at"] <= (cyc.end or cyc.start) + NAMED_LIVE_S
+                by_name.setdefault(r["label"], []).append({"cyc": cyc, "level": 2 if live else 3})
+        for name, exs in by_name.items():
+            good, weak = self._trusted(exs)
+            for group, is_weak in ((good, False), (weak, True)):
+                self._insert_modes(name, categories.get(name, "other"), group, now, is_weak)
+        if keep_foreign:
+            names = set(by_name)
+            for b in before:
+                if b["name"] not in names:
+                    cols = [c for c in b if b[c] is not None]
+                    self.db.execute(f"INSERT OR REPLACE INTO personal({','.join(cols)}) VALUES ({','.join('?' * len(cols))})",
+                                    [b[c] for c in cols])
         self.db.commit()
         return len(rows)
+
+    @staticmethod
+    def _trusted(exs: list[dict]) -> tuple[list[dict], list[dict]]:
+        """The examples of one appliance split into those that may name events and the doubtful ones."""
+        full_phases = max((e["cyc"].n_phases for e in exs if (e["cyc"].duration or 0.0) >= PULSE_S), default=0)
+        timed = [e for e in exs if e["level"] == 2]
+
+        def far(e, pool) -> bool:
+            same = [o for o in pool if o is not e and o["cyc"].n_phases == e["cyc"].n_phases]
+            if timed and e["level"] == 3:
+                return False        # (a later naming is judged against the timed ones below)
+            if timed:
+                same = [o for o in same if o["level"] == 2]       # a timed one is judged by the timed ones only
+            if len(same) < 2:
+                return False
+            mid = sorted(o["cyc"].total_w for o in same)[len(same) // 2]
+            return abs(e["cyc"].total_w - mid) / max(mid, 1.0) > OFF_TOL
+
+        good, weak = [], []
+        for e in exs:
+            c = e["cyc"]
+            doubtful = ((c.duration or 0.0) < PULSE_S and 0 < c.n_phases < full_phases) or far(e, exs)
+            if not doubtful and e["level"] == 3 and timed:
+                mates = [o for o in timed if o["cyc"].n_phases == c.n_phases]
+                doubtful = bool(mates) and all(abs(c.total_w - o["cyc"].total_w) / max(o["cyc"].total_w, 1.0) > OFF_TOL
+                                               for o in mates)
+            (weak if doubtful else good).append(e)
+        return good, weak
+
+    def _insert_modes(self, name: str, category: str, exs: list[dict], now: float, weak: bool) -> None:
+        """One signature per power level (and phase count) of the examples, each the weighted mean of them."""
+        if not exs:
+            return
+
+        def weight(e) -> float:
+            age = max(0.0, now - e["cyc"].start) / 86400.0
+            return (1.0 if e["level"] == 2 else LEVEL3_WEIGHT) * max(MIN_AGE_WEIGHT, 0.5 ** (age / HALF_LIFE_DAYS))
+        modes: list[list[dict]] = []
+        for e in sorted(exs, key=lambda e: -weight(e)):
+            c = e["cyc"]
+            for m in modes:
+                mid = sum(weight(o) * o["cyc"].total_w for o in m) / sum(weight(o) for o in m)
+                if m[0]["cyc"].n_phases == c.n_phases and abs(c.total_w - mid) / max(mid, 1.0) <= SAME_MODE_TOL:
+                    m.append(e)
+                    break
+            else:
+                modes.append([e])
+        sid = signature_id(name) + ("_weak" if weak else "")
+        for k, m in enumerate(modes):
+            new_id = sid if k == 0 else f"{sid}_{k + 1}"
+            ws = [weight(e) for e in m]
+            tot = sum(ws)
+
+            def mean(get):
+                vals = [(w, get(e["cyc"])) for w, e in zip(ws, m) if get(e["cyc"]) is not None]
+                t = sum(w for w, _ in vals)
+                return sum(w * v for w, v in vals) / t if t else None
+            durs = [e["cyc"].duration or 0.0 for e in m]
+            self.db.execute(
+                "INSERT INTO personal(id,name,category,phases,power_w,power_var,dur_min,dur_max,n,rise,q_ratio,s1,s2,s3,weak)"
+                " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (new_id, name, category, m[0]["cyc"].n_phases, mean(lambda c: c.total_w), mean(lambda c: abs(sum(c.dq))),
+                 min(durs), max(durs), len(m), mean(lambda c: c.rise_s), mean(lambda c: c.q_ratio),
+                 *(mean(lambda c, i=i: c.split[i]) for i in range(3)), 1 if weak else 0))
 
     @_locked
     def unlabelled_cycles(self) -> list[tuple[int, Cycle]]:
@@ -1022,7 +1248,7 @@ class Store:
                 power_w=r["power_w"], power_tol=max(0.08, 0.3 / (r["n"] ** 0.5)),
                 dur_min_s=0.0,      # any appliance with a thermostat also runs in short pulses
                 dur_max_s=1e9 if thermo else max(r["dur_max"] * 1.5, r["dur_min"] + 60),
-                source="personal", confidence=conf, n=r["n"], longest_example_s=r["dur_max"],
+                source="personal", confidence=conf, n=r["n"], longest_example_s=r["dur_max"], weak=bool(r["weak"]),
                 split=None if r["s1"] is None else [r["s1"], r["s2"], r["s3"]],
                 rise_s=r["rise"], q_ratio=r["q_ratio"],
                 # a three-phase heater has an element per phase; its thermostat may switch them one at a time

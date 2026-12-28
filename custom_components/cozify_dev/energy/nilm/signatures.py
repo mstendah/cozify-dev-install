@@ -90,6 +90,7 @@ class Signature:
     period_max_s: float = 0.0          # the longest on/off period of a run it can be guessed for (a thermostat cycles fast)
     rhythm: tuple | list = ()          # the rhythms of a run it can be guessed for (cycling, bursts, steady); empty: any
     block_max_s: float = 0.0           # the longest unbroken block it can make by itself (0: no limit): a longer event is not it
+    weak: bool = False                 # taught only by doubtful examples: a suggestion, never a name by itself
 
 
 @functools.lru_cache(maxsize=1)
@@ -279,6 +280,9 @@ SPLIT_TOL = 0.2      # half the summed difference of the phase shares
 Q_TOL = 0.1          # difference of reactive/active
 CLOSE_POWER = 0.08   # an own appliance this close in power is "at just this power" ...
 FAR_POWER = 0.5      # ... and what is left of the score of the user's other appliances that are further off
+SUGGEST_CAP = 0.5      # a weak or an ambiguous one-example fit scores no more than this: below the level that names an event
+NEAR_OWN = 0.3        # one of the home's own appliances scoring this much on the same phases is near
+AMBIGUOUS = 0.15       # another appliance within this of a one-example fit makes it ambiguous
 SHAPE_FLOOR = 0.3    # one odd reading never rules an appliance out completely
 
 
@@ -444,7 +448,16 @@ class Library:
         part = None if hour is None else "night" if (hour >= 22 or hour < 6) else "day"
         r = [(s, v * (1.25 if s.source == "personal" else 1.0) + ((s.hours or {}).get(part, 0.0) if part else 0.0))
              for s, v in r if v > 0.05]
-        r.sort(key=lambda x: -x[1])
+        # an appliance taught by doubtful examples is a suggestion; one taught by a single example names only what no other
+        # of the owner's own appliances fits about as well (the same tolerance would take a toaster for a coffee machine); a
+        # built-in guess never takes an owner's single example from it
+        r = [(s, min(v, SUGGEST_CAP) if s.weak or (s.source == "personal" and s.n == 1 and any(
+            o.source == "personal" and o.name != s.name and w >= v - AMBIGUOUS for o, w in r)) else v) for s, v in r]
+        # a built-in or shared guess names an event by itself only when none of the home's own appliances is anywhere near
+        # on these phases: otherwise the owner's name is offered first and the library's is only a suggestion too
+        if any(s.source == "personal" and not s.changing and s.phases == cyc.n_phases and v >= NEAR_OWN for s, v in r):
+            r = [(s, v if s.source == "personal" else min(v, SUGGEST_CAP - 0.01)) for s, v in r]
+        r.sort(key=lambda x: (-x[1], x[0].source != "personal"))
         if any(s.source != "community" and v >= COMMUNITY_YIELD for s, v in r):
             r = [(s, v) for s, v in r if s.source != "community"]       # what is built in decides
         # else nothing built in fits well: the best fit leads, shared or not (weak built-in fits must not

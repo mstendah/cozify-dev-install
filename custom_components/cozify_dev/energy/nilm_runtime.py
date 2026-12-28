@@ -7,7 +7,7 @@ import re
 import logging
 import os
 import time
-from collections import Counter, deque
+from collections import Counter, defaultdict, deque
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from functools import partial
@@ -36,7 +36,7 @@ from .nilm.history import context_changes, context_state, on_spans, resample, to
 from .nilm import groups as groups_mod
 from .nilm import runs as runs_mod
 from .nilm import series as series_mod
-from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
+from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, RUNNING_W, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
 from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, even_split, lines_text, name_fits, other_phase, phases_fit, score, whole_load
 from .nilm.store import signature_id
 from . import ask as ask_mod
@@ -60,6 +60,9 @@ CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wal
 CHARGE_FACTOR_MAX = 3.0   # a day's booked sessions are scaled up to the charger's own counter by at most this much
 BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
 NOTE_HEATERS = "heaters_checked"     # the note that the events named as a three-phase heater were checked once
+NOTE_LONG_METERED = "long_metered_checked"   # the note that the long events named after a measured device were compared with its own energy
+METERED_OVER = (1.5, 0.3)    # such an event may claim this many times the device's own energy, and this many kWh more
+METERED_COVER = 0.9          # ... when its figures cover this share of the event
 NOTE_LONG = "long_events_checked"   # the note that the long events were compared with the meter's statistics once
 LONG_MIN_S = 1200           # an event at least this long is checked ...
 LONG_COVER_S = 600          # ... in the hours it was on for at least this long ...
@@ -320,6 +323,8 @@ class NilmRuntime:
         self._names: dict[str, str] = {}
         self._kind: dict[str, str] = {}
         self.engine.namer = self._namer
+        self.engine.trim = self._trim_metered
+        self.engine.measured = lambda: [*self.metered_appliances(), *self.thermal]
         self._meter_names: dict[str, str] = store.meter_names()
         self.period_rows: dict[str, dict] = {}
         self._same: dict[tuple[str, str], int] = {}
@@ -430,6 +435,25 @@ class NilmRuntime:
             return name
         rule = self.series.get(cycle_bucket(cyc.n_phases, cyc.total_w))
         return rule["name"] if rule and rule["name"] not in self._rejected else None
+
+    def _trim_metered(self, cyc, name: str) -> float | None:
+        """When a plug's own power said a long event named after it was over (the meter's off-step came much later, and
+        belonged to something else); None when it cannot be told."""
+        if (cyc.duration or 0.0) < LONG_MIN_S:
+            return None
+        mine = [m for m in self.meters.meters.values() if m.name == name]
+        if len(mine) != 1 or mine[0].role != "" or mine[0].watts >= RUNNING_W or not mine[0].last_on:
+            return None
+        m = mine[0]
+        if m.last_on < cyc.start - MATCH_WINDOW_S or cyc.end - m.last_on <= max(600.0, 0.25 * cyc.duration):
+            return None
+        return m.last_on + 60.0
+
+    @staticmethod
+    def _same_words(a: str, b: str) -> bool:
+        """Two names made of the same words in another order or with other punctuation ("TV cabinet, Living room")."""
+        wa, wb = (set(re.findall(r"[^\W_]+", (x or "").casefold())) for x in (a, b))
+        return bool(wa) and wa == wb
 
     @callback
     def _ask_same(self, device: str, appliance: str) -> None:
@@ -1055,8 +1079,8 @@ class NilmRuntime:
                 n = self._alias.get(n, n)
                 # an appliance you named is a button only when it could be this event; with nothing that fits the card has no
                 # buttons, only "Show all names" and the text box
-                if n in names:
-                    continue
+                if n in names or any(self._same_words(n, x) for x in measured_now):
+                    continue            # (also a name you gave to what a plug measures, in other words: "TV cabinet, Living room")
                 if got and n in fits:
                     if fits[n] is None:
                         continue
@@ -1402,7 +1426,10 @@ class NilmRuntime:
         today = self.counter_today(m.entity_id)
         if today is not None:
             return round(today * m.scale(), 3)            # a heat pump's own counter is an estimate too
-        return round(max(kwh, m.wh / 1000.0), 3)
+        own = m.wh / 1000.0
+        if own > 0:
+            kwh = min(kwh, METERED_OVER[0] * own + 0.05)    # a false long event must not raise what the device itself drew
+        return round(max(kwh, own), 3)
 
     def _cost_of_own(self, name: str) -> float | None:
         if name in self.thermal:
@@ -1730,6 +1757,27 @@ class NilmRuntime:
             async_dispatcher_send(self.hass, teaching.SIGNAL, key, id(self))
         return result
 
+    async def async_unlabel(self, ids: list[int]) -> dict:
+        """Take back the name of single events (the owner's, or an automatic one): they are unknown again, the learning
+        is rebuilt from the other examples, what only they taught goes, and the automatic names that came only from it are
+        judged again. Nothing is put on the rejected list. Returns what changed."""
+        def work() -> dict:
+            got = self.store.unlabel(ids, lambda t: self._day_of(t))
+            self.engine.refresh_personal()
+            self._apply_rejected()
+            renamed = self.engine.reclassify() if got["unnamed"] or got["auto_cleared"] else 0
+            got["named_again"] = renamed
+            if got["unnamed"]:
+                self.refresh_energy()
+            return got
+        got = await self.hass.async_add_executor_job(work)
+        if not got["unnamed"]:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
+        await self.hass.async_add_executor_job(self.refresh_stats)
+        await self.async_share_teaching()
+        await self.async_appliances_changed()
+        return got
+
     async def async_forget_teaching(self, name: str) -> dict:
         """Remove what was taught under a name, also when the appliance list does not show it (a charger you
         named is hidden once the charger measures itself; a name taught in another entry has no events here).
@@ -1877,13 +1925,17 @@ class NilmRuntime:
         key = (len(steady), max((e["id"] for e in steady), default=0), sum(e["id"] for e in steady),
                max((e["end"] or 0 for e in steady), default=0))
         if self._pat_cache is None or self._pat_cache[0] != key:
-            cached = [([m["id"] for m in members], groups_mod.summary(members, pat, self._day_of))
+            cached = [([m["id"] for m in members], groups_mod.summary(members, pat, self._day_of, self._hour_of))
                       for members, pat in groups_mod.pattern_groups(steady)]
             self._pat_cache = (key, cached)
         by_id = {e["id"]: e for e in events}
         found = [([by_id[i] for i in ids if i in by_id], summ) for ids, summ in self._pat_cache[1]]
-        found += [(g, groups_mod.summary(g, None, self._day_of))
+        found += [(g, groups_mod.summary(g, None, self._day_of, self._hour_of))
                   for g in groups_mod.group_events([e for e in events if e["changing"]])]
+        # a fridge that has its own temperature series is booked from that: its cycles are not a second device to ask about
+        fridges = [t["power_w"] for t in self.thermal.values() if t.get("power_w")]
+        found = [(m, {**g, "cycling": False} if g.get("cycling") and any(abs(g["power_typ"] - w) <= 0.3 * w for w in fridges)
+                  else g) for m, g in found]
         found.sort(key=lambda g: -g[1]["kwh"])
         return found
 
@@ -3623,6 +3675,35 @@ class NilmRuntime:
             _LOGGER.info("%s long events (%s) were never one load and are left out", len(rows), name or "unnamed")
         await job(self.store.set_note, NOTE_LONG, True)
 
+    async def _async_device_kwh(self, name: str, start: float, end: float) -> float | None:
+        """What a measured device itself drew in a time (its own power statistics by the hour), or None when they do not
+        cover it. A car and its charger are one load: the one with figures counts."""
+        eids = {e for e, m in self.meters.meters.items() if m.name == name}
+        eids |= {o for e in set(eids) for o in self.meters.meters if self.meters.is_twin(e, o)}
+        best = None
+        for eid in sorted(eids):
+            rows = (await self._async_figures(start, end, {eid}, "hour")).get(eid) or []
+            covered = sum(max(0.0, min(end, r["start"] + 3600) - max(start, r["start"])) for r in rows)
+            if covered < METERED_COVER * (end - start):
+                continue
+            kwh = sum(r["mean"] * max(0.0, min(end, r["start"] + 3600) - max(start, r["start"])) for r in rows) / 3.6e6
+            best = kwh if best is None else max(best, kwh)
+        return best
+
+    async def _async_check_metered(self) -> None:
+        """Once: the long events named after a measured device that claim far more than the device itself drew in that time
+        (a step that matched its start, joined to a much later one) lose the name."""
+        job = self.hass.async_add_executor_job
+        wrong: list[int] = []
+        for cid, cyc, name in await job(self.store.long_metered, LONG_MIN_S):
+            own = await self._async_device_kwh(name, cyc.start, cyc.end)
+            if own is not None and metered_overclaim(cyc.total_w * cyc.duration / 3.6e6, own):
+                wrong.append(cid)
+        if wrong:
+            await job(self.store.unname_metered, wrong)
+            _LOGGER.info("%s long events were not made by the device they were named after and are left out", len(wrong))
+        await job(self.store.set_note, NOTE_LONG_METERED, True)
+
     async def _async_charging_alone(self, events: list) -> list:
         """Of a heater's events, the long ones with none of its pulses near them while a car was charging: the car, which
         at 10 A on three phases draws what a sauna heater does (read from the chargers' hourly figures)."""
@@ -3670,6 +3751,11 @@ class NilmRuntime:
                 await self._async_check_long()
             except Exception as err:  # noqa: BLE001 - a check that failed is tried again at the next start
                 _LOGGER.warning("Long events could not be checked against the meter's figures: %s", err)
+        if not self.store.note(NOTE_LONG_METERED) and self.meters.meters:
+            try:
+                await self._async_check_metered()
+            except Exception as err:  # noqa: BLE001 - a check that failed is tried again at the next start
+                _LOGGER.warning("Long events could not be checked against the devices' own figures: %s", err)
         start = dt_util.start_of_local_day()
         if not self.meters.meters:
             await self._async_meter_today(start)
@@ -3938,7 +4024,7 @@ class NilmRuntime:
                 for r in (got or {}).get(cid, []):
                     if r.get("change") is None:
                         continue
-                    used = max(0.0, kwh(cid, r["change"]))
+                    used = measured_day_kwh([kwh(cid, r["change"])])
                     acc = measured.setdefault(day_of(r), {}).setdefault(name, [0.0, 0.0])
                     acc[0] += used
                     acc[1] += used * prices.get(int(r["start"]) // 3600, 0.0) / 100.0
@@ -3976,6 +4062,18 @@ class NilmRuntime:
             rows.append((day, "__base__", round(min(base.get(day, 0.0) * 24 / 1000.0, max(0.0, total - known)), 2), None))
         if rows:
             await self.hass.async_add_executor_job(self.store.add_usage, rows, self._currency_now())
+        # only a device whose every power sensor has its own counter (and counts in kWh as is) is corrected from them
+        every = defaultdict(list)
+        for m in self.meters.meters.values():
+            every[m.name].append(m)
+        whole = {name for name in self.metered_appliances()
+                 if all(m.scale() == 1 and m.entity_id in self._counters for m in every[name])}
+        fixed = await self.hass.async_add_executor_job(
+            self.store.correct_measured,
+            [(d, n, round(k, 2), round(c, 3) if c else None) for d, byname in measured.items() for n, (k, c) in byname.items()
+             if d in totals and n in whole], this_day)
+        if fixed:
+            _LOGGER.info("Measured devices' stored days corrected from their own counters: %s", fixed)
         _LOGGER.info("Week and month views filled from history: %s days", len({r[0] for r in rows}))
 
     async def _async_meter_today(self, midnight: datetime) -> None:
@@ -4501,6 +4599,16 @@ class NilmRuntime:
         await self.hass.async_add_executor_job(self.store.close)
 
 
+def measured_day_kwh(changes) -> float:
+    """A day of a counter's hourly changes: a negative change is the counter starting again, not energy used."""
+    return round(sum(max(0.0, c) for c in changes), 6)
+
+
+def metered_overclaim(event_kwh: float, device_kwh: float) -> bool:
+    """Whether an event named after a measured device claims more energy than the device itself drew in that time."""
+    return event_kwh > METERED_OVER[0] * device_kwh + METERED_OVER[1]
+
+
 def never_one_load(cyc: Cycle, fine: list[list[dict]], hours: list[list[dict]]) -> bool:
     """Whether the meter's figures per phase ({start, min, mean, max} in W) rule out that this event was one steady load.
 
@@ -4687,6 +4795,15 @@ def async_register_services(hass: HomeAssistant) -> None:
         hass.services.async_register(DOMAIN, "teaching_status", _teaching_status,
                                      vol.Schema({vol.Optional("entry_id"): cv.string}),
                                      supports_response=SupportsResponse.ONLY)
+    async def _unlabel(call: ServiceCall) -> ServiceResponse:
+        ids = call.data["cycle_id"]
+        return await _runtime(call).async_unlabel([ids] if isinstance(ids, int) else list(ids))
+
+    if not hass.services.has_service(DOMAIN, "unlabel_cycle"):
+        hass.services.async_register(
+            DOMAIN, "unlabel_cycle", _unlabel,
+            vol.Schema({vol.Required("cycle_id"): vol.Any(vol.Coerce(int), [vol.Coerce(int)]), vol.Optional("entry_id"): cv.string}),
+            supports_response=SupportsResponse.ONLY)
     async def _forget_teaching(call: ServiceCall) -> ServiceResponse:
         return await _runtime(call).async_forget_teaching(call.data["name"].strip())
 

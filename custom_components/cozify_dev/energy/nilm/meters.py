@@ -22,6 +22,9 @@ from . import charging
 
 MIN_CHANGE_W = 150.0        # device changes smaller than this are not used
 SHARE_MIN_CHANGE_W = 300.0  # minute-to-minute change needed to learn phase shares
+SMALL_CHANGE_W = 40.0       # a plug that never draws SHARE_MIN_CHANGE_W: its steps down to this name a small step of the meter ...
+SMALL_TOL = (30.0, 0.25)    # ... within max(30 W, 25 %) of it (a 100 W step of a TV cabinet, not one of 1.5 kW), and ...
+SHARE_MIN_SMALL_W = 60.0    # ... its phase shares are learned from minute changes this big
 CAL_MIN_OBS = 12            # observations before an estimating device (a heat pump) is corrected to the meter
 CAL_RANGE = (0.4, 2.5)      # ... and how far off its own figure may be
 SHARE_MIN_OBS = 6           # minute observations (about three on/off changes) before a device is subtracted
@@ -217,6 +220,8 @@ class Meters:
                 m.up_ts = ts
             elif m.up_ts and ts - m.up_ts <= PULSE_S:
                 m.short += 1
+        elif abs(delta) >= SMALL_CHANGE_W and m.role == "" and max(m.peak, watts) < SHARE_MIN_CHANGE_W:
+            m.changes.append((ts, delta))      # a small plug's own steps (kept apart from the big ones by their size)
         if m.role == "charger" and m.session_start and m.last_ts and ts > m.last_ts:
             m.session_wh += m.watts * min(ts - m.last_ts, CHARGER_GAP_S) / 3600.0   # the energy of this session
         m.last_ts = ts
@@ -388,7 +393,7 @@ class Meters:
         if self._prev_han is not None:
             dhan = [han[i] - self._prev_han[i] for i in range(3)]
             moved = {eid: value - self._prev_dev[eid] for eid, value in dev.items()
-                     if eid in self._prev_dev and abs(value - self._prev_dev[eid]) >= SHARE_MIN_CHANGE_W}
+                     if eid in self._prev_dev and abs(value - self._prev_dev[eid]) >= self._share_min(eid)}
             # Learn only when one load changed: a device alone, or a device together with its twin
             # (a car and its charger). With two loads changing at once the split cannot be told.
             loads = {self.group_of(eid) for eid in moved}
@@ -402,6 +407,11 @@ class Meters:
                     if self._on_learned:
                         self._on_learned(m)
         self._prev_han, self._prev_dev = han, dev
+
+    def _share_min(self, eid: str) -> float:
+        """The minute change that tells a device's phases: a plug that never draws much is learned from small ones."""
+        m = self.meters.get(eid)
+        return SHARE_MIN_CHANGE_W if m is None or m.role != "" or m.peak >= SHARE_MIN_CHANGE_W else SHARE_MIN_SMALL_W
 
     def _check_mirrors(self, han: list[float], dev: dict[str, float]) -> None:
         """Spot sensors that are this same meter seen through another integration."""
@@ -674,12 +684,18 @@ class Meters:
                  for t, d in list(m.changes)
                  if abs(t - ts) <= window and d * step_w > 0 and (m.entity_id, t) not in self._claimed]
         seen = {(m.entity_id, t): d * m.scale() for m, t, d in cands}      # as the meter sees it (a heat pump)
+        small_tol = max(SMALL_TOL[0], SMALL_TOL[1] * abs(step_w))
+
+        def tol_of(d: float) -> float:
+            # a small plug's step must fit closely; a big device keeps the wide tolerance
+            return small_tol if abs(d) < MIN_CHANGE_W else tol
         singles = sorted(((abs(seen[m.entity_id, t] - step_w), m, t, d) for m, t, d in cands
-                          if abs(seen[m.entity_id, t] - step_w) <= tol
-                          and (dp is None or self._phases_fit([(m, d)], dp, tol))), key=lambda s: s[0])
+                          if abs(seen[m.entity_id, t] - step_w) <= tol_of(d)
+                          and (dp is None or self._phases_fit([(m, d)], dp, tol_of(d)))), key=lambda s: s[0])
         single = [singles[0][1:]] if singles else []
-        if not pairs or (singles and singles[0][0] <= tol / 2):
+        if not pairs or (singles and singles[0][0] <= tol_of(singles[0][3]) / 2):
             return single
+        cands = [c for c in cands if abs(c[2]) >= MIN_CHANGE_W]      # two devices switching together: big steps only
         found: dict[frozenset, tuple[tuple, list]] = {}
         for i, (ma, ta, da) in enumerate(cands):
             for mb, tb, db in cands[i + 1:]:

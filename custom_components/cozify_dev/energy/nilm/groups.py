@@ -20,6 +20,12 @@ ASK_MIN_KWH = 1.0    # a group is asked about only when it added up to this much
 SMALL_DAYS = 7       # a small load is asked about when it happened on this many days ...
 SMALL_KWH = 5.0      # ... and added up to this much energy in the window
 SMALL_ASKED = 2      # ... and at most this many small loads are asked about at a time (the ones with the most energy)
+CYCLE_DAYS = 5       # a cycling background device (a fridge, a freezer) is seen on this many days ...
+CYCLE_MIN_N = 20     # ... in at least this many events ...
+CYCLE_PERIOD_S = (600.0, 7200.0)    # ... with a period between ten minutes and two hours (a faster one is not a compressor) ...
+CYCLE_ROUND = 0.2    # ... and this share of its events by night (0-6) and this share by day (8-22): it never rests
+CYCLE_KWH = 1.0      # such a group is asked about from this much energy (a small load needs SMALL_KWH)
+CYCLE_ASKED = 3      # ... and at most this many of them at a time, besides the other small loads
 LIST_DAYS = 60       # unnamed events this old or newer are grouped (the ones the user keeps watching are, however old)
 
 
@@ -81,7 +87,7 @@ def ranked(found: list[tuple[list[dict], dict]], now: float, min_w: float, watch
     (two days or two runs) and the small loads are in one list, the most energy first; the recent one-offs follow,
     newest first. A group with an event the user keeps watching is always kept, after the others. Everything else is only
     counted: it is still named by a later teaching. Returns (to ask about, the watched ones)."""
-    back, small, once, kept = [], [], [], []
+    back, small, once, kept, cycle = [], [], [], [], []
     for g in found:
         s = g[1]
         if any(i in watched for i in s["ids"]):
@@ -89,14 +95,17 @@ def ranked(found: list[tuple[list[dict], dict]], now: float, min_w: float, watch
         elif s["kwh"] < ASK_MIN_KWH:
             continue
         elif s["power_typ"] < min_w:
-            if (s.get("days") or 0) >= SMALL_DAYS and s["kwh"] >= SMALL_KWH and s.get("rhythm") is not None:
+            if s.get("cycling") and s["kwh"] >= CYCLE_KWH:
+                cycle.append(g)
+            elif (s.get("days") or 0) >= SMALL_DAYS and s["kwh"] >= SMALL_KWH and s.get("rhythm") is not None:
                 small.append(g)
         elif recurring(s):
             back.append(g)
         elif now - s["last"] <= ONE_OFF_DAYS * 86400:
             once.append(g)
     small.sort(key=lambda g: -g[1]["kwh"])
-    first = sorted(back + small[:SMALL_ASKED], key=lambda g: -g[1]["kwh"])
+    cycle.sort(key=lambda g: -g[1]["kwh"])
+    first = sorted(back + small[:SMALL_ASKED] + cycle[:CYCLE_ASKED], key=lambda g: -g[1]["kwh"])
     once.sort(key=lambda g: -g[1]["last"])
     kept.sort(key=lambda g: -g[1]["kwh"])
     return first + once, kept
@@ -111,7 +120,15 @@ def _per_phase(members: list[dict]) -> list[int] | None:
     return [round(median(p[i] for p in shares)) for i in range(3)] if shares else None
 
 
-def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=None) -> dict:
+def cycling(s: dict) -> bool:
+    """A group that recurs day and night on most days with a regular period: a fridge, a freezer, a wine cooler."""
+    period = s.get("period_s") or s.get("gap_typ")
+    return bool((s.get("days") or 0) >= CYCLE_DAYS and s["n"] >= CYCLE_MIN_N and period
+                and CYCLE_PERIOD_S[0] <= period <= CYCLE_PERIOD_S[1]
+                and (s.get("night") or 0.0) >= CYCLE_ROUND and (s.get("daytime") or 0.0) >= CYCLE_ROUND)
+
+
+def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=None, hour=None) -> dict:
     """What one group looks like, in numbers: how many, over what period, how big and how long, how far apart.
     With its pattern also: runs, rhythm, plateau_s / pulse_s / period_s (medians over its runs, None where they mean
     nothing), kwh and, when `day` (a time to a local day) is given, the days it happened on."""
@@ -132,6 +149,10 @@ def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=No
         "days": len({day(t) for t in starts}) if day else None,
         "runs": None, "rhythm": None, "plateau_s": None, "pulse_s": None, "period_s": None, "run_s": None, "duty": None,
     }
+    if hour is not None and starts:
+        hours = [hour(t) for t in starts]
+        out["night"] = round(sum(1 for h in hours if h < 6) / len(hours), 2)
+        out["daytime"] = round(sum(1 for h in hours if 8 <= h < 22) / len(hours), 2)
     if pattern is not None:
         rs = pattern.runs
         out.update(
@@ -140,6 +161,7 @@ def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=No
             period_s=_med([r.period_s for r in rs if r.period_s is not None]),
             run_s=_med([r.last - r.first for r in rs]), duty=_med([r.duty for r in rs]),
             kwh=round(sum(r.kwh for r in rs), 3))
+    out["cycling"] = cycling(out)
     return out
 
 

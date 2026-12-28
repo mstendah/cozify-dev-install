@@ -284,6 +284,28 @@ import_teaching:
       required: false
       selector:
         text:
+unlabel_cycle:
+  name: Take back the name of an event
+  description: >-
+    Take back the name given to one event, or to a list of them (the ones you named, or an automatic one): they become
+    unknown again and are asked about or named again by what the learning knows now. What only they taught is
+    removed, the appliance's other teaching stays, and nothing is put on the rejected list. Measured events are refused.
+    Returns what changed.
+  fields:
+    cycle_id:
+      name: Event id
+      description: One event id, or a list of ids.
+      required: true
+      selector:
+        object:
+    entry_id:
+      name: Meter
+      description: >-
+        Optional. Which meter's appliance learning (its id, shown as learning_id on the learning status
+        sensor). Empty: the main meter's.
+      required: false
+      selector:
+        text:
 forget_teaching:
   name: Remove a taught appliance by name
   description: >-
