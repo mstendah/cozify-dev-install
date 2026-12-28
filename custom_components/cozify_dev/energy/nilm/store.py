@@ -505,6 +505,59 @@ class Store:
         return n
 
     @_locked
+    def name_stats(self, name: str) -> dict:
+        """What a name carries: how many events are named so, how many learned patterns (signatures) it has."""
+        ev = self.db.execute("SELECT COUNT(*) FROM cycles WHERE label=?", (name,)).fetchone()[0]
+        pat = self.db.execute("SELECT COUNT(*) FROM personal WHERE name=?", (name,)).fetchone()[0]
+        return {"events": int(ev), "patterns": int(pat)}
+
+    @_locked
+    def snapshot_names(self, names: list[str]) -> dict:
+        """Everything a rename, a merge or a delete of these names changes in the store, so that it can be put back exactly:
+        the events that carry the names (with how they were named), the days of use, the patterns, the measured-device names."""
+        marks = ",".join("?" * len(names))
+        return {
+            "names": list(names),
+            "cycles": [[r["id"], r["label"], r["label_src"], r["sig_id"], r["score"], r["status"]] for r in self.db.execute(
+                f"SELECT id, label, label_src, sig_id, score, status FROM cycles WHERE label IN ({marks})", names)],
+            "usage": [[r["day"], r["name"], r["kwh"], r["cost"]] for r in self.db.execute(
+                f"SELECT day, name, kwh, cost FROM usage WHERE name IN ({marks})", names)],
+            "personal": [dict(r) for r in self.db.execute(f"SELECT * FROM personal WHERE name IN ({marks})", names)],
+            "meters": [[r["entity"], r["name"]] for r in self.db.execute(f"SELECT * FROM meter_names WHERE name IN ({marks})", names)],
+            "rejected": [r[0] for r in self.db.execute(f"SELECT name FROM rejected WHERE name IN ({marks})", names)],
+        }
+
+    @_locked
+    def restore_snapshot(self, snap: dict) -> int:
+        """Put back what snapshot_names took: the events as they were named, the days of use, the patterns and device names.
+        Returns the number of events put back. Events that were named after the snapshot are not touched."""
+        names = snap["names"]
+        marks = ",".join("?" * len(names))
+        for cid, label, src, sig, score, status in snap["cycles"]:
+            self.db.execute("UPDATE cycles SET label=?, label_src=?, sig_id=?, score=?, status=? WHERE id=?",
+                            (label, src, sig, score, status, cid))
+        self.db.execute(f"DELETE FROM usage WHERE name IN ({marks})", names)
+        for day, name, kwh, cost in snap["usage"]:
+            self.db.execute("INSERT OR REPLACE INTO usage(day,name,kwh,cost) VALUES (?,?,?,?)", (day, name, kwh, cost))
+        for ent, name in snap["meters"]:
+            self.db.execute("INSERT OR REPLACE INTO meter_names VALUES (?,?)", (ent, name))
+        self.db.execute(f"DELETE FROM rejected WHERE name IN ({marks})", names)
+        for n in snap["rejected"]:
+            self.db.execute("INSERT OR IGNORE INTO rejected VALUES (?)", (n,))
+        self.db.commit()
+        return len(snap["cycles"])
+
+    @_locked
+    def restore_personal(self, snap: dict) -> None:
+        """After rebuild_personal: patterns of the snapshot that the events do not teach (taught elsewhere, or by a category) are put back."""
+        for row in snap["personal"]:
+            if self.db.execute("SELECT 1 FROM personal WHERE id=?", (row["id"],)).fetchone():
+                continue
+            cols = [c for c in row if row[c] is not None]
+            self.db.execute(f"INSERT OR IGNORE INTO personal({','.join(cols)}) VALUES ({','.join('?' * len(cols))})", [row[c] for c in cols])
+        self.db.commit()
+
+    @_locked
     def set_category(self, name: str, category: str) -> int:
         """The group of an appliance the user named; it decides the icon."""
         n = self.db.execute("UPDATE personal SET category=? WHERE name=?", (category, name)).rowcount

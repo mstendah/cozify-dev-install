@@ -544,6 +544,11 @@ class NilmRuntime:
         items = (self.store.note(TEACH_LOG) or {}).get("items") or []
         out = []
         for it in reversed(items[-limit:]):
+            if it.get("op"):                       # a rename or a delete of an appliance: Undo puts back what it changed
+                name = f"{it['data']['old']} → {it['name']}" if it["op"] == "rename" else it["name"]
+                out.append({"id": it["id"], "at": it["at"], "source": it["op"], "name": name, "n": len(it["ids"]),
+                            "from": it["from"], "to": it["to"], "undone": bool(it.get("undone")), "can_undo": not it.get("undone")})
+                continue
             live = 0
             if not it.get("undone"):
                 for i in it["ids"]:
@@ -560,13 +565,111 @@ class NilmRuntime:
         item = next((i for i in note.get("items") or [] if i["id"] == int(teach_id)), None)
         if item is None or item.get("undone"):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
-        got = await self.async_unlabel([int(i) for i in item["ids"]])
+        if item.get("op"):
+            got = await self._async_undo_manage(item)
+        else:
+            got = await self.async_unlabel([int(i) for i in item["ids"]])
         item["undone"] = True
         await self.hass.async_add_executor_job(self.store.set_note, TEACH_LOG, note)
         if self.tell.get("saved", {}).get("id") == item["id"]:
             self.tell = {"state": "idle", "assign": [], "names": [], "advice": ""}
             self._write_naming()
         return got
+
+    # --- rename and delete of an appliance, each with a line in the teachings and an Undo -----------------------------
+    async def async_manage_preview(self, name: str, new: str | None = None) -> dict:
+        """What Edit may do with an appliance and what it affects: how many events carry the name, how many learned patterns,
+        whether the new name already belongs to another appliance (then the two would be one)."""
+        stats = await self.hass.async_add_executor_job(self.store.name_stats, name)
+        known = self.appliances()
+        src = self.source(name) if name in known else None
+        fixed = self.is_charge_row(name) or name in self.metered_appliances() or name in self.thermal
+        return {"name": name, "source": src, "events": stats["events"], "patterns": stats["patterns"],
+                "can_rename": name in known and not self.is_charge_row(name),
+                "can_delete": src == "named" and not fixed,
+                "exists": bool(new) and new.strip() != name and new.strip() in known}
+
+    def _log_manage(self, op: str, name: str, old: str | None, snap: dict, meters: list, thermal: bool) -> dict:
+        """Executor: one line in the teachings for a rename or a delete, with all that Undo needs."""
+        ids = [c[0] for c in snap["cycles"]]
+        events = [r[0] for r in (self.store.get_cycle(i) for i in ids) if r]
+        note = self.store.note(TEACH_LOG) or {"items": [], "n": 0}
+        note["n"] = int(note.get("n", 0)) + 1
+        now = _now()
+        item = {"id": note["n"], "at": now, "source": op, "op": op, "name": name, "ids": ids,
+                "from": min((e.start for e in events), default=now), "to": max(((e.end or e.start) for e in events), default=now),
+                "undone": False, "data": {"old": old or name, "snap": snap, "meters": meters, "thermal": thermal}}
+        note["items"] = (note.get("items") or [])[-(TEACH_KEEP - 1):] + [item]
+        self.store.set_note(TEACH_LOG, note)
+        self.last_teaching = {k: item[k] for k in ("id", "source", "name", "from", "to")} | {"n": len(ids)}
+        return {"id": item["id"], "source": op, "n": len(ids), "from": item["from"], "to": item["to"]}
+
+    async def async_manage_rename(self, old: str, new: str, same: bool = False) -> dict:
+        """Save an appliance's edit: its new name and the make, model and type typed in the fields (what the old Rename button did).
+        A name another appliance already has joins the two, but only once the user has said that it is the same appliance
+        (same=True); until then the answer is {"ask": "same"} and nothing changes. A changed name is a line in the teachings."""
+        new = (new or "").strip() or old
+        prev = await self.async_manage_preview(old, new)
+        if not prev["can_rename"]:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="measured_name" if old in self._charge_labels else "pick_appliance")
+        if prev["exists"] and not same:
+            return {"ask": "same", "name": new}
+        job = self.hass.async_add_executor_job
+        edit = dict(self.editing) if self.editing.get("name") == old else None
+        line = None
+        if new != old:
+            snap = await job(self.store.snapshot_names, [old, new])
+            meters = [[m.entity_id, m.name] for m in self.meters.meters.values() if m.name == old]
+            thermal = old in self.thermal
+            await self.async_rename(old, new)
+            line = await job(self._log_manage, "rename", new, old, snap, meters, thermal)
+        if edit:                                          # make, model and type from the fields, as the Rename button saved them
+            kind = edit.get("type")
+            await self.async_save_details(new, edit.get("make"), edit.get("model"), old=old, kind=kind)
+            group = category_of_type(kind)
+            if group != "other" and group != self.appliances().get(new) and self.source(new) == "named":
+                await job(self._set_category, new, group)
+                await self.async_appliances_changed()
+            self.async_pick_edit(new)                     # its details stay open, under the new name
+        return {"done": "rename" if line else "details", "old": old, "new": new, "teaching": line}
+
+    async def async_manage_delete(self, name: str) -> dict:
+        """Delete an appliance the user named: its events are unknown again, its learned patterns go, the name is not guessed any more."""
+        prev = await self.async_manage_preview(name)
+        if not prev["can_delete"]:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="measured_name")
+        job = self.hass.async_add_executor_job
+        snap = await job(self.store.snapshot_names, [name])
+        await self.async_forget(name)
+        line = await job(self._log_manage, "delete", name, None, snap, [], False)
+        return {"done": "delete", "name": name, "events": prev["events"], "patterns": prev["patterns"], "teaching": line}
+
+    async def _async_undo_manage(self, item: dict) -> dict:
+        """Put back what a rename or a delete changed: the events as they were named, the days of use, the patterns, the names of measured devices."""
+        data, op, job = item["data"], item["op"], self.hass.async_add_executor_job
+        if op == "rename" and data["thermal"]:
+            await self.async_rename(item["name"], data["old"])          # a fridge seen in its own temperature: the name goes back
+            return {"unnamed": []}
+        def work() -> None:
+            self.store.restore_snapshot(data["snap"])
+            self.store.rebuild_personal()
+            self.store.restore_personal(data["snap"])
+            if op == "rename":
+                self.store.teaching_note("rename", item["name"], data["old"])
+            self.engine.refresh_personal()
+        await job(work)
+        for eid, name in data["meters"]:
+            m = self.meters.meters.get(eid)
+            if m is not None:
+                m.name = name
+                self._names[eid] = name
+        if op == "delete":
+            await job(self.store.allow, item["name"])
+            self._apply_rejected()
+        await self.async_appliances_changed()
+        if op == "rename" and self.editing.get("name") == item["name"]:
+            self.async_pick_edit(data["old"])             # the details that were open follow the name back
+        return {"unnamed": []}
 
     def _label_ids(self, ids: list[int], pick: int, name: str, category: str, source: str = "tap") -> None:
         """Executor: name events. One event is named as ever. A group is one answer about one pattern: the learning

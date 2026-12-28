@@ -105,7 +105,12 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
     meter_h: "House meter", no_hints: "No hints yet.",
-    fq_saved: "Saved {0} events as {1}, {2}, because {3}.", fq_saved1: "Saved 1 event as {1}, {2}, because {3}.", fq_undo: "Undo", fq_why_tap: "you tapped a name", fq_why_chat: "you answered in the chat", fq_why_statement: "you told it what was on", fq_why_notification: "you answered a notification", fq_why_service: "you ran an action", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
+    fq_saved: "Saved {0} events as {1}, {2}, because {3}.", fq_saved1: "Saved 1 event as {1}, {2}, because {3}.", fq_undo: "Undo", fq_why_tap: "you tapped a name", fq_why_chat: "you answered in the chat", fq_why_statement: "you told it what was on", fq_why_notification: "you answered a notification", fq_why_service: "you ran an action", fq_why_rename: "you renamed it", fq_why_delete: "you deleted it",
+    ed_save: "Save", ed_saved: "Saved.", ed_delete: "Delete {0}", ed_same_q: "“{0}” is already an appliance. Is it the same appliance?", ed_same_yes: "Yes, the same appliance", ed_no: "No",
+    ed_del_q: "Delete {0}? {1}. You can undo it.", ed_ev0: "No events are named so", ed_ev1: "1 event becomes unknown", ed_evn: "{0} events become unknown",
+    ed_pat0: "nothing learned goes", ed_pat1: "1 learned pattern goes", ed_patn: "{0} learned patterns go", ed_del_yes: "Delete", ed_cancel: "Cancel",
+    ed_renamed: "Renamed {0} to {1}.", ed_deleted: "Deleted {0}.", ed_undo: "Undo", ed_undone: "Put back.",
+    ed_title: "Edit", ed_desc: "Name, type, make and model", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
     d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
     d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
     d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
@@ -212,7 +217,12 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
-    fq_saved: "Sparade {0} händelser som {1}, {2}, eftersom {3}.", fq_saved1: "Sparade 1 händelse som {1}, {2}, eftersom {3}.", fq_undo: "Ångra", fq_why_tap: "du tryckte på ett namn", fq_why_chat: "du svarade i chatten", fq_why_statement: "du berättade vad som var på", fq_why_notification: "du svarade på en avisering", fq_why_service: "du körde en åtgärd", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
+    fq_saved: "Sparade {0} händelser som {1}, {2}, eftersom {3}.", fq_saved1: "Sparade 1 händelse som {1}, {2}, eftersom {3}.", fq_undo: "Ångra", fq_why_tap: "du tryckte på ett namn", fq_why_chat: "du svarade i chatten", fq_why_statement: "du berättade vad som var på", fq_why_notification: "du svarade på en avisering", fq_why_service: "du körde en åtgärd", fq_why_rename: "du bytte namn", fq_why_delete: "du tog bort den",
+    ed_save: "Spara", ed_saved: "Sparat.", ed_delete: "Ta bort {0}", ed_same_q: "”{0}” är redan en apparat. Är det samma apparat?", ed_same_yes: "Ja, samma apparat", ed_no: "Nej",
+    ed_del_q: "Ta bort {0}? {1}. Du kan ångra det.", ed_ev0: "Inga händelser har det namnet", ed_ev1: "1 händelse blir okänd", ed_evn: "{0} händelser blir okända",
+    ed_pat0: "inget inlärt försvinner", ed_pat1: "1 inlärt mönster försvinner", ed_patn: "{0} inlärda mönster försvinner", ed_del_yes: "Ta bort", ed_cancel: "Avbryt",
+    ed_renamed: "Bytte namn från {0} till {1}.", ed_deleted: "Tog bort {0}.", ed_undo: "Ångra", ed_undone: "Återställt.",
+    ed_title: "Redigera", ed_desc: "Namn, typ, märke och modell", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
     d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
     d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
     d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
@@ -321,7 +331,12 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
     meter_h: "Talon mittari", no_hints: "Ei vielä vihjeitä.",
-    fq_saved: "Tallennettu {0} tapahtumaa nimellä {1}, {2}, koska {3}.", fq_saved1: "Tallennettu 1 tapahtuma nimellä {1}, {2}, koska {3}.", fq_undo: "Kumoa", fq_why_tap: "napautit nimeä", fq_why_chat: "vastasit chatissa", fq_why_statement: "kerroit mikä oli päällä", fq_why_notification: "vastasit ilmoitukseen", fq_why_service: "ajoit toiminnon", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
+    fq_saved: "Tallennettu {0} tapahtumaa nimellä {1}, {2}, koska {3}.", fq_saved1: "Tallennettu 1 tapahtuma nimellä {1}, {2}, koska {3}.", fq_undo: "Kumoa", fq_why_tap: "napautit nimeä", fq_why_chat: "vastasit chatissa", fq_why_statement: "kerroit mikä oli päällä", fq_why_notification: "vastasit ilmoitukseen", fq_why_service: "ajoit toiminnon", fq_why_rename: "nimesit sen uudelleen", fq_why_delete: "poistit sen",
+    ed_save: "Tallenna", ed_saved: "Tallennettu.", ed_delete: "Poista {0}", ed_same_q: "”{0}” on jo laite. Onko se sama laite?", ed_same_yes: "Kyllä, sama laite", ed_no: "Ei",
+    ed_del_q: "Poistetaanko {0}? {1}. Voit perua sen.", ed_ev0: "Mitään tapahtumaa ei ole nimetty niin", ed_ev1: "1 tapahtuma muuttuu tuntemattomaksi", ed_evn: "{0} tapahtumaa muuttuu tuntemattomaksi",
+    ed_pat0: "mitään opittua ei poistu", ed_pat1: "1 opittu malli poistuu", ed_patn: "{0} opittua mallia poistuu", ed_del_yes: "Poista", ed_cancel: "Peruuta",
+    ed_renamed: "Nimi {0} vaihdettu: {1}.", ed_deleted: "Poistettu: {0}.", ed_undo: "Kumoa", ed_undone: "Palautettu.",
+    ed_title: "Muokkaa", ed_desc: "Nimi, tyyppi, merkki ja malli", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
     d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
     d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
     d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
@@ -403,7 +418,7 @@ function teachLine(L, lang, t) {
   const why = L["why_" + (t.source === "recognised automatically" ? "auto" : t.source)] || L.why_tap || "";
   return (t.n === 1 ? L.saved1 : L.saved).split("{0}").join(String(t.n)).split("{1}").join(t.name).split("{2}").join(teachTimes(t, lang)).split("{3}").join(why);
 }
-function teachLabels(l) { return Object.fromEntries(["saved", "saved1", "undo", "why_tap", "why_chat", "why_statement", "why_notification", "why_service", "why_auto", "recent", "recent_d", "recent_none", "undone", "events", "events1"].map((k) => [k, T(l, "fq_" + k)])); }
+function teachLabels(l) { return Object.fromEntries(["saved", "saved1", "undo", "why_tap", "why_chat", "why_statement", "why_notification", "why_service", "why_auto", "why_rename", "why_delete", "recent", "recent_d", "recent_none", "undone", "events", "events1"].map((k) => [k, T(l, "fq_" + k)])); }
 function sizeKey(w) { return w < 300 ? "fq_small" : w > 2000 ? "fq_large" : "fq_medium"; }
 
 // --- luxury building blocks (custom:button-card, styles inline) ----------------
@@ -778,7 +793,7 @@ function askLabels(l) {
           undo: T(l, "ch_undo"), undone: T(l, "ch_undone"), skipped: T(l, "ch_skipped") };
 }
 
-function detailSection(e, l, inline) {
+function detailSection(e, l, inline, entryId) {
   if (!e.nilm_edit) return [];
   const comma = DEC;
   const press = (id, confirmation) => ({ action: "perform-action", perform_action: "button.press", target: { entity_id: id },
@@ -835,27 +850,26 @@ function detailSection(e, l, inline) {
     const src = `(states['${e.nilm_edit}'] ? states['${e.nilm_edit}'].attributes.source : null)`;
     const only = (card, when) => { card.triggers_update = [e.nilm_edit];
       card.styles.card.push({ display: `[[[ return ${when} ? 'block' : 'none'; ]]]` }); return card; };
-    const mine = `(${src} === 'named' || ${src} === 'recognised')`;       // not measured by a device
     // short: the summary above, then "It is right" / "Wrong" for a guess; the name, make, model and type are behind one Edit row
     const editing = [
       ...(e.nilm_edit_name ? [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit_name, state_not: "unavailable" }],
         card: { type: "entities", show_header_toggle: false, entities: [{ entity: e.nilm_edit_name, name: T(l, "fix_new") }] } }] : []),
-      // make and model can be added to every appliance, also one that cannot be renamed (seen in its own temperature)
-      ...(e.nilm_edit_make ? [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit_make, state_not: "unavailable" }],
-        card: { type: "entities", show_header_toggle: false, entities: [{ entity: e.nilm_edit_make, name: T(l, "fix_make") },
-          ...(e.nilm_edit_model ? [{ entity: e.nilm_edit_model, name: T(l, "fix_model") }] : [])] } }] : []),
       ...(e.nilm_edit_type ? [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit_type, state_not: "unavailable" }],
         card: { type: "entities", show_header_toggle: false, entities: [{ entity: e.nilm_edit_type, name: T(l, "fix_type") }] } }] : []),
       ...(e.nilm_edit_type && e.nilm_edit_type_custom ? [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit_type, state: "other" }],
         card: { type: "entities", show_header_toggle: false, entities: [{ entity: e.nilm_edit_type_custom, name: T(l, "fix_type_custom") }] } }] : []),
+      // make and model can be added to every appliance, also one that cannot be renamed (seen in its own temperature)
+      ...(e.nilm_edit_make ? [{ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit_make, state_not: "unavailable" }],
+        card: { type: "entities", show_header_toggle: false, entities: [{ entity: e.nilm_edit_make, name: T(l, "fix_make") },
+          ...(e.nilm_edit_model ? [{ entity: e.nilm_edit_model, name: T(l, "fix_model") }] : [])] } }] : []),
       ...(e.nilm_edit_make ? [full({ type: "markdown", text_only: true, content: `<font color="gray">${T(l, "fix_hint")}</font>` })] : []),
-      { type: "grid", columns: 2, square: false, cards: [
-        only(luxButton({ name: T(l, "fix_rename"), icon: "mdi:rename", rgb: "77,182,172", tap_action: press(e.nilm_rename) }), `(${mine} || ${src} === 'measured' || ${src} === 'derived')`),
-        only(luxButton({ name: T(l, "fix_remove"), icon: "mdi:delete-outline", rgb: "239,83,80", tap_action: press(e.nilm_forget, T(l, "fix_remove_q")) }), `${src} === 'named'`)] }];
+      ...(entryId ? [{ type: `custom:${TYPE}-edit-card`, entry_id: entryId, entities: { pick: e.nilm_edit, name: e.nilm_edit_name }, labels: editLabels(l) }] : [])];
     cards.push({ type: "conditional", conditions: [picked], card: { type: "vertical-stack", cards: [
       only(luxButton({ name: T(l, "fix_confirm"), icon: "mdi:check-decagram", rgb: "102,187,106", tap_action: press(e.nilm_confirm) }), `${src} === 'recognised'`),
       only(luxButton({ name: T(l, "fix_wrong"), icon: "mdi:close-octagon-outline", rgb: "239,83,80", tap_action: press(e.nilm_forget, T(l, "fix_wrong_q")) }), `${src} === 'recognised'`),
-      { type: `custom:${TYPE}-fold-card`, label: T(l, "fix_edit"), icon: "mdi:pencil-outline", cards: editing }] } });
+      { type: `custom:${TYPE}-fold-card`, label: T(l, "ed_title"), desc: T(l, "ed_desc"), icon: "mdi:pencil-outline", cards: editing }] } });
+    // what was just saved or deleted, one line with Undo; outside the picked appliance's details, since a deleted appliance is gone from them
+    if (entryId) cards.push({ type: `custom:${TYPE}-edit-card`, role: "result", entry_id: entryId, entities: { pick: e.nilm_edit }, labels: editLabels(l) });
   }
   if (e.nilm_ask && e.nilm_ask_go && e.nilm_pick) {
     cards.push({ type: "conditional", conditions: [picked, { condition: "state", entity: e.nilm_ask_go, state_not: "unavailable" }], card: {
@@ -874,7 +888,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     ? [{ type: `custom:${TYPE}-tiles-card`, grid_options: { columns: "full", rows: "auto" }, appliances: m.appliances, names: Object.fromEntries(m.appliances.map((id) => [id, labelOf(hass, id, 22)])), period: e.nilm_period, edit: e.nilm_edit, dec: DEC,
       labels: { today: T(l, "flow_total"), week: T(l, "flow_week"), month: T(l, "flow_month"), all: T(l, "f_all"), running: T(l, "f_running"), guesses: T(l, "f_guess"),
         runningNow: T(l, "running_w"), off: T(l, "off_w"), standby: T(l, "standby_w"), none: T(l, "t_none"), wait: T(l, "t_wait"), noneOn: T(l, "t_none_on"), noneGuess: T(l, "t_none_guess"),
-        unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") }, detail: detailSection(e, l, true) }]
+        unusedToday: T(l, "unused_today"), unusedWeek: T(l, "unused_week"), unusedMonth: T(l, "unused_month") }, detail: detailSection(e, l, true, m.entry_id) }]
     : [{ type: "markdown", content: T(l, "none_named") }];
   const dayone = m.entry_id ? [{ type: `custom:${TYPE}-dayone-card`, entry_id: m.entry_id, comma, grid_options: { columns: "full", rows: "auto" },
     labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^(d1_|ao_|sh_|pg_gain$)/.test(k)).map((k) => [k.replace(/^d1_|^pg_/, ""), T(l, k)])) }] : [];
@@ -887,7 +901,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   // The appliances come first: what the person came to see. The summaries sit below as closed rows that open on a tap, once there
   // is something to look at above them; on a fresh install (nothing named yet) they stay open, as the first thing to read.
   const folded = (label, icon, cards) => (m.appliances.length && cards.length ? [{ type: `custom:${TYPE}-fold-card`, grid_options: { columns: "full", rows: "auto" }, label, icon, cards: cards.map((c) => ({ ...c, folded: true })) }] : cards);
-  sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...progress(true), ...(m.appliances.length ? [] : detailSection(e, l)),
+  sections.push({ type: "grid", cards: [heading(T(l, "running"), "mdi:home-lightning-bolt"), ...named, ...progress(true), ...(m.appliances.length ? [] : detailSection(e, l, false, m.entry_id)),
     ...folded(T(l, "d1_title"), "mdi:home-analytics", dayone), ...folded(T(l, "eu_title"), "mdi:cash-multiple", eurosCard), ...pairingCard] });
 
   const naming = [];
@@ -2930,6 +2944,74 @@ class CozifyTeachingsCard extends HTMLElement {
   }
 }
 if (!customElements.get(`${TYPE}-teachings-card`)) customElements.define(`${TYPE}-teachings-card`, CozifyTeachingsCard);
+
+// Edit one appliance: save its name (a name another appliance has asks first whether it is the same one), or delete it. What is saved is
+// said in one line right here with Undo, and is also a line in the recent teachings.
+function editLabels(l) { return Object.fromEntries(["save", "saved", "delete", "same_q", "same_yes", "no", "del_q", "ev0", "ev1", "evn", "pat0", "pat1", "patn", "del_yes", "cancel", "renamed", "deleted", "undo", "undone"].map((k) => [k, T(l, "ed_" + k)])); }
+const MANAGE_WS = `${DOMAIN}/energy_manage`;
+const EDIT_LAST = {};                                   // what was last saved or deleted, per entry: the "result" card shows it, also when the appliance is gone
+class CozifyEditCard extends HTMLElement {
+  setConfig(config) { this._c = config; this._s = this._s || { mode: "idle", prev: null, name: null }; this._result = config.role === "result"; if (!this._on) { this._on = () => { if (!this._result && this._s.name) this._preview(); this._paint(); }; window.addEventListener("cozify-edit-result", this._on); } }
+  disconnectedCallback() { if (this._on) { window.removeEventListener("cozify-edit-result", this._on); this._on = null; } }
+  getCardSize() { return 1; }
+  set hass(hass) {
+    this._hass = hass;
+    const pick = (hass.states[(this._c.entities || {}).pick] || {}).state, name = pick && pick !== "–" ? pick : null;
+    if (this._result) {                                 // another appliance picked: the line about the last change is old news
+      const last = EDIT_LAST[this._c.entry_id];
+      if (last && name && !last.names.includes(name) && last.seenPick !== name) { delete EDIT_LAST[this._c.entry_id]; }
+      else if (last && !last.seenPick) last.seenPick = name || "";
+      this._paint(); return;
+    }
+    if (name !== this._s.name) { this._s = { mode: "idle", prev: null, name, msg: null }; if (name) this._preview(); }
+    this._paint();
+  }
+  _newName() { const st = this._hass && this._hass.states[(this._c.entities || {}).name]; const v = st && st.state; return v && v !== "unknown" && v !== "unavailable" ? String(v).trim() : ""; }
+  async _ws(msg) { return this._hass.callWS({ type: MANAGE_WS, entry_id: this._c.entry_id, ...msg }); }
+  async _preview() { const nm = this._s.name; try { const p = await this._ws({ op: "preview", name: nm }); if (this._s.name === nm) { this._s.prev = p; this._paint(); } } catch (err) { /* the buttons stay hidden */ } }
+  _say(line, teaching, names) { EDIT_LAST[this._c.entry_id] = { line, teaching, names, undone: false, seenPick: undefined }; window.dispatchEvent(new CustomEvent("cozify-edit-result")); }
+  async _do(fn) { if (this._busy) return; this._busy = true; try { await fn(); } catch (err) { this._s.msg = String(err && err.message || err); this._s.mode = "idle"; } this._busy = false; this._paint(); }
+  _save(same) { return this._do(async () => {
+    const nm = this._s.name, nw = this._newName() || nm;
+    const r = await this._ws({ op: "rename", name: nm, new: nw, same: !!same });
+    if (r.ask) { this._s.mode = "same"; this._s.other = r.name; this._s.msg = null; return; }
+    this._s.mode = "idle"; this._s.name = nw; this._s.prev = null;
+    this._say(r.done === "rename" ? this._c.labels.renamed.replace("{0}", nm).replace("{1}", nw) : this._c.labels.saved, r.done === "rename" && r.teaching ? r.teaching.id : null, [nm, nw]);
+    this._preview(); }); }
+  _delete() { return this._do(async () => { const nm = this._s.name, r = await this._ws({ op: "delete", name: nm });
+    this._s = { mode: "idle", prev: null, name: nm, msg: null }; this._say(this._c.labels.deleted.replace("{0}", r.name), r.teaching && r.teaching.id, [nm]); }); }
+  async _undo() { const last = EDIT_LAST[this._c.entry_id]; if (!last || this._busy) return; this._busy = true;
+    try { await this._hass.callWS({ type: TEACH_WS, entry_id: this._c.entry_id, op: "undo", teaching: last.teaching }); last.line = this._c.labels.undone; last.teaching = null; last.undone = true; } catch (err) { /* stays as it was */ }
+    this._busy = false; window.dispatchEvent(new CustomEvent("cozify-edit-result")); }
+  _paint() {
+    const L = this._c.labels, s = this._s, p = s.prev;
+    let html = "";
+    const btn = (attr, label, strong) => `<div role="button" tabindex="0" ${attr} style="${BTN};flex:1 1 140px;justify-content:center;${strong ? "border-color:rgba(100,181,246,0.95)" : ""}">${hhEsc(label)}</div>`;
+    const row = (inner) => `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${inner}</div>`;
+    if (this._result) {
+      const last = EDIT_LAST[this._c.entry_id];
+      html = last ? `<div style="font-size:14px;line-height:1.4">${hhEsc(last.line)}</div>` + (last.teaching ? row(btn("data-undo", L.undo, true)) : "") : "";
+    } else if (!s.name || !p) { html = ""; }
+    else if (s.mode === "same") {
+      html = `<div style="font-size:14px;line-height:1.4">${hhEsc(L.same_q.replace("{0}", s.other))}</div>` + row(btn("data-same", L.same_yes, true) + btn("data-no", L.no, false));
+    } else if (s.mode === "sure") {
+      const ev = p.events === 0 ? L.ev0 : p.events === 1 ? L.ev1 : L.evn.replace("{0}", p.events), pat = p.patterns === 0 ? L.pat0 : p.patterns === 1 ? L.pat1 : L.patn.replace("{0}", p.patterns);
+      html = `<div style="font-size:14px;line-height:1.4">${hhEsc(L.del_q.replace("{0}", s.name).replace("{1}", ev + ", " + pat))}</div>` + row(btn("data-del-yes", L.del_yes, true) + btn("data-no", L.cancel, false));
+    } else if (p.can_rename || p.can_delete) {
+      html = row((p.can_rename ? btn("data-save", L.save, true) : "") + (p.can_delete ? btn("data-del", L.delete.replace("{0}", s.name), false) : "")) +
+        (s.msg ? `<div style="font-size:13px;opacity:.8;margin-top:6px">${hhEsc(s.msg)}</div>` : "");
+    }
+    const frame = html ? `<ha-card style="padding:12px 14px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">${html}</ha-card>` : "";
+    if (frame === this._last) return;
+    this._last = frame; this.innerHTML = frame;
+    const on = (sel, fn) => this.querySelectorAll(sel).forEach((el) => { const go = () => fn(); el.addEventListener("click", go); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }); });
+    on("[data-save]", () => this._save(false)); on("[data-same]", () => this._save(true));
+    on("[data-del]", () => { this._s.mode = "sure"; this._paint(); });
+    on("[data-del-yes]", () => this._delete()); on("[data-undo]", () => this._undo());
+    on("[data-no]", () => { this._s.mode = "idle"; this._paint(); });
+  }
+}
+if (!customElements.get(`${TYPE}-edit-card`)) customElements.define(`${TYPE}-edit-card`, CozifyEditCard);
 
 
 // --- the third top tile: what today has cost so far, as a gauge against a usual day (the average of the last 7 whole days

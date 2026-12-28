@@ -38,6 +38,7 @@ WS_TELL = f"{DOMAIN}/energy_tell"
 WS_REPORT = f"{DOMAIN}/energy_report"
 WS_DAYONE = f"{DOMAIN}/energy_dayone"
 WS_TEACHINGS = f"{DOMAIN}/energy_teachings"
+WS_MANAGE = f"{DOMAIN}/energy_manage"
 WS_SHARE = f"{DOMAIN}/energy_share"
 WS_TURNON = f"{DOMAIN}/energy_turnon"
 WS_EUROS = f"{DOMAIN}/energy_euros"
@@ -59,6 +60,7 @@ async def async_setup_dashboard(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_report)
     websocket_api.async_register_command(hass, ws_dayone)
     websocket_api.async_register_command(hass, ws_teachings)
+    websocket_api.async_register_command(hass, ws_manage)
     websocket_api.async_register_command(hass, ws_share)
     websocket_api.async_register_command(hass, ws_turnon)
     websocket_api.async_register_command(hass, ws_euros)
@@ -480,6 +482,36 @@ async def ws_pairing(hass, connection, msg) -> None:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
         return
     connection.send_result(msg["id"], rt.pairing_view())
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_MANAGE,
+    vol.Required("entry_id"): str,
+    vol.Required("op"): vol.In(["preview", "rename", "delete"]),
+    vol.Required("name"): str,
+    vol.Optional("new"): str,
+    vol.Optional("same", default=False): bool,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def ws_manage(hass, connection, msg) -> None:
+    """Edit one appliance: what a change affects (preview), save a new name (a name another appliance has asks first whether it is
+    the same appliance), or delete it. Rename and delete are lines in the recent teachings and can be undone there."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    try:
+        if msg["op"] == "rename":
+            out = await rt.async_manage_rename(msg["name"], msg.get("new", ""), msg["same"])
+        elif msg["op"] == "delete":
+            out = await rt.async_manage_delete(msg["name"])
+        else:
+            out = await rt.async_manage_preview(msg["name"], msg.get("new"))
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], out)
 
 
 @websocket_api.websocket_command({
