@@ -48,14 +48,14 @@ const STR = {
     g_power: "Plugs and power", g_pressure: "Air pressure", g_other: "Other", st_clear: "Clear", st_motion: "Motion", st_wet: "Leak", st_dry: "Dry", st_smoke: "Smoke", st_ok: "OK",
     home: "Overview", sensors: "Sensors", rules: "Rules", tech: "Technology", diagnostics: "Diagnostics",
     other: "Other", scenes: "Scenes", lights_on: "Lights", power_now: "Power", offline: "Offline",
-    all_ok: "all reachable", of_devices: "of {0} devices", of_lights: "of {0} lights", sockets: "metering devices",
+    all_ok: "all reachable", all_else_ok: "Everything else works", of_devices: "of {0} devices", of_lights: "of {0} lights", sockets: "metering devices",
     on: "On", off: "Off", open: "Open", closed: "Closed", opening: "Opening", closing: "Closing",
     heating: "Heating", cooling: "Cooling", idle: "Idle", unavailable: "Unavailable",
     no_controls: "Nothing to control here. The measurements are on the Sensors tab.",
     no_sensors: "No sensors found.", no_rules: "No rules on this hub.",
     rules_help: "Rules run in the hub itself, also when Home Assistant is down. Switching one off here switches it off in the hub.",
     read_only: "View only", read_only_note: "This hub is view only: the dashboard shows states but cannot control anything. Allow control under Settings.",
-    settings: "Settings", set_features: "Features", set_more: "More", read_only_d: "View only blocks all writes to the hub. Reading still works. Tap to change.",
+    settings: "Settings", set_features: "Features", set_more: "More", read_only_d: "Devices can be seen but not controlled from here. Tap to allow control.", control_allowed_d: "You can control devices from here. Tap for view only.",
     set_configure: "Change settings", set_configure_d: "Address, entity names, curtain direction", report_problem_d: "A finished mail to support", set_repairs: "Notices and repairs",
     set_repairs_d: "Things that need your attention", set_note: "Changing between control allowed and view only reloads the integration for a moment.",
     hub: "Hub", host: "Address", connection: "Connection", access_mode: "Access", version: "Firmware", spec_revision: "API revision",
@@ -79,14 +79,14 @@ const STR = {
     g_power: "Eluttag och effekt", g_pressure: "Lufttryck", g_other: "Övrigt", st_clear: "Lugnt", st_motion: "Rörelse", st_wet: "Läckage", st_dry: "Torrt", st_smoke: "Rök", st_ok: "OK",
     home: "Översikt", sensors: "Sensorer", rules: "Regler", tech: "Teknik", diagnostics: "Diagnostik",
     other: "Övrigt", scenes: "Scener", lights_on: "Lampor", power_now: "Effekt", offline: "Offline",
-    all_ok: "alla nåbara", of_devices: "av {0} enheter", of_lights: "av {0} lampor", sockets: "mätande enheter",
+    all_ok: "alla nåbara", all_else_ok: "Allt annat fungerar", of_devices: "av {0} enheter", of_lights: "av {0} lampor", sockets: "mätande enheter",
     on: "På", off: "Av", open: "Öppen", closed: "Stängd", opening: "Öppnas", closing: "Stängs",
     heating: "Värmer", cooling: "Kyler", idle: "Vilar", unavailable: "Ej tillgänglig",
     no_controls: "Inget att styra här. Mätvärdena finns under fliken Sensorer.",
     no_sensors: "Inga sensorer hittades.", no_rules: "Inga regler på den här hubben.",
     rules_help: "Reglerna körs i själva hubben, även när Home Assistant är nere. Stänger du av en här stängs den av i hubben.",
     read_only: "Endast visning", read_only_note: "Hubben är endast visande: panelen visar lägen men kan inte styra något. Tillåt styrning under Inställningar.",
-    settings: "Inställningar", set_features: "Funktioner", set_more: "Mer", read_only_d: "Endast visning blockerar alla skrivningar till hubben. Läsning fungerar som vanligt. Tryck för att ändra.",
+    settings: "Inställningar", set_features: "Funktioner", set_more: "Mer", read_only_d: "Enheter kan ses men inte styras härifrån. Tryck för att tillåta styrning.", control_allowed_d: "Du kan styra enheter härifrån. Tryck för endast visning.",
     set_configure: "Ändra inställningar", set_configure_d: "Adress, entitetsnamn, gardinriktning", report_problem_d: "Ett färdigt mejl till supporten", set_repairs: "Meddelanden och reparationer",
     set_repairs_d: "Sådant som behöver din uppmärksamhet", set_note: "När du växlar mellan styrning tillåten och endast visning laddas integrationen om en kort stund.",
     hub: "Hubb", host: "Adress", connection: "Anslutning", access_mode: "Åtkomst", version: "Programversion", spec_revision: "API-revision",
@@ -110,14 +110,14 @@ const STR = {
     g_power: "Pistorasiat ja teho", g_pressure: "Ilmanpaine", g_other: "Muut", st_clear: "Rauhallinen", st_motion: "Liikettä", st_wet: "Vuoto", st_dry: "Kuiva", st_smoke: "Savu", st_ok: "OK",
     home: "Yleiskatsaus", sensors: "Anturit", rules: "Säännöt", tech: "Tekniikka", diagnostics: "Diagnostiikka",
     other: "Muut", scenes: "Tilanteet", lights_on: "Valot", power_now: "Teho", offline: "Ei yhteyttä",
-    all_ok: "kaikki tavoitettavissa", of_devices: "/ {0} laitetta", of_lights: "/ {0} valoa", sockets: "mittaavaa laitetta",
+    all_ok: "kaikki tavoitettavissa", all_else_ok: "Kaikki muu toimii", of_devices: "/ {0} laitetta", of_lights: "/ {0} valoa", sockets: "mittaavaa laitetta",
     on: "Päällä", off: "Pois", open: "Auki", closed: "Kiinni", opening: "Avautuu", closing: "Sulkeutuu",
     heating: "Lämmittää", cooling: "Jäähdyttää", idle: "Lepää", unavailable: "Ei saatavilla",
     no_controls: "Täällä ei ole ohjattavaa. Mittaukset ovat Anturit-välilehdellä.",
     no_sensors: "Antureita ei löytynyt.", no_rules: "Tässä keskittimessä ei ole sääntöjä.",
     rules_help: "Säännöt toimivat keskittimessä, myös kun Home Assistant ei ole käynnissä. Kun kytket säännön pois tästä, se kytkeytyy pois keskittimessä.",
     read_only: "Vain katselu", read_only_note: "Keskitin on vain katselutilassa: näkymä näyttää tilat mutta ei voi ohjata mitään. Salli ohjaus Asetukset-välilehdellä.",
-    settings: "Asetukset", set_features: "Toiminnot", set_more: "Lisää", read_only_d: "Vain katselu estää kaiken kirjoittamisen keskittimeen. Lukeminen toimii edelleen. Vaihda napauttamalla.",
+    settings: "Asetukset", set_features: "Toiminnot", set_more: "Lisää", read_only_d: "Laitteita voi katsoa mutta ei ohjata täältä. Napauta salliaksesi ohjauksen.", control_allowed_d: "Voit ohjata laitteita täältä. Napauta vain katselua varten.",
     set_configure: "Muuta asetuksia", set_configure_d: "Osoite, entiteettien nimet, verhojen suunta", report_problem_d: "Valmis viesti tukeen", set_repairs: "Ilmoitukset ja korjaukset",
     set_repairs_d: "Asiat, jotka tarvitsevat huomiotasi", set_note: "Kun vaihdetaan ohjaus sallittu- ja vain katselu -tilan välillä, integraatio latautuu hetkeksi uudelleen.",
     hub: "Keskitin", host: "Osoite", connection: "Yhteys", access_mode: "Käyttö", version: "Laiteohjelmisto", spec_revision: "API-versio",
@@ -628,10 +628,13 @@ function homeView(h, l, lux, hass, advanced) {
     const controls = devices.flatMap((d) => controlsOf(d, h.read_only).map(([k, id]) => [k, id, d.name, isPlug(d)]));
     if (controls.length) rooms.push({ area, devices, controls, shown: controls.filter(([, id]) => answers(id)).length });
   }
+  // only lamps that answer when the page is built count (the others may be switched off at the wall)
+  const lampsOf = (r) => r.devices.filter((d) => d.entities.light && answers(d.entities.light)).length;
   const bundles = [], later = [];
   for (const r of rooms) {
     if (!r.shown) { later.push(r); continue; }       // nothing visible now: a section of its own at the end, shown when a tile appears
-    if (!lux || r.shown > 3) { bundles.push({ rooms: [r], size: 99 }); continue; }
+    // a room with two or more lamps has its own section, so that "All off" has room for its words
+    if (!lux || r.shown > 3 || lampsOf(r) >= 2) { bundles.push({ rooms: [r], size: 99 }); continue; }
     const fit = bundles.find((b) => b.size + r.shown <= 3);
     if (fit) { fit.rooms.push(r); fit.size += r.shown; } else bundles.push({ rooms: [r], size: r.shown });
   }
@@ -644,14 +647,12 @@ function homeView(h, l, lux, hass, advanced) {
         visibility: [{ condition: "state", entity: id, state_not: "unavailable" }] }] : [];
     });
     const lamps = devices.map((d) => d.entities.light).filter(Boolean);
-    const withAllOff = lux && !h.read_only && lamps.length > 0;
-    // a room that shares its section has the All off button as a heading badge (an icon); a room of its own has the chip
-    if (withAllOff && !alone) badges.push({ type: "entity", entity: lamps[0], icon: "mdi:lightbulb-off-outline", show_state: false, show_icon: true, color: "amber",
-      tap_action: allOffAction(lamps), visibility: [{ condition: "or", conditions: lamps.map((id) => ({ condition: "state", entity: id, state: "on" })) }] });
+    // "All off" only for two or more lamps, and always as a button with its words (never a lone icon)
+    const withAllOff = lux && !h.read_only && alone && r.devices.filter((d) => d.entities.light && answers(d.entities.light)).length >= 2;
     const icon = roomIcon((devices.find((d) => d.area_icon) || {}).area_icon, (devices.find((d) => d.room_type) || {}).room_type, area);
     const head = heading(area, icon, badges);
     const columns = alone ? (withAllOff ? 8 : 12) : 4 * r.shown;
-    return [{ ...head, grid_options: { columns, rows: "auto" } }, ...(withAllOff && alone ? [allOffCard(lamps, l)] : [])];
+    return [{ ...head, grid_options: { columns, rows: "auto" } }, ...(withAllOff ? [allOffCard(lamps, l)] : [])];
   };
   const tiles = (r) => r.controls.map(([k, id, name, plug]) => whenAvailable(
     lux ? sized(controlTile(k, id, name, l, h.read_only, plug), 4) : sized(plainControl(k, id, name), 6), id));
@@ -693,7 +694,9 @@ function sensorGroups(h, l) {
     for (const d of h.devices) {
       const room = d.area || "";
       const main = !isProductName(d.name) || !room ? d.name : room;
-      const small = main === d.name ? room : "";
+      // the room as small text, unless the device name already says it (case and accents ignored)
+      const fold = (t) => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const small = main === d.name && !(room && fold(d.name).includes(fold(room))) ? room : "";
       const usable = keys.filter((k) => d.entities[k]);
       const first = usable[0];
       if (!first) continue;
@@ -806,7 +809,9 @@ function luxPanel({ entity, update, htmlJs, rgbJs }) {
   return {
     type: "custom:button-card", entity, triggers_update: update, show_name: false, show_icon: false, show_state: false,
     tap_action: { action: "none" }, hold_action: { action: "none" },
-    custom_fields: { body: `[[[ ${htmlJs} ]]]` },
+    custom_fields: { body: `[[[ const __h = (() => { ${htmlJs} })(); return __h ? '<div class="cz">' + __h + '</div>' : __h; ]]]` },
+    // the last row of a list has no divider under it (no empty line at the bottom of the card)
+    extra_styles: ".cz > div:last-child { border-bottom: none !important; margin-bottom: 0 !important; }",
     styles: {
       card: [{ padding: "14px 16px" }, { "border-radius": RADIUS },
         { background: OFF_BG },
@@ -886,7 +891,8 @@ function settingsView(h, l, lux, problemReport) {
   const integration = `/config/integrations/integration/${DOMAIN}`;
   const on = T(l, "on"), off = T(l, "off");
   const switches = h.hub.read_only ? [lux
-    ? luxButton({ entity: h.hub.read_only, icon: "mdi:lock-outline", rgb: "100,181,246", desc: T(l, "read_only_d"),
+    ? luxButton({ entity: h.hub.read_only, icon: "mdi:lock-outline", rgb: "100,181,246",
+      desc: `[[[ return entity.state === 'on' ? ${JSON.stringify(T(l, "read_only_d"))} : ${JSON.stringify(T(l, "control_allowed_d"))}; ]]]`,
       // the switch is "read-only": on = view only, off = control allowed. Changing it asks first, in both directions.
       nameJs: `(entity.state === 'on' ? ${JSON.stringify(T(l, "view_only"))} : ${JSON.stringify(T(l, "control_allowed"))})`,
       tap_action: { action: "toggle", confirmation: { text: `[[[ return entity.state === 'on' ? ${JSON.stringify(T(l, "confirm_unlock"))} : ${JSON.stringify(T(l, "confirm_lock"))}; ]]]` } } })
@@ -952,7 +958,7 @@ function luxDiagnosticsView(h, l, problemReport) {
   const devs = h.devices.filter((d) => d.entities.reachable || d.entities.battery_low)
     .map((d) => ({ n: html(d.name), a: html(d.area || T(l, "other")), r: d.entities.reachable || null, b: d.entities.battery_low || null, lamp: !!d.entities.light, app: isPhoneApp(d) }));
   const update = devs.flatMap((d) => [d.r, d.b]).filter(Boolean);
-  const L = { battery: `${T(l, "battery")} ${T(l, "battery_low")}`, none: T(l, "no_problems"), lamps: T(l, "lamps_title"), note: T(l, "lamps_note"),
+  const L = { battery: `${T(l, "battery")} ${T(l, "battery_low")}`, none: T(l, "no_problems"), problems: T(l, "problems"), rest: T(l, "all_else_ok"), lamps: T(l, "lamps_title"), note: T(l, "lamps_note"),
     all: T(l, "all_devices") };
   const common = `${PANEL_JS}
     const D = ${JSON.stringify(devs)}, L = ${JSON.stringify(L)};
@@ -962,6 +968,7 @@ function luxDiagnosticsView(h, l, problemReport) {
     const low = (d) => d.b && (states[d.b] || {}).state === 'on';
     const fault = (d) => (off(d) && !d.lamp && !d.app) || low(d);`;
   const problems = `(() => { ${common} return D.some(fault); })()`;
+  // the real faults only: the heading "Needs attention" and the red or amber frame belong to them alone
   const attention = `${common}
     const seenAt = (d) => { const t = ((states[d.r] || {}).attributes || {}).last_seen; return t ? ' · ' + relTime(t, Date.now(), '${l}') : ''; };
     let out = '';
@@ -969,14 +976,17 @@ function luxDiagnosticsView(h, l, problemReport) {
       if (off(d) && !d.lamp && !d.app) out += row(RED, '<b>' + d.n + '</b> ' + muted('· ' + d.a + seenAt(d)));
       if (low(d)) out += row(AMBER, '<b>' + d.n + '</b> ' + muted('· ' + d.a + ' · ' + L.battery));
     }
-    if (!out) out = row(GREEN, L.none);
+    if (!out) return row(GREEN, D.some((d) => d.lamp && off(d)) ? L.rest : L.none);
+    return '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color);margin-bottom:4px">' + L.problems + '</div>' + out;`;
+  // lamps that do not answer: a grey card of their own below, with its heading and the hint; gone when there are none
+  const lampsCard = `${common}
+    const seenAt = (d) => { const t = ((states[d.r] || {}).attributes || {}).last_seen; return t ? ' · ' + relTime(t, Date.now(), '${l}') : ''; };
     const lamps = D.filter((d) => d.lamp && off(d));
-    if (lamps.length) {
-      out += '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color);margin:12px 0 2px">' + L.lamps + ' (' + lamps.length + ')</div>';
-      out += lamps.map((d) => row(GREY, d.n + ' ' + muted('· ' + d.a + seenAt(d)))).join('');
-      out += '<div style="margin-top:4px">' + muted(L.note) + '</div>';
-    }
-    return out;`;
+    if (!lamps.length) return '';
+    return '<div style="font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:var(--secondary-text-color);margin-bottom:4px">' + L.lamps + ' (' + lamps.length + ')</div>' +
+      lamps.map((d) => row(GREY, d.n + ' ' + muted('· ' + d.a + seenAt(d)))).join('') +
+      '<div style="margin-top:4px">' + muted(L.note) + '</div>';`;
+  const lampR = devs.filter((d) => d.lamp && d.r).map((d) => d.r);
   const list = `${common}
     const areas = [];
     for (const d of D) { let g = areas.find((x) => x.a === d.a); if (!g) { g = { a: d.a, d: [] }; areas.push(g); } g.d.push(d); }
@@ -988,8 +998,10 @@ function luxDiagnosticsView(h, l, problemReport) {
       '</div>').join('') + '</details>';`;
   return { title: T(l, "diagnostics"), path: "diagnostics", type: "sections", max_columns: 2,
     sections: [
-      { type: "grid", cards: [heading(T(l, "problems"), "mdi:alert-circle-outline"),
+      { type: "grid", cards: [
         luxPanel({ entity: update[0], update, htmlJs: attention, rgbJs: `${problems} ? '239,83,80' : '102,187,106'` }),
+        ...(lampR.length ? [{ ...luxPanel({ entity: lampR[0], update: lampR, htmlJs: lampsCard, rgbJs: "'144,164,174'" }),
+          visibility: [{ condition: "or", conditions: lampR.map((id) => ({ condition: "state", entity: id, state: "off" })) }] }] : []),
         ...(problemReport ? [luxButton({ name: T(l, "report_problem"), desc: T(l, "report_problem_d"), icon: "mdi:email-fast-outline", rgb: "129,199,132",
           tap_action: reportAction })] : [])] },
       { type: "grid", cards: [heading(T(l, "devices"), "mdi:format-list-bulleted"),

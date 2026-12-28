@@ -57,7 +57,7 @@ const STR = {
     learn_confirm: "Look through the last 7 days of history for appliances? It takes a few minutes and sends no notifications.",
     learning_running: "Learning…", days: "days",
     live: "Live connection", sse_off: "The live stream is off in the integration options.",
-    source: "Data source", sse: "Live connection (SSE)", polling: "Backup connection (polling)", stream_status: "Connection",
+    source: "Data source", sse: "Live connection", polling: "Backup connection", stream_status: "Connection",
     messages: "Readings received since start", reconnects: "Reconnects", last_message: "Last reading", last_error: "Last error",
     st_connected: "Connected", st_unsupported: "not in firmware", st_error: "error, retrying", st_starting: "starting", st_stopped: "stopped",
     sse_or_polling: "Live or backup connection, 24 h",
@@ -132,7 +132,7 @@ const STR = {
     learn_confirm: "Gå igenom de senaste 7 dygnens historik efter apparater? Det tar några minuter och skickar inga notiser.",
     learning_running: "Lär sig…", days: "dygn",
     live: "Liveanslutning", sse_off: "Livströmmen är avstängd i integrationens inställningar.",
-    source: "Datakälla", sse: "Liveanslutning (SSE)", polling: "Reservanslutning (polling)", stream_status: "Anslutning",
+    source: "Datakälla", sse: "Liveanslutning", polling: "Reservanslutning", stream_status: "Anslutning",
     messages: "Mottagna värden sedan start", reconnects: "Återanslutningar", last_message: "Senaste värde", last_error: "Senaste fel",
     st_connected: "Ansluten", st_unsupported: "saknas i firmware", st_error: "fel, försöker igen", st_starting: "startar", st_stopped: "stoppad",
     sse_or_polling: "Live- eller reservanslutning, 24 h",
@@ -207,7 +207,7 @@ const STR = {
     learn_confirm: "Käydäänkö viimeisen 7 vuorokauden historia läpi laitteiden varalta? Se kestää muutaman minuutin eikä lähetä ilmoituksia.",
     learning_running: "Oppii…", days: "vrk",
     live: "Reaaliaikainen yhteys", sse_off: "Livevirta on pois päältä integraation asetuksissa.",
-    source: "Tietolähde", sse: "Reaaliaikainen yhteys (SSE)", polling: "Varayhteys (kysely)", stream_status: "Yhteys",
+    source: "Tietolähde", sse: "Reaaliaikainen yhteys", polling: "Varayhteys", stream_status: "Yhteys",
     messages: "Vastaanotettuja lukemia käynnistyksestä", reconnects: "Uudelleenyhdistykset", last_message: "Viimeisin lukema", last_error: "Viimeisin virhe",
     st_connected: "Yhdistetty", st_unsupported: "ei laiteohjelmistossa", st_error: "virhe, yritetään uudelleen", st_starting: "käynnistyy", st_stopped: "pysäytetty",
     sse_or_polling: "Reaaliaikainen vai varayhteys, 24 h",
@@ -413,7 +413,9 @@ function luxPanel({ entity, update, htmlJs, rgbJs }) {
   return {
     type: "custom:button-card", entity, triggers_update: update, show_name: false, show_icon: false, show_state: false,
     tap_action: { action: "none" }, hold_action: { action: "none" },
-    custom_fields: { body: `[[[ ${PANEL_JS} ${htmlJs} ]]]` },
+    custom_fields: { body: `[[[ ${PANEL_JS} const __h = (() => { ${htmlJs} })(); return __h ? '<div class="cz">' + __h + '</div>' : __h; ]]]` },
+    // the last row of a list has no divider under it (no empty line at the bottom of the card)
+    extra_styles: ".cz > div:last-child { border-bottom: none !important; margin-bottom: 0 !important; }",
     styles: {
       card: [{ padding: "14px 16px" }, { "border-radius": RADIUS },
         { background: OFF_BG },
@@ -801,7 +803,6 @@ function luxTechView(m, e, l) {
       out += line(GREY, '${T(l, "last_message")}', when(at('${d}', 'last_stream_message')));
       const err = at('${d}', 'last_error'); if (err) out += line(RED, '${T(l, "last_error")}', escH(err));
       return out;` }));
-    left.push(heading(T(l, "sse_or_polling"), "mdi:swap-horizontal"), { type: "history-graph", hours_to_show: 24, entities: [{ entity: d, name: T(l, "source") }] });
   }
   const sections = [{ type: "grid", cards: left }];
   return { title: T(l, "tech"), path: "technology", type: "sections", max_columns: 2, sections };
