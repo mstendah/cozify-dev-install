@@ -652,8 +652,9 @@ function labelOf(hass, id, max) {
 // The name of an appliance as its tile shows it, so that a list of names reads the same as the Appliances page (a
 // device's raw name or a long list of models is not something to pick from).
 function tileName(hass, name) {
+  // a name offered from the library ("EV charging (1-phase)") is shown without its wiring; the lookup keeps the real name
   const id = Object.keys(hass.states).find((k) => k.startsWith("binary_sensor.") && hass.states[k].attributes.appliance === name);
-  if (!id) return (window.__cozifyDevEnergyDevNames || {})[name] || name;
+  if (!id) return displayName((window.__cozifyDevEnergyDevNames || {})[name] || name, name);
   const { main, sub } = labelOf(hass, id, 40);
   return sub ? `${main}, ${sub}` : main;
 }
@@ -2823,7 +2824,7 @@ class CozifyFirstQuestionCard extends HTMLElement {
       const mins = Math.max(1, Math.round(((n >= 2 ? g.dur_typ : (rep.end || rep.start) - rep.start) || 60) / 60));
       const first = new Date((n >= 2 ? g.first : rep.start) * 1000);
       const when = n >= 2 ? f("times", n, shortDate(first, lang)) : f("once", shortDate(new Date(rep.start * 1000), lang, true));
-      const names = ((pick && pick.attributes.choices) || []).slice(0, 3);
+      const names = ((pick && pick.attributes.choices) || []).slice(0, 3).map((n) => displayName(n, n));
       const choice = (i) => (c.entities.choices || [])[i];
       html = `<div style="font-size:17px;font-weight:500">${hhEsc(L.title)}</div>` +
         `<div style="font-size:15px;margin-top:6px;line-height:1.4">${hhEsc(L[sizeKey(w).replace("fq_", "")])}, ${hhEsc(mins <= 1 ? L.min1 : f("min", mins))}, ${hhEsc(when)}</div>` +
@@ -3131,7 +3132,7 @@ class CozifyTeachCard extends HTMLElement {
       const span = mid(d1) === mid(d2) ? `${dayOf(d2)} ${clock(d1)}–${clock(d2)}` : `${dayOf(d1)} ${clock(d1)} – ${dayOf(d2)} ${clock(d2)}`;
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
-      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: `${L[sizeKey(g.power_typ)]}, ${m2 > 10 * m1 && g.dur_typ != null ? L.fqMin.replace("{0}", Math.max(1, Math.round(g.dur_typ / 60))) : (Math.max(1, Math.round((g.dur_typ || g.dur_max) / 60)) <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", Math.max(1, Math.round((g.dur_typ || g.dur_max) / 60))))}, ${L.fqTimes.replace("{0}", g.n).replace("{1}", shortDate(d1, c.lang || "en"))}`,
+      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: `${L[sizeKey(g.power_typ)]}, ${(() => { const mm = Math.max(1, Math.round(((m2 > 10 * m1 && g.dur_typ != null ? g.dur_typ : (g.dur_typ || g.dur_max))) / 60)); return mm <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", mm); })()}, ${L.fqTimes.replace("{0}", g.n).replace("{1}", shortDate(d1, c.lang || "en"))}`,
         what: `${powerText(g.power_typ, dec)}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });

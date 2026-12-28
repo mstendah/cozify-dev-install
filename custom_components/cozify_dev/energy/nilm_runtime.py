@@ -1724,11 +1724,14 @@ class NilmRuntime:
         since = dt_util.start_of_local_day() - timedelta(days=28)
         cycles, by_day = await self.hass.async_add_executor_job(
             self.store.identified_inputs, since.timestamp(), since.date().isoformat(), set(names))
-        honest = identified_mod.compute(cycles, hours, by_day, since.date().isoformat())       # one window: where the devices' energy is recorded
-        if honest:
-            honest["usage"] = [{"name": n, "kwh": round(usage[n][0], 1)} for n in sorted(names) if n in usage and usage[n][0] > 0]
-            honest["devices"] = identified_mod.per_device(                  # the same figures per device, by the one method
-                cycles, hours, since.date().isoformat(), {n: usage[n][0] for n in names if n in usage})[:20]
+        def _honest():                     # executor: the one method over four weeks of events is real work, never on the loop
+            got = identified_mod.compute(cycles, hours, by_day, since.date().isoformat())       # one window: where the devices' energy is recorded
+            if got:
+                got["usage"] = [{"name": n, "kwh": round(usage[n][0], 1)} for n in sorted(names) if n in usage and usage[n][0] > 0]
+                got["devices"] = identified_mod.per_device(                  # the same figures per device, by the one method
+                    cycles, hours, since.date().isoformat(), {n: usage[n][0] for n in names if n in usage})[:20]
+            return got
+        honest = await self.hass.async_add_executor_job(_honest)
         book = always_on.booking(self.always_on_rows(), self.always_on_floor())
         picture = await self.hass.async_add_executor_job(partial(
             day_one.compute, hours, price, self._currency_now(),

@@ -32,10 +32,43 @@ LATE_S = 0.5                # a time stamp older than this is a pause
 MIN_GAP_S = 60.0            # at most one dump per minute
 MAX_CHARS = 12000           # a dump is cut at this size
 GC_SLOW_S = 0.5             # a garbage collection that takes longer than this is logged (at most one line a minute)
+TYPES_AT_S = 1800.0         # once, this long after start: what kinds of objects the interpreter holds (counted in the watching thread)
+TYPES_TOP, MODULES_TOP = 40, 30
 CENSUS_EVERY_S = 600.0      # the exact number of gc-tracked objects is counted at most this often (counting them takes time itself)
 
 
 FLAG_FILE = "cozify_stall_watch"
+
+
+def module_key(module: str | None) -> str:
+    """The module a type belongs to, for counting: the top-level package, except that an integration stays apart
+    (custom_components.<name>, homeassistant.components.<name>)."""
+    parts = (module or "?").split(".")
+    if parts[0] == "custom_components":
+        return ".".join(parts[:2])
+    if parts[0] == "homeassistant" and len(parts) > 2 and parts[1] == "components":
+        return ".".join(parts[:3])
+    return parts[0]
+
+
+def type_census(objects=None) -> str:
+    """One line: the gc-tracked objects by type (top TYPES_TOP) and by module (top MODULES_TOP), with how long counting took.
+    Only type names and numbers: no references are followed and no value is read or logged."""
+    t = time.perf_counter()
+    by_type: dict[str, int] = {}
+    by_module: dict[str, int] = {}
+    total = 0
+    for o in (gc.get_objects() if objects is None else objects):
+        tp = type(o)
+        key = f"{tp.__module__}.{tp.__qualname__}" if tp.__module__ not in ("builtins", None) else tp.__qualname__
+        by_type[key] = by_type.get(key, 0) + 1
+        mk = module_key(tp.__module__)
+        by_module[mk] = by_module.get(mk, 0) + 1
+        total += 1
+    top = lambda d, n: ", ".join(f"{k}={v}" for k, v in sorted(d.items(), key=lambda kv: -kv[1])[:n])  # noqa: E731
+    took = time.perf_counter() - t
+    return (f"Object census (once, {took:.1f} s to count, {total} gc-tracked objects). By type: {top(by_type, TYPES_TOP)}. "
+            f"By module: {top(by_module, MODULES_TOP)}.")
 
 
 def wanted(hass: HomeAssistant | None = None) -> bool:
@@ -76,9 +109,11 @@ class StallWatch:
         self._census_at = -1e12
         self._census_n: int | None = None
         self._census_took = 0.0
+        self.started = clock()
+        self.types_done = False
 
     def start(self) -> None:
-        self.last = self.clock()
+        self.last = self.started = self.clock()
         self._unsub = async_track_time_interval(self.hass, self._beat, timedelta(seconds=self.beat_s))
         self._thread = threading.Thread(target=self._run, name="cozify-stall-watch", daemon=True)
         self._thread.start()
@@ -145,6 +180,9 @@ class StallWatch:
         """One look from the watching thread: dump when the loop is late and the last dump is old enough."""
         flushed = self._flush_gc()
         now = self.clock()
+        if not self.types_done and now - self.started >= TYPES_AT_S:
+            self.types_done = True          # once only: counting holds the interpreter for a second or two
+            self.sink(type_census())
         late = now - self.last
         if late <= self.late_s or now - self._last_dump < self.min_gap_s:
             return False
