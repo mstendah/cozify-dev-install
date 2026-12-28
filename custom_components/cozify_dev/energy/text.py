@@ -26,14 +26,22 @@ async def async_setup_entry(hass, entry, async_add_entities):
     ])
 
 
+def _fit(value) -> str:
+    """The text of a box: never longer than the box allows (a name the integration made can be long), so writing the state never raises."""
+    return str(value or "")[:MAX_TEXT]
+
+
+MAX_TEXT = 255
+
+
 class ApplianceNameText(NamingEntity, TextEntity):
     """The name to give the picked event. Use the same name for the same appliance."""
 
-    _attr_native_max = 40
+    _attr_native_max = 255
 
     @property
     def native_value(self) -> str:
-        return self._rt.naming.get("name") or ""
+        return _fit(self._rt.naming.get("name"))
 
     async def async_set_value(self, value: str) -> None:
         self._rt.async_set_naming(name=value.strip())
@@ -42,11 +50,11 @@ class ApplianceNameText(NamingEntity, TextEntity):
 class NewNameText(NamingEntity, TextEntity):
     """The new name of the appliance picked for a change; an existing name merges the two."""
 
-    _attr_native_max = 40
+    _attr_native_max = 255
 
     @property
     def native_value(self) -> str:
-        return self._rt.editing.get("new") or ""
+        return _fit(self._rt.editing.get("new"))
 
     async def async_set_value(self, value: str) -> None:
         self._rt.async_edit(new=value.strip())
@@ -55,7 +63,7 @@ class NewNameText(NamingEntity, TextEntity):
 class NameDetailText(NamingEntity, TextEntity):
     """Make, model or own type typed while naming an event (all optional)."""
 
-    _attr_native_max = 60
+    _attr_native_max = 255
 
     def __init__(self, entry, runtime, key: str, icon: str, field: str) -> None:
         super().__init__(entry, runtime, key, icon)
@@ -70,7 +78,7 @@ class NameDetailText(NamingEntity, TextEntity):
     @property
     def native_value(self) -> str:
         value = self._values().get(self._field) or ""
-        return "" if self._field == "type" and value in TYPES else value
+        return "" if self._field == "type" and value in TYPES else _fit(value)
 
     async def async_set_value(self, value: str) -> None:
         value = value.strip()

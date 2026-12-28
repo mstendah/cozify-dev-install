@@ -91,7 +91,9 @@ class NilmUnknownSensor(_NilmBase):
         return {"events": [{k: v for k, v in e.items() if k not in ("candidates", "dp", "per")} for e in events],
                 # the number of things to name (a group is one question), also the ones not listed; the state counts events
                 "questions": self._rt.stats["questions_total"] if self._rt.stats.get("questions_total") is not None else len(reps),
-                "groups": self._rt.group_summaries(listed_only=True)}
+                "groups": self._rt.group_summaries(listed_only=True),
+                # events watched since the owner said "I do not know" that have something new to say (a new guess, more of the same)
+                "news": sum(1 for e in events if e.get("news"))}
 
 
 class NilmLastSensor(_NilmBase):

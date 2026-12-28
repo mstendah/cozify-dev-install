@@ -408,7 +408,8 @@
           "ai_ask_events": "AI-assistent: föreslå namn på okända händelser (beta, valfritt)",
           "weekly_summary": "Veckosammanfattning på min telefon (valfritt)",
           "ai_task_entity_chat": "AI-assistent: AI-tjänst för chatten (valfritt)",
-          "ai_task_entity_quick": "AI-assistent: AI-tjänst för snabba uppgifter (valfritt)"
+          "ai_task_entity_quick": "AI-assistent: AI-tjänst för snabba uppgifter (valfritt)",
+          "ask_just_on": "Berätta när något nytt slås på (valfritt)"
         },
         "data_description": {
           "appliance_auto_hints": "Effektsensorer dras av från mätarens värden när det är klart vilka faser de använder, och namnger cykler direkt. Brytare, värmepumpar och temperaturtrender blir ledtrådar och namnger cykler själva när de har sammanfallit med samma slags cykel tillräckligt ofta. Allt stannar lokalt.",
@@ -421,7 +422,8 @@
           "ai_ask_events": "Lägger till AI-hjälp vid frågan om en okänd händelse: en Fråga-knapp, en förklaringsknapp och en ruta där du skriver med egna ord (en fråga, en rättelse, vad som gick och när). Varje förfrågan skickar till AI-tjänsten ovan: siffrorna för händelsen eller gruppen av händelser (effekt, längd, faser, tid på dygnet, avstånd), siffror från inlärningen runt den (andra grupper av namnlösa händelser, apparaterna du namngett med vanlig effekt, längd och tider, hur mycket hela huset drog före och efter), namnen på dina apparater och uppmätta enheter med effekt, fakta du berättat för chatten och samtalet hittills. AI:n kan be om en uppslagning av samma siffror; den är skrivskyddad och högst tre anrop per meddelande. Inga namn på rum, personer eller platser och inga adresser, om du inte skriver dem själv. Om du tillåter det (du frågas en gång i chatten, och på nytt när AI-tjänsten kommer från en annan leverantör) får den även hemmets namn, dess områden, dina mätare med serienummer, om någon var hemma vid varje händelse (bara någon eller ingen, aldrig vem) och vilka andra enheter som ändrades samtidigt, när det upprepas; aldrig koordinater, adresser, tokens eller namn på personer. Med en molntjänst lämnar allt detta ditt hem. Ett namn eller en ändring av dina apparater sparas först när du bekräftar med ett tryck; ett faktum du anger sparas direkt, visas med Ångra och listas i Inställningar där du kan ändra eller ta bort det. Av håller allt lokalt.",
           "weekly_summary": "Kräver telefonen ovan. Söndagar kl. 18.05 får telefonen ett meddelande: vad veckan kostade, vad som kostade mest och, när det gäller, en billigare tid för en apparat som kan starta senare. Av som standard.",
           "ai_task_entity_chat": "Valfritt. En större, mer kapabel AI-tjänst resonerar bättre i chatten men kan kosta mer per fråga. Lämna tomt för att använda AI-tjänsten ovan. Inställningar i panelen föreslår en lämplig.",
-          "ai_task_entity_quick": "Valfritt. En liten, snabb AI-tjänst räcker för att läsa en beskrivning, snabba förslag, förklaringar och tydliga beslut, och kostar mindre. Lämna tomt för att använda AI-tjänsten ovan."
+          "ai_task_entity_quick": "Valfritt. En liten, snabb AI-tjänst räcker för att läsa en beskrivning, snabba förslag, förklaringar och tydliga beslut, och kostar mindre. Lämna tomt för att använda AI-tjänsten ovan.",
+          "ask_just_on": "Kräver telefonen ovan. När något tydligt nytt slås på och förblir på får telefonen en fråga med de bästa gissningarna som knappar. Aldrig på natten, högst två per dag. Av som standard."
         }
       },
       "report": {
@@ -1250,6 +1252,10 @@
     "fuse_near": {
       "title": "En fas ligger nära huvudsäkringen",
       "description": "{phase} har dragit ungefär {amps} A i {minutes} minuter och huvudsäkringen är {fuse} A. Stäng av något innan den löser ut."
+    },
+    "just_on": {
+      "title": "Något slogs just på",
+      "description": "Ungefär {power} kW. Vad är det?"
     }
   },
   "selector": {

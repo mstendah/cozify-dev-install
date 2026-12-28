@@ -75,7 +75,7 @@ const STR = {
     
     connection: "Connection", voltage: "Voltage", energy: "Energy",
     import_total: "Imported", export_total: "Exported", peak_import: "Highest power today", device_info: "Device",
-    cloud_7d: "Cloud connection, 7 days", max: "Max", fuse_n: "Fuse", peak: "Peak",
+    cloud_7d: "Cloud connection, 7 days", max: "Max", fuse_n: "Fuse", peak: "Peak", peak_today: "Peak today",
     no_meter: "No Cozify HAN found. Add the integration first.", starting: "Home Assistant is starting. This page opens by itself in a moment.",
     settings: "Settings", set_on: "On", set_off: "Off", set_features: "Features", set_more: "More",
     set_advanced: "Advanced view", set_advanced_d: "Shows Technology and Diagnostics under Settings.",
@@ -150,7 +150,7 @@ const STR = {
     
     connection: "Anslutning", voltage: "Spänning", energy: "Energi",
     import_total: "Import totalt", export_total: "Export totalt", peak_import: "Högsta effekt idag", device_info: "Enhet",
-    cloud_7d: "Molnanslutning, 7 dygn", max: "Max", fuse_n: "Säkring", peak: "Topp",
+    cloud_7d: "Molnanslutning, 7 dygn", max: "Max", fuse_n: "Säkring", peak: "Topp", peak_today: "Topp i dag",
     no_meter: "Ingen Cozify HAN hittades. Lägg till integrationen först.", starting: "Home Assistant startar. Sidan öppnas av sig själv om en stund.",
     settings: "Inställningar", set_on: "På", set_off: "Av", set_features: "Funktioner", set_more: "Mer",
     set_advanced: "Avancerad vy", set_advanced_d: "Visar Teknik och Diagnostik under Inställningar.",
@@ -225,7 +225,7 @@ const STR = {
     
     connection: "Yhteys", voltage: "Jännite", energy: "Energia",
     import_total: "Ostettu yhteensä", export_total: "Myyty yhteensä", peak_import: "Suurin teho tänään", device_info: "Laite",
-    cloud_7d: "Pilviyhteys, 7 vrk", max: "Maks.", fuse_n: "Sulake", peak: "Huippu",
+    cloud_7d: "Pilviyhteys, 7 vrk", max: "Maks.", fuse_n: "Sulake", peak: "Huippu", peak_today: "Huippu tänään",
     no_meter: "Cozify HAN -integraatiota ei löytynyt. Lisää integraatio ensin.", starting: "Home Assistant käynnistyy. Sivu avautuu itsestään hetken kuluttua.",
     settings: "Asetukset", set_on: "Päällä", set_off: "Pois", set_features: "Toiminnot", set_more: "Lisää",
     set_advanced: "Laaja näkymä", set_advanced_d: "Näyttää Tekniikan ja Diagnostiikan Asetuksissa.",
@@ -845,7 +845,7 @@ function luxDiagnosticsView(m, e, l, fuse) {
       for (const i of [0, 1, 2]) {
         const u = num(st(E['u_' + i])), mx = num(st(E['max_i_' + i]));
         const rgb = (u !== null && (u < 207 || u > 253)) || (mx !== null && mx >= ${fuse} * 0.9) ? RED : (mx !== null && mx >= ${fuse} * 0.64 ? AMBER : GREEN);
-        out += line(rgb, '<b>L' + (i + 1) + '</b>', f('u_' + i, 1) + ' V · ' + f('i_' + i, 1) + ' A<br>' + muted('${T(l, "peak")} ' + f('max_i_' + i, 1) + ' A'));
+        out += line(rgb, '<b>L' + (i + 1) + '</b>', f('u_' + i, 1) + ' V · ' + f('i_' + i, 1) + ' A<br>' + muted('${T(l, "peak_today")} ' + f('max_i_' + i, 1) + ' A'));
       }
       return out + '<div style="padding-top:6px">' + muted('${T(l, "fuse_w")} ${fuse} A') + '</div>';` })];
   const en = ["ic", "ec", "peak_pi"].filter((k) => e[k]);
@@ -976,7 +976,7 @@ function diagnosticsView(m, e, l, hass, lux, fuse) {
   const dc = l === "en" ? "." : ",";
   const v = (k) => e[k] ? `{{ (states('${e[k]}') | float(0) | round(1) | string) | replace('.', '${dc}') }}` : "–";
   const right = [heading(T(l, "phases_tbl"), "mdi:sine-wave"), { type: "markdown", content:
-    `| | V | A | ${T(l, "peak")} A |\n|---|---:|---:|---:|\n` +
+    `| | V | A | ${T(l, "peak_today")} A |\n|---|---:|---:|---:|\n` +
     [0, 1, 2].map((i) => `| **L${i + 1}** | ${v(`u_${i}`)} | ${v(`i_${i}`)} | ${v(`max_i_${i}`)} |`).join("\n") },
   heading(T(l, "energy"), "mdi:lightning-bolt"),
   { type: "entities", show_header_toggle: false, entities: [

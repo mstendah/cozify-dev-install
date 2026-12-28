@@ -60,7 +60,7 @@ class ApplianceSensor(EnergyEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.RUNNING
     # these change with every reading; keep them out of the recorder
     _unrecorded_attributes = frozenset({"power_w", "last_power_w", "energy_today_kwh", "energy_week_kwh",
-                                        "energy_month_kwh", "cost_today", "cost_week", "cost_month", "runs_today", "last_run_kwh"})
+                                        "energy_month_kwh", "cost_today", "cost_week", "cost_month", "runs_today", "last_run_kwh", "standby_w"})
 
     def __init__(self, entry, runtime, name: str) -> None:
         slug = slugify(name)
@@ -73,11 +73,11 @@ class ApplianceSensor(EnergyEntity, BinarySensorEntity):
 
     @property
     def icon(self) -> str:
-        category = (self._rt.appliances().get(self._name) or "").lower()
+        chosen = (self._rt.appliances().get(self._name) or "").lower()
         kind = guess_type(self._name)
-        if kind in TYPE_ICONS and category in ("", "other", TYPES[kind]):      # a group the user chose instead decides
+        if kind in TYPE_ICONS and chosen in ("", "other", TYPES[kind]):      # a group the user chose instead decides
             return TYPE_ICONS[kind]
-        return ICONS.get(category, "mdi:power-plug")
+        return ICONS.get(self._rt.category_of(self._name), "mdi:power-plug")
 
     @property
     def available(self) -> bool:
@@ -93,7 +93,8 @@ class ApplianceSensor(EnergyEntity, BinarySensorEntity):
         ts = lambda v: dt_util.utc_from_timestamp(v).isoformat() if v else None  # noqa: E731
         run = self._rt.run_of(self._name)
         return {
-            "category": self._rt.appliances().get(self._name),
+            "category": self._rt.category_of(self._name),
+            "standby_w": self._rt.standby_w(self._name),
             "last_power_w": last.get("power_w"),
             "last_start": ts(last.get("start")),
             "last_end": ts(last.get("end")),

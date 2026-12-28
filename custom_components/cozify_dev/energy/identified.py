@@ -42,22 +42,28 @@ def day_of(ts: float) -> str:
     return datetime.fromtimestamp(ts).date().isoformat()
 
 
-def compute(cycles: list[dict], hours: dict[float, float], measured_by_day: dict[str, float]) -> dict | None:
+def compute(cycles: list[dict], hours: dict[float, float], measured_by_day: dict[str, float], from_day: str | None = None) -> dict | None:
     """cycles: finished events (dicts with start, end, dp1-3, label, label_src, status); hours: the meter's kWh per hour (start
     of the hour -> kWh); measured_by_day: day -> kWh the self-measuring devices used. None when the meter's energy is unknown."""
     meter: dict[str, float] = defaultdict(float)
     for t, v in hours.items():
-        meter[day_of(t)] += max(0.0, v)
+        if from_day is None or day_of(t) >= from_day:        # only days the measured devices' energy is recorded for
+            meter[day_of(t)] += max(0.0, v)
     total = sum(meter.values())
     if total <= 0:
         return None
     days = set(meter)
     measured = sum(min(max(0.0, measured_by_day.get(d, 0.0)), meter[d]) for d in days)
-    named = background = false = 0.0
+    named = background = false = unnamed = 0.0
     n_false = 0
     for c in cycles:
         kind = kind_of(c)
-        if kind in ("ignored", "measured", "unnamed") or day_of(c["start"]) not in days:
+        if day_of(c["start"]) not in days:
+            continue
+        if kind == "unnamed":
+            unnamed += energy_kwh(c)                       # what still waits to be named: the gain of naming it
+            continue
+        if kind in ("ignored", "measured"):
             continue
         kwh = energy_kwh(c)
         held = window_kwh(hours, c["start"], c["end"])
@@ -71,4 +77,4 @@ def compute(cycles: list[dict], hours: dict[float, float], measured_by_day: dict
     known = min(total, measured + named)
     return {"share": known / total, "with_background": min(total, known + background) / total,
             "false_kwh": round(false, 2), "false_events": n_false, "days": len(days), "total_kwh": round(total, 1),
-            "measured_kwh": round(measured, 1), "named_kwh": round(named, 1), "background_kwh": round(background, 1)}
+            "from": min(days), "to": max(days), "measured_kwh": round(measured, 1), "named_kwh": round(named, 1), "background_kwh": round(background, 1), "unnamed_kwh": round(unnamed, 1)}

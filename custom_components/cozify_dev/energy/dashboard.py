@@ -185,6 +185,7 @@ def meters(hass: HomeAssistant) -> list[dict]:
             # the house meter's own sensors, for the charts: total power (or the phases) and the price
             "meter": {"power": list(meter.power) if meter else [], "total": meter.total if meter else None,
                       "price": meter.price if meter else None,
+                      "price_limits": meter.price_slots if meter else None,      # the HAN's total price: its attributes hold the low and high limit
                       # only a Cozify HAN knows its main fuse (A) and the cost of today; null when there is no such data
                       "fuse": meter.fuse if meter else None, "cost_today": meter.cost_today if meter else None},
             "entities": ents,

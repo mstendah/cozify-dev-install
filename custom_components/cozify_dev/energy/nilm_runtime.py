@@ -24,7 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
-from . import always_on, day_one, euros, finished, identified as identified_mod, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
+from . import always_on, day_one, euros, finished, identified as identified_mod, justnow, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
@@ -36,6 +36,7 @@ from . import changes, chat as chat_mod, describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
 from .nilm import groups as groups_mod
 from .nilm import runs as runs_mod
+from . import stallwatch
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, RUNNING_W, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
 from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, even_split, lines_text, name_fits, other_phase, phases_fit, score, whole_load
@@ -378,6 +379,8 @@ class NilmRuntime:
         self.big_steps: deque = deque(maxlen=20)   # the last readings that jumped by BIG_STEP_W or more (diagnostics)
         self._prev_sample: tuple[float, list[float], list[float]] | None = None
         self._fuse_issue = False
+        self._just = justnow.JustOn()               # "what just turned on?" on the phone (off unless the owner switched it on)
+        self._just_loaded = False
         self._fuse = fuse_mod.FuseWatch()           # a phase close to the main fuse (reported by a Cozify HAN)
         self._on_since: dict[str, float] = {}       # appliance -> when it was first seen on in this run (long-on warning)
         self._usual_h: dict[str, float | None] = {}   # appliance -> the usual longest run in hours (cached, from the store)
@@ -627,13 +630,10 @@ class NilmRuntime:
             return
         # a name the group already has (given by the user, or by an earlier pair) is kept
         rooms = {self._device_name.get(x) for x in group}
-        own = sorted(n for n in names if n not in rooms)
-        if own:
-            target = own[0]
-        else:
-            label = {"sv": "Luftvärmepump", "fi": "Ilmalämpöpumppu"}.get(self.hass.config.language, "Heat pump")
-            model = appliance_list.models(self.entry.options).get("air_heat_pump", "")
-            target = f"{label} ({model})" if model else label
+        label = {"sv": "Luftvärmepump", "fi": "Ilmalämpöpumppu"}.get(self.hass.config.language, "Heat pump")
+        # a name made earlier as "Heat pump (brand and model ...)" is replaced by the short one: brand and model have fields of their own
+        own = sorted(n for n in names if n not in rooms and not n.startswith(f"{label} ("))
+        target = own[0] if own else label
         first = min(group, key=lambda x: self.meters._rank(all_[x]))
         old = all_[first].name
         for x in group:
@@ -1231,6 +1231,25 @@ class NilmRuntime:
         m = self.metered_appliances().get(name)
         return round(m.watts * m.scale()) if m is not None else None
 
+    STANDBY_MIN_W = 5.0
+
+    def standby_w(self, name: str) -> int | None:
+        """What a measuring plug reads while its appliance is off (standby), else None. An appliance seen in its temperature (a
+        fridge) has an estimated power while it cools: that is not standby, its state comes from its runs."""
+        if name in self.thermal:
+            return None
+        m = self.metered_appliances().get(name)
+        if m is None or self.meters.running(m):
+            return None
+        watts = round(m.watts * m.scale())
+        return watts if watts >= self.STANDBY_MIN_W else None
+
+    def category_of(self, name: str) -> str:
+        """The group of an appliance: the one it has, or the one its name says when it has none (a washer named by hand and never
+        given a group is still laundry, with the laundry wording and icon)."""
+        got = (self.appliances().get(name) or "").lower()
+        return got if got not in ("", "other") else guess_category(name)
+
     def _hold(self, name: str) -> float:
         """How long an appliance stays on after a cycle: a wash or dish program pauses between its steps."""
         kind = self.appliances().get(name)
@@ -1548,6 +1567,16 @@ class NilmRuntime:
                 if x in by_name and y in by_name and any(self.meters.is_twin(p.entity_id, q.entity_id) for p in by_name[x] for q in by_name[y]):
                     keep, drop = (x, y) if len(by_name[x]) >= len(by_name[y]) else (y, x)
                     by_name[keep] = by_name[keep] + by_name.pop(drop)
+        # a short name that is only some words of a longer one of the same kind of device ("Right" beside "Wallbox Right, Car A" on
+        # two integrations) is the same device: kept under the fuller name
+        words = lambda n: set(re.findall(r"[^\W_]+", n.casefold()))              # noqa: E731
+        for short in sorted(by_name, key=lambda n: len(words(n))):
+            roles = {m.role for m in by_name.get(short, ())}
+            if short not in by_name or len(roles) != 1 or not (roles & {"charger", "vehicle"}) or not words(short):
+                continue
+            full = [o for o in by_name if o != short and words(short) < words(o) and {m.role for m in by_name[o]} == roles]
+            if len(full) == 1:
+                by_name[full[0]] = by_name[full[0]] + by_name.pop(short)
         rows = []
         for name, ms in by_name.items():
             best = max(ms, key=lambda m: (bool(m.shares()), m.n))          # the device's best-known sensor stands for it
@@ -1629,13 +1658,16 @@ class NilmRuntime:
         since = dt_util.start_of_local_day() - timedelta(days=28)
         cycles, by_day = await self.hass.async_add_executor_job(
             self.store.identified_inputs, since.timestamp(), since.date().isoformat(), set(names))
-        honest = identified_mod.compute(cycles, hours, by_day)
+        honest = identified_mod.compute(cycles, hours, by_day, since.date().isoformat())       # one window: where the devices' energy is recorded
+        if honest:
+            honest["usage"] = [{"name": n, "kwh": round(usage[n][0], 1)} for n in sorted(names) if n in usage and usage[n][0] > 0]
         book = always_on.booking(self.always_on_rows(), self.always_on_floor())
         picture = await self.hass.async_add_executor_job(partial(
             day_one.compute, hours, price, self._currency_now(),
             charger_kwh=chargers if chargers > 0 else None,
             identified=honest["share"] if honest else (min(1.0, named / total) if total > 0 else None),
-            questions=ask, measured_devices=len(names), always_on_confirmed_w=book["explained_w"] or None, detail=honest))
+            questions=ask, measured_devices=len(names), always_on_confirmed_w=book["explained_w"] or None, detail=honest,
+            untaught=len([n for n in self._listed_names() if n not in self.appliances()])))
         if picture.get("ready") and book["rows"]:
             picture["always_on"]["explained_w"] = book["explained_w"]
         await self.hass.async_add_executor_job(self.store.set_note, "day_one", {"at": _now(), "v": ANSWER_V, "picture": picture})
@@ -3835,11 +3867,41 @@ class NilmRuntime:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
         self._fuse_issue = self._fuse.active
 
+    def _watch_just_on(self, now: float) -> None:
+        """Memory only (the learning's open steps): a clearly new load that has been on for a minute gets one question on the phone."""
+        from .questions import LOAD_ASK, async_ask_load, phone_service
+        if not (self.entry.options.get(LOAD_ASK) and phone_service(self.entry.options)):
+            return
+        if not self._just_loaded:
+            self._just_loaded = True
+            self.hass.async_create_task(self._async_just_load())
+            return
+        from .questions import _quiet
+        estimates = self.active_estimates()
+        watched = sum(1 for e in self.stats.get("unknown_events") or [] if e.get("watching"))
+        load = self._just.check(now, statement.running_loads(estimates, now), quiet=_quiet(self.hass), watched=watched)
+        if load is None:
+            return
+        names = justnow.best_names(self.engine.library, estimates, load)
+        if not names:
+            return
+        async_ask_load(self.hass, self, load, names)
+        self.hass.async_create_task(self._async_just_save())
+
+    async def _async_just_load(self) -> None:
+        kept = await self.hass.async_add_executor_job(self.store.note, "just_on")
+        if kept and isinstance(kept.get("sent"), list):
+            self._just.sent = [list(x) for x in kept["sent"] if isinstance(x, (list, tuple)) and len(x) == 2] + self._just.sent
+
+    async def _async_just_save(self) -> None:
+        await self.hass.async_add_executor_job(self.store.set_note, "just_on", {"sent": self._just.dump()})
+
     async def async_feed(self, p: list[float], q: list[float] | None = None) -> None:
         """One reading of the house meter: net power per phase in W (L1, L2, L3), reactive the same or None."""
         now = _now()
         self._integrate(now, p)
         self._watch_fuse(now, p)
+        self._watch_just_on(now)
         results = await self.hass.async_add_executor_job(self._feed, now, p, q)
         if self._statement_named:
             self._statement_named = False
@@ -4278,6 +4340,10 @@ class NilmRuntime:
             self._unsub.append(async_track_time_interval(self.hass, self._async_ao_tick, timedelta(hours=1)))
             self._unsub.append(async_track_time_interval(self.hass, self._async_warn_tick, timedelta(minutes=5)))
             self._unsub.append(async_track_time_interval(self.hass, self._async_relay_tick, timedelta(hours=24)))
+            if stallwatch.wanted():
+                self._stall = stallwatch.StallWatch(self.hass)
+                self._stall.start()
+                self._unsub.append(self._stall.stop)
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("The always-on list could not be made: %s", err)
         try:
@@ -4339,32 +4405,38 @@ class NilmRuntime:
         # the lowest reading of each five minutes: short spikes of other appliances do not disturb it
         power = self._power_rows(got, "min")
         midnight, now = dt_util.start_of_local_day().timestamp(), dt_util.utcnow().timestamp()
-        found: dict[str, dict] = {}
-        past: dict[tuple[str, str], list[float]] = {}
-        notes = [f"power readings {len(power)}"]
-        for eid, name in sensors.items():
-            name = self._meter_names.get(eid) or name       # renamed while the statistics were read
-            temps = rows(eid)
-            runs = series_mod.cooling_runs(temps)
-            detail: dict = {}
-            watts = series_mod.run_power(power, runs, detail)
-            notes.append(f"{name}: {len(temps)} readings, {len(runs)} runs, {detail}")
-            if watts is None or name in self._rejected or name in found:
-                continue
-            kwh = cost = 0.0
-            for s, e in runs:
-                if e <= midnight:               # an earlier day: kept for the week and month views
-                    day = dt_util.as_local(dt_util.utc_from_timestamp(s)).date().isoformat()
-                    past.setdefault((day, name), [0.0])[0] += watts * (e - s) / 3600.0 / 1000.0
-                hours = max(0.0, min(e, now) - max(s, midnight)) / 3600.0
-                price = self.price_at(max(s, midnight)) if self.price_at and hours else None
-                kwh += watts * hours / 1000.0
-                cost += watts * hours / 1000.0 * price / 100.0 if price is not None else 0.0
-            last = temps[-1][0] if temps else 0.0
-            found[name] = {"entity": eid, "power_w": round(watts), "kwh": kwh, "cost": round(cost, 3) if cost else None,
-                           "pattern": series_mod.usage_pattern(runs, self._hour_of, [watts] * len(runs)),
-                           "running": bool(runs) and runs[-1][1] >= last and now - last < 900,
-                           "runs_today": sum(1 for s, e in runs if e > midnight), "day": midnight}
+        # the heavy part (a few thousand rows per sensor) runs on an executor thread, not on the event loop; only the
+        # assignment of its result stays here
+        def compute() -> tuple[dict, dict, list]:
+            found: dict[str, dict] = {}
+            past: dict[tuple[str, str], list[float]] = {}
+            notes = [f"power readings {len(power)}"]
+            for eid, name in sensors.items():
+                name = self._meter_names.get(eid) or name       # renamed while the statistics were read
+                temps = rows(eid)
+                runs = series_mod.cooling_runs(temps)
+                detail: dict = {}
+                watts = series_mod.run_power(power, runs, detail)
+                notes.append(f"{name}: {len(temps)} readings, {len(runs)} runs, {detail}")
+                if watts is None or name in self._rejected or name in found:
+                    continue
+                kwh = cost = 0.0
+                for s, e in runs:
+                    if e <= midnight:               # an earlier day: kept for the week and month views
+                        day = dt_util.as_local(dt_util.utc_from_timestamp(s)).date().isoformat()
+                        past.setdefault((day, name), [0.0])[0] += watts * (e - s) / 3600.0 / 1000.0
+                    hours = max(0.0, min(e, now) - max(s, midnight)) / 3600.0
+                    price = self.price_at(max(s, midnight)) if self.price_at and hours else None
+                    kwh += watts * hours / 1000.0
+                    cost += watts * hours / 1000.0 * price / 100.0 if price is not None else 0.0
+                last = temps[-1][0] if temps else 0.0
+                found[name] = {"entity": eid, "power_w": round(watts), "kwh": kwh, "cost": round(cost, 3) if cost else None,
+                               "pattern": series_mod.usage_pattern(runs, self._hour_of, [watts] * len(runs)),
+                               "running": bool(runs) and runs[-1][1] >= last and now - last < 900,
+                               "runs_today": sum(1 for s, e in runs if e > midnight), "day": midnight}
+            return found, past, notes
+
+        found, past, notes = await self.hass.async_add_executor_job(compute)
         self.thermal_note = "; ".join(notes)
         changed = set(found) != set(self.thermal)
         self.thermal = found

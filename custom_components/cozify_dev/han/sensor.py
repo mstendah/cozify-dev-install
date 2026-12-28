@@ -252,7 +252,10 @@ class CozifyPriceSensor(CozifyBaseEntity, SensorEntity):
         return attrs
 
 
-class CozifyMaxCurrentSensor(CozifyBaseEntity, SensorEntity):
+class CozifyMaxCurrentSensor(CozifyBaseEntity, RestoreEntity, SensorEntity):
+    """The highest current of a phase read today. It keeps the value over a restart or reload of the same local day (the
+    day is stored as an attribute), starts again at local midnight, and is never below a newer reading."""
+
     def __init__(self, coordinator, entry, name, idx, device_info_data):
         super().__init__(coordinator, entry, device_info_data)
         self._idx = idx
@@ -261,22 +264,49 @@ class CozifyMaxCurrentSensor(CozifyBaseEntity, SensorEntity):
         self._attr_native_unit_of_measurement = UnitOfElectricCurrent.AMPERE
         self._attr_device_class = SensorDeviceClass.CURRENT
         self._attr_state_class = SensorStateClass.MEASUREMENT
-        self._max_val, self._day = 0.0, dt_util.now().day
+        self._max_val, self._day = 0.0, dt_util.now().date()
+
+    def _roll(self) -> None:
+        today = dt_util.now().date()
+        if today != self._day:
+            self._max_val, self._day = 0.0, today
+
+    def _sample(self) -> None:
+        self._roll()
+        if not self.coordinator.data:
+            return
+        try:
+            val = float(self.coordinator.data.get("realtime", {}).get("i", [])[self._idx])
+        except (TypeError, ValueError, IndexError):
+            return
+        if val > self._max_val:
+            self._max_val = val
 
     @property
     def native_value(self):
-        if not self.coordinator.data:
-            return self._max_val
-        now = dt_util.now()
-        if now.day != self._day:
-            self._max_val, self._day = 0.0, now.day
-        try:
-            val = float(self.coordinator.data.get("realtime", {}).get("i", [])[self._idx])
-            if val > self._max_val:
-                self._max_val = val
-        except Exception:
-            pass
+        self._sample()
         return self._max_val
+
+    @property
+    def extra_state_attributes(self):
+        return {"day": self._day.isoformat()}
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._sample()
+        super()._handle_coordinator_update()
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._roll()
+        last = await self.async_get_last_state()
+        if last is not None and last.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN) \
+                and last.attributes.get("day") == self._day.isoformat():    # a value of an earlier day is no peak of today
+            try:
+                self._max_val = max(self._max_val, float(last.state))
+            except (TypeError, ValueError):
+                pass
+        self._sample()
 
 
 class CozifyDailyPeakPowerSensor(CozifyBaseEntity, RestoreEntity, SensorEntity):

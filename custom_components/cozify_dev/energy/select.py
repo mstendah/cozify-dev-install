@@ -113,7 +113,7 @@ class EditSelect(NamingEntity, SelectEntity):
         last = rt.seen.get(name) or {}
         period = lambda key: (rt.period_rows.get(key) or {}).get(name) or {}  # noqa: E731
         return {
-            "source": rt.source(name), "category": rt.appliances().get(name), "running": rt.running(name),
+            "source": rt.source(name), "category": rt.category_of(name), "running": rt.running(name), "standby_w": rt.standby_w(name),
             "power_w": rt.power_now(name) if rt.power_now(name) is not None else last.get("power_w"),
             "measured": name in rt.metered_appliances() or name in rt.thermal,
             "pattern": rt.pattern_of(name),

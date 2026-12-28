@@ -67,6 +67,19 @@ def _role(key: str, domain: str) -> str:
     return ROLES.get(key, key)
 
 
+def _direct_power(ereg: er.EntityRegistry, han_links: dict[str, str]) -> dict[str, str]:
+    """For each meter the hub reads that is also a Cozify HAN entry (han_link: matched by the uuid or the serial number the
+    hub reports, never by name): the power sensor of that HAN entry. The dashboard shows the HAN's own reading, which is
+    faster, and the hub's only where it does not answer."""
+    out: dict[str, str] = {}
+    for hub_device_id, han_device_id in han_links.items():
+        for ent in er.async_entries_for_device(ereg, han_device_id):
+            if ent.domain == "sensor" and (ent.unique_id or "").endswith("_pi_0"):
+                out[hub_device_id] = ent.entity_id
+                break
+    return out
+
+
 def hubs(hass: HomeAssistant) -> list[dict[str, Any]]:
     """Each hub with its devices (by area) and its hub-level entities, keyed by role."""
     ereg = er.async_get(hass)
@@ -127,6 +140,7 @@ def hubs(hass: HomeAssistant) -> list[dict[str, Any]]:
 
         coordinator = entry.runtime_data if entry.state is ConfigEntryState.LOADED else None
         api = getattr(coordinator, "api", None)
+        direct = _direct_power(ereg, getattr(coordinator, "han_links", None) or {})
         out.append({
             "entry_id": entry.entry_id,
             "title": entry.title,
@@ -139,6 +153,7 @@ def hubs(hass: HomeAssistant) -> list[dict[str, Any]]:
             "hub_key_expires": _expires(entry.data.get(CONF_HUB_TOKEN)),
             "cloud_token_expires": _expires(entry.data.get(CONF_CLOUD_TOKEN)),
             "hub": hub,
+            "direct_power": direct,
             "rules": sorted(rules),
             "scenes": sorted(scenes),
             "devices": sorted(devices.values(), key=lambda d: ((d["area"] or "~").casefold(), d["name"].casefold())),

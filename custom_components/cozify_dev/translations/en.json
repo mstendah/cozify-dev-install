@@ -408,7 +408,8 @@
           "ai_ask_events": "AI Assistant: suggest names for unknown events (Beta, optional)",
           "weekly_summary": "Weekly summary on my phone (optional)",
           "ai_task_entity_chat": "AI Assistant: AI service for the chat (optional)",
-          "ai_task_entity_quick": "AI Assistant: AI service for quick jobs (optional)"
+          "ai_task_entity_quick": "AI Assistant: AI service for quick jobs (optional)",
+          "ask_just_on": "Tell me when something new turns on (optional)"
         },
         "data_description": {
           "appliance_auto_hints": "Power sensors are subtracted from the meter readings once it is clear which phases they use, and name cycles directly. Switches, heat pumps and temperature trends become hints, and name cycles automatically once they have matched the same kind of cycle often enough. Everything stays local.",
@@ -421,7 +422,8 @@
           "ai_ask_events": "Adds AI help to the question about an unknown event: an Ask button, an explanation button and one box where you write in your own words (a question, a correction, what ran and when). Each request sends to the AI service picked above: the numbers of that event or group of events (power, length, phases, time of day, spacing), the numbers of the learning around it (other groups of unnamed events, the appliances you have named with their usual power, length and hours, how much the whole house drew before and after), the names of your appliances and measured devices with their power, the facts you have told the chat and the conversation so far. The AI may ask for a look-up of those same numbers; it is read only and limited to three calls per message. No names of rooms, people or places, and no addresses, unless you type them. If you allow it (you are asked once in the chat, and a new answer is asked for when the AI service comes from another provider), it also gets the name of your home, its areas, your meters with serial numbers, whether someone was home at each event (only someone or nobody, never who) and which other devices changed at the same time, when that repeats; never coordinates, addresses, tokens or names of people. With a cloud service all of this leaves your home. A name or a change to your appliances is kept only after you tap to confirm; a fact you state is kept at once, shown with an Undo, and listed in Settings where you can change or delete it. Off keeps everything local.",
           "weekly_summary": "Needs the phone above. Sundays at 18:05 your phone gets one message: what the week cost, what cost most and, when it applies, a cheaper time for an appliance that can start later. Off by default.",
           "ai_task_entity_chat": "Optional. A larger, more capable AI service is better at reasoning in the chat but may cost more per question. Leave empty to use the AI service above. Settings in the dashboard suggests a fit.",
-          "ai_task_entity_quick": "Optional. A small, fast AI service is enough for reading a description, quick suggestions, explanations and clear decisions, and costs less. Leave empty to use the AI service above."
+          "ai_task_entity_quick": "Optional. A small, fast AI service is enough for reading a description, quick suggestions, explanations and clear decisions, and costs less. Leave empty to use the AI service above.",
+          "ask_just_on": "Needs the phone above. When something clearly new turns on and stays on, your phone gets one question with the best guesses as buttons. Never at night, at most two a day. Off by default."
         }
       },
       "report": {
@@ -1250,6 +1252,10 @@
     "fuse_near": {
       "title": "A phase is close to the main fuse",
       "description": "{phase} has drawn about {amps} A for {minutes} minutes and the main fuse is {fuse} A. Switch something off before it trips."
+    },
+    "just_on": {
+      "title": "Something just turned on",
+      "description": "About {power} kW. What is it?"
     }
   },
   "selector": {

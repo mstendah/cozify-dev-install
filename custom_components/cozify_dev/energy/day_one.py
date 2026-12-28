@@ -18,6 +18,7 @@ BLOCK_SPREAD = 0.2           # ... and steady within this share (a car charging,
 STEP_ALWAYS_ON = "always_on"
 STEP_TEACH = "teach"
 STEP_PLUG = "plug"
+STEP_TURN_ON = "turnon"
 STEP_WAIT = "wait"
 STEP_DONE = "done"
 
@@ -78,7 +79,8 @@ UNSURE_FALSE = 0.05      # false events above this share of the energy make the 
 
 def compute(hours: dict[float, float], price_per_kwh: float | None = None, currency: str | None = None,
             charger_kwh: float | None = None, identified: float | None = None, questions: int = 0,
-            measured_devices: int = 0, always_on_confirmed_w: float | None = None, detail: dict | None = None) -> dict:
+            measured_devices: int = 0, always_on_confirmed_w: float | None = None, detail: dict | None = None,
+            untaught: int = 0) -> dict:
     """The day-one picture. hours: {hour start (epoch): kWh in that hour}; price_per_kwh in the currency's main unit."""
     days = full_days(hours)
     if len(days) < MIN_DAYS:
@@ -103,23 +105,69 @@ def compute(hours: dict[float, float], price_per_kwh: float | None = None, curre
     sure = bool(detail) and detail.get("total_kwh", 0) > 0 and detail.get("false_kwh", 0) <= UNSURE_FALSE * detail["total_kwh"]
     if identified is not None and sure:
         out["identified"] = {"share": round(identified, 2)}
-        for k in ("with_background", "total_kwh", "measured_kwh", "named_kwh", "background_kwh", "false_kwh", "false_events", "days"):
+        for k in ("from", "to", "usage", "with_background", "total_kwh", "measured_kwh", "named_kwh", "background_kwh", "false_kwh", "false_events", "days"):
             if detail and k in detail:                  # the numbers behind the share, so it can be checked
                 out["identified"][k] = round(detail[k], 2) if isinstance(detail[k], float) else detail[k]
-    out["next"] = next_step(out, questions, measured_devices, always_on_confirmed_w)
+    out["next"], gain = next_step(out, questions, measured_devices, always_on_confirmed_w, detail if sure else None, untaught)
+    if gain is not None:
+        out["next_gain"] = gain
+    if identified is not None and sure:
+        out["progress"] = progress(detail, always_on_confirmed_w)
     return out
 
 
-def next_step(picture: dict, questions: int, measured_devices: int, always_on_confirmed_w: float | None) -> str:
-    """The one next best step, by rule."""
+PLUG_SHARE = 0.3          # a plug on the biggest steady unexplained load is assumed to pin down about this share of what is unexplained
+
+
+def progress(detail: dict, confirmed_w: float | None) -> dict:
+    """The identified share in three parts, as shares of the home's energy: what the measuring devices used, what named events
+    used, and the always-on level the owner confirmed (never more than what the other two leave unexplained). One number."""
+    total = detail["total_kwh"]
+    measured, named = min(total, detail.get("measured_kwh", 0.0)), detail.get("named_kwh", 0.0)
+    room = max(0.0, total - measured - named - detail.get("background_kwh", 0.0))
+    steady = min(room, (confirmed_w or 0.0) * 24.0 * detail.get("days", 0) / 1000.0)
+    parts = [measured / total, min(1.0 - measured / total, named / total), steady / total]
+    return {"measured": round(parts[0], 3), "recognised": round(parts[1], 3), "always_on": round(parts[2], 3),
+            "total": round(min(1.0, sum(parts)), 3)}
+
+
+def step_gains(picture: dict, questions: int, detail: dict | None, steps: list[str]) -> dict[str, float]:
+    """The expected gain of each step in kWh a day: the whole always-on level for confirming it, the energy of events still
+    waiting for a name, and an assumed share of the unexplained energy for a measuring plug (an estimate). Only where known."""
+    if not detail or not detail.get("days"):
+        return {}
+    days, out = detail["days"], {}
     floor = (picture.get("always_on") or {}).get("watts") or 0
-    if floor >= 80 and not always_on_confirmed_w:
-        return STEP_ALWAYS_ON
-    if questions > 0:
-        return STEP_TEACH
+    if STEP_ALWAYS_ON in steps and floor:
+        out[STEP_ALWAYS_ON] = floor * 24.0 / 1000.0
+    if STEP_TEACH in steps and "unnamed_kwh" in detail:
+        out[STEP_TEACH] = detail["unnamed_kwh"] / days
+    if STEP_PLUG in steps:
+        unexplained = detail["total_kwh"] - detail.get("measured_kwh", 0.0) - detail.get("named_kwh", 0.0) - detail.get("background_kwh", 0.0)
+        out[STEP_PLUG] = max(0.0, unexplained) / days * PLUG_SHARE
+    return out
+
+
+def next_step(picture: dict, questions: int, measured_devices: int, always_on_confirmed_w: float | None,
+              detail: dict | None = None, untaught: int = 0) -> tuple[str, float | None]:
+    """The one next best step and its gain in kWh a day (None when it is not known). The steps that apply are by rule;
+    when the gain of every one of them is known the largest wins, otherwise the order is: confirm what is always on, name what the
+    learning asks about, teach an appliance by turning it on, add a measuring plug."""
+    floor = (picture.get("always_on") or {}).get("watts") or 0
     share = (picture.get("identified") or {}).get("share")
+    steps = []
+    if floor >= 80 and not always_on_confirmed_w:
+        steps.append(STEP_ALWAYS_ON)
+    if questions > 0:
+        steps.append(STEP_TEACH)
+    if untaught > 0 and STEP_TEACH not in steps:
+        steps.append(STEP_TURN_ON)
     if measured_devices == 0 and (share is None or share < 0.6):
-        return STEP_PLUG
-    if share is not None and share >= 0.9:
-        return STEP_DONE
-    return STEP_WAIT
+        steps.append(STEP_PLUG)
+    if not steps:
+        return (STEP_DONE if share is not None and share >= 0.9 else STEP_WAIT), None
+    gains = step_gains(picture, questions, detail, steps)
+    if len(gains) == len(steps):
+        best = max(steps, key=lambda k: gains[k])
+        return best, round(gains[best], 1)
+    return steps[0], round(gains[steps[0]], 1) if steps[0] in gains else None

@@ -483,7 +483,13 @@ function homeView(h, l, lux, hass, advanced) {
     const lights = h.devices.map((d) => d.entities.light).filter(Boolean);
     // the electricity meter (a device that measures power but controls nothing) is the whole home;
     // without one, the metering sockets are summed
-    const meters = h.devices.filter((d) => d.entities.active_power && !hasControl(d)).map((d) => d.entities.active_power);
+    const meterDevices = h.devices.filter((d) => d.entities.active_power && !hasControl(d));
+    // A HAN the hub reads that is also a Cozify HAN entry (matched by the integration by uuid or serial): its own reading is used,
+    // the hub's only where it does not answer. [the HAN's, the hub's], one pair per meter.
+    const direct = h.direct_power || {};
+    const pairs = [...meterDevices.map((d) => [direct[d.id] || null, d.entities.active_power]),
+      ...Object.keys(direct).filter((id) => !meterDevices.some((d) => d.id === id)).map((id) => [direct[id], null])];
+    const meters = pairs.flat().filter(Boolean);
     const power = meters.length ? meters : h.devices.map((d) => d.entities.active_power).filter(Boolean);
     if (lights.length) {
       const n = `${JSON.stringify(lights)}.filter(id => (states[id] || {}).state === 'on').length`;
@@ -496,7 +502,8 @@ function homeView(h, l, lux, hass, advanced) {
     }
     if (power.length) {
       // only the sources that answer are added; an unavailable meter is not 0 W: with none answering it says "–"
-      const got = `${JSON.stringify(power)}.map((id) => parseFloat((states[id] || {}).state)).filter((x) => !Number.isNaN(x))`;
+      const got = pairs.length ? `${JSON.stringify(pairs)}.map(([d, b]) => { const x = parseFloat(((states[d]) || {}).state); return Number.isNaN(x) ? parseFloat(((states[b]) || {}).state) : x; }).filter((x) => !Number.isNaN(x))`
+        : `${JSON.stringify(power)}.map((id) => parseFloat((states[id] || {}).state)).filter((x) => !Number.isNaN(x))`;
       const w = `((a) => (a.length ? a.reduce((s, x) => s + x, 0) : NaN))(${got})`;
       hero.push(luxStat({ entity: power[0], name: T(l, "power_now"), icon: "mdi:flash", update: power,
         valueJs: w, textJs: `((w) => (Number.isNaN(w) ? '–' : w >= 1000 ? ${fmtJs(l)}(w / 1000, 1) + ' kW' : Math.round(w) + ' W'))(${w})`,

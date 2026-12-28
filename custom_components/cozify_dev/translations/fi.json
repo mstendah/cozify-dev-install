@@ -408,7 +408,8 @@
           "ai_ask_events": "Tekoälyavustaja: ehdottaa nimiä tuntemattomille tapahtumille (beta, valinnainen)",
           "weekly_summary": "Viikkoyhteenveto puhelimeeni (valinnainen)",
           "ai_task_entity_chat": "Tekoälyavustaja: tekoälypalvelu keskustelulle (valinnainen)",
-          "ai_task_entity_quick": "Tekoälyavustaja: tekoälypalvelu nopeille tehtäville (valinnainen)"
+          "ai_task_entity_quick": "Tekoälyavustaja: tekoälypalvelu nopeille tehtäville (valinnainen)",
+          "ask_just_on": "Kerro minulle, kun jokin uusi kytkeytyy päälle (valinnainen)"
         },
         "data_description": {
           "appliance_auto_hints": "Tehoanturit vähennetään mittarin lukemista, kun niiden vaiheet ovat selvillä, ja ne nimeävät tapahtumat suoraan. Kytkimet, lämpöpumput ja lämpötilan muutokset toimivat vihjeinä ja nimeävät tapahtumat itse, kun ne ovat osuneet samanlaiseen tapahtumaan tarpeeksi usein. Kaikki pysyy paikallisena.",
@@ -421,7 +422,8 @@
           "ai_ask_events": "Lisää tekoälyapua tuntemattoman tapahtuman kysymykseen: Kysy-painikkeen, selityspainikkeen ja kentän, johon kirjoitat omin sanoin (kysymys, korjaus, mikä oli käynnissä ja milloin). Jokainen pyyntö lähettää yllä valitulle tekoälypalvelulle: tapahtuman tai tapahtumaryhmän luvut (teho, kesto, vaiheet, vuorokaudenaika, väli), oppimisen luvut sen ympäriltä (muut nimeämättömien tapahtumien ryhmät, nimeämäsi laitteet tavallisine tehoineen, kestoineen ja aikoineen, paljonko koko talo veti ennen ja jälkeen), laitteidesi ja mitattujen laitteiden nimet tehoineen, keskustelulle kertomasi tiedot ja keskustelu tähän asti. Tekoäly voi pyytää samojen lukujen haun; se on vain luku ja enintään kolme kutsua viestiä kohden. Ei huoneiden, ihmisten tai paikkojen nimiä eikä osoitteita, ellet kirjoita niitä itse. Jos sallit sen (sinulta kysytään kerran keskustelussa, ja uudelleen kun tekoälypalvelu tulee toiselta toimittajalta), se saa myös kotisi nimen, alueet, mittarisi sarjanumeroineen, oliko joku kotona kunkin tapahtuman aikana (vain joku tai ei kukaan, ei koskaan kuka) ja mitkä muut laitteet muuttuivat samaan aikaan, kun se toistuu; ei koskaan koordinaatteja, osoitteita, tunnisteita eikä ihmisten nimiä. Pilvipalvelun kanssa kaikki tämä poistuu kodistasi. Nimi tai muutos laitteisiisi tallennetaan vasta kun vahvistat napautuksella; kertomasi tieto tallennetaan heti, näytetään Kumoa-painikkeella ja listataan Asetuksissa, missä voit muuttaa tai poistaa sen. Pois päältä kaikki pysyy paikallisena.",
           "weekly_summary": "Vaatii yllä olevan puhelimen. Sunnuntaisin klo 18.05 puhelin saa yhden viestin: mitä viikko maksoi, mikä maksoi eniten ja tarvittaessa halvempi aika laitteelle, joka voi alkaa myöhemmin. Oletuksena pois.",
           "ai_task_entity_chat": "Valinnainen. Suurempi, kyvykkäämpi tekoälypalvelu päättelee keskustelussa paremmin mutta voi maksaa enemmän kysymystä kohden. Jätä tyhjäksi käyttääksesi yllä olevaa tekoälypalvelua. Kojelaudan Asetukset ehdottaa sopivan.",
-          "ai_task_entity_quick": "Valinnainen. Pieni, nopea tekoälypalvelu riittää kuvauksen lukemiseen, nopeisiin ehdotuksiin, selityksiin ja selviin päätöksiin, ja maksaa vähemmän. Jätä tyhjäksi käyttääksesi yllä olevaa tekoälypalvelua."
+          "ai_task_entity_quick": "Valinnainen. Pieni, nopea tekoälypalvelu riittää kuvauksen lukemiseen, nopeisiin ehdotuksiin, selityksiin ja selviin päätöksiin, ja maksaa vähemmän. Jätä tyhjäksi käyttääksesi yllä olevaa tekoälypalvelua.",
+          "ask_just_on": "Vaatii yllä olevan puhelimen. Kun jokin selvästi uusi kytkeytyy päälle ja pysyy päällä, puhelin saa yhden kysymyksen, jossa parhaat arvaukset ovat painikkeina. Ei koskaan yöllä, enintään kaksi päivässä. Oletuksena pois."
         }
       },
       "report": {
@@ -1250,6 +1252,10 @@
     "fuse_near": {
       "title": "Vaihe on lähellä pääsulaketta",
       "description": "{phase} on vetänyt noin {amps} A {minutes} minuuttia ja pääsulake on {fuse} A. Sammuta jotain ennen kuin se laueaa."
+    },
+    "just_on": {
+      "title": "Jokin kytkeytyi juuri päälle",
+      "description": "Noin {power} kW. Mikä se on?"
     }
   },
   "selector": {

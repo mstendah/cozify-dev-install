@@ -28,6 +28,7 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 WEEKLY = "weekly_summary"         # option: the week in money on the same phone, Sundays at six in the evening; off by default
+LOAD_ASK = "ask_just_on"            # option: "what just turned on?" on the same phone, for a clearly new load that is on now; off by default
 ASK_PHONE = "ask_phone"             # option: the notify service of the phone (mobile_app_...), empty = off
 MAX_PER_HOUR = 4
 PREFIX = "COZIFY"
@@ -195,6 +196,29 @@ async def _phone_name(hass: HomeAssistant, service: str, entry_id: str, payload:
                 texts.get("description", "").format(**placeholders), f"cozify_name_{token}", actions)
 
 
+JUST_ON_ISSUE = "just_on"
+
+
+def async_ask_load(hass: HomeAssistant, rt, load: dict, names: list[str]) -> None:
+    """One question about a load that is on right now: the best guesses as buttons and "Not now" (it then waits in Teach)."""
+    service = phone_service(rt.entry.options)
+    if service and names:
+        hass.async_create_task(_phone_load(hass, service, rt.entry.entry_id, load, names[:3]))
+
+
+async def _phone_load(hass: HomeAssistant, service: str, entry_id: str, load: dict, names: list[str]) -> None:
+    texts = await _texts(hass, JUST_ON_ISSUE)
+    token = _token(hass, {"kind": "load", "entry_id": entry_id, "load": load["id"], "names": names})
+    power = f"{load['power_w'] / 1000:.1f}".replace(".0", "")
+    placeholders = {"power": power.replace(".", ",") if hass.config.language[:2] in ("fi", "sv") else power}
+    actions = [{"action": f"{PREFIX}_{token}_{i}", "title": name} for i, name in enumerate(names)]
+    actions.append({"action": f"{PREFIX}_{token}_no", "title": NOT_NOW.get(hass.config.language[:2], NOT_NOW["en"])})
+    await _send(hass, service, texts.get("title", "").format(**placeholders),
+                texts.get("description", "").format(**placeholders), f"cozify_just_on_{token}", actions)
+
+
+NOT_NOW = {"en": "Not now", "sv": "Inte nu", "fi": "Ei nyt"}
+
 LONG_ON_ISSUE = "long_on"
 
 
@@ -235,6 +259,12 @@ async def async_answer(hass: HomeAssistant, question: dict[str, Any], key: str) 
     if question["kind"] == "name" and key.isdigit() and int(key) < len(question["names"]):
         await rt.async_name_event(question["cycle_id"], question["names"][int(key)])
         return True
+    if question["kind"] == "load":
+        if key == "no":
+            return True
+        if key.isdigit() and int(key) < len(question["names"]):
+            await rt.async_tell_appliance({"name": question["names"][int(key)], "when": "now", "load": question["load"]})
+            return True
     return False
 
 
