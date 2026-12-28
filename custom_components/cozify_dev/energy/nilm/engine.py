@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 from .detector import Event, StepDetector
 from .model import Model
-from .signatures import Cycle, Library, Signature, active_lines, name_fits
+from .signatures import Cycle, Library, Signature, active_lines, name_fits, whole_load
 from .meters import cycle_bucket
 from .store import Store, signature_id
 
@@ -33,6 +33,7 @@ GONE_READINGS = 5       # ... for this many readings ...
 GONE_S = 30.0           # ... over at least this long (a pulsing load is off for under a minute between pulses)
 STAGGER_S = 60          # on-steps this close together may belong to one 3-phase load
 PARTIAL_S = 1200        # a heater that ended a cycle this recently is still running (between thermostat pulses)
+CAUGHT_S = 30.0         # a pulse this short can be caught half way by the readings
 PARTIAL_TOL = 0.15      # one element's power, per phase
 OFF_STAGGER_S = 30      # off-steps this close together may be the phases of one load
 PAIR_TOL = 0.2          # relative tolerance for pairing on and off steps
@@ -87,6 +88,16 @@ def clearly_on(ev: Event, p: list[float]) -> bool:
     """Most of the phases it moved carry most of the step: it is really on (only this starts the count again)."""
     ph = _moved(ev, p)
     return bool(ph) and 2 * sum(p[i] >= GONE_ON_FRACTION * ev.dp[i] for i in ph) > len(ph)
+
+
+def is_part(sig: Signature, cyc: Cycle) -> bool:
+    """Whether the phases that rose are a part of a three-phase heater: one or two at one element's power each, or a short
+    pulse on all three with less than that on some (the meter reads every ten seconds and caught it half way)."""
+    per, top = sig.power_w / 3.0, max(abs(x) for x in cyc.dp)
+    active = [abs(x) for x in cyc.dp if abs(x) >= 0.25 * top]
+    if cyc.n_phases == 3:
+        return (cyc.duration or 0.0) <= CAUGHT_S and all(a <= (1 + PARTIAL_TOL) * per for a in active)
+    return all(abs(a - per) <= PARTIAL_TOL * per for a in active)
 
 
 class NilmEngine:
@@ -434,7 +445,6 @@ class NilmEngine:
         part = self._partial(cyc, sure=sig is not None and sc >= CONFIDENT)
         if part is not None:                    # one or two elements of a heater that is running
             cid = self.store.add_cycle(cyc, part.id, CONFIDENT, part.name, "auto:" + part.source, "auto")
-            self.last_end[part.name] = cyc.end or cyc.start
             return Result(cid, cyc, part, CONFIDENT, part.name, top, "auto", "auto:" + part.source)
         if sig is not None and sig.source in ("seed", "community"):
             mine = self.library.same_load(cyc)
@@ -468,7 +478,8 @@ class NilmEngine:
         elif ctx:
             label, src, status = self._hint(cyc, {r["entity"] for r in ctx})
         if label and status == "auto":
-            self.last_end[label] = cyc.end or cyc.start
+            if sig is None or sig.name != label or not sig.elements or cyc.n_phases == 3:
+                self.last_end[label] = cyc.end or cyc.start     # (a part of a heater does not keep it running)
         cid = self.store.add_cycle(cyc, sig.id if sig else None, sc, label, src, status)
         return Result(cid, cyc, sig, sc, label, top, status, src)
 
@@ -479,19 +490,16 @@ class NilmEngine:
         Two phases at once is taken even over another match (little else does that); one phase
         only when nothing else fits, since a kettle on that phase looks the same.
         """
-        if self.library.blind or cyc.n_phases not in (1, 2) or (sure and cyc.n_phases == 1):
+        if self.library.blind or (sure and cyc.n_phases == 1):
             return None         # (one total power: an element per phase cannot be seen)
-        top = max(abs(x) for x in cyc.dp)
-        active = [abs(x) for x in cyc.dp if abs(x) >= 0.25 * top]
         for s in sorted(self.library.sigs, key=lambda x: x.source != "personal"):
-            if not s.elements or s.phases != 3 or (s.source == "seed" and s.id in self.library.skip):
+            if not s.elements or s.phases != 3 or (cyc.n_phases == 3 and (s.source != "personal" or whole_load(s, cyc))) \
+                    or (s.source == "seed" and s.id in self.library.skip):
                 continue
             last = self.last_end.get(s.name)
             if last is None or not (0 <= cyc.start - last <= PARTIAL_S):
                 continue
-            per = s.power_w / 3.0
-            if all(abs(a - per) <= PARTIAL_TOL * per for a in active) \
-                    and (self.judge is None or self.judge(s, cyc) is None):
+            if is_part(s, cyc) and (self.judge is None or self.judge(s, cyc) is None):
                 return s
         return None
 
@@ -623,6 +631,18 @@ class NilmEngine:
         if cyc.duration is not None and cyc.duration < SHORT_S and n < SHORT_EXAMPLES:
             return True
         return n <= 1 and score < ONE_EXAMPLE_SCORE
+
+    def misnamed(self, own: Signature, names: set[str]) -> tuple[list, list]:
+        """The events named as the user's three-phase heater (under any of `names`): those that cannot be it, being neither
+        the heater on all its phases at its power nor a part of it while it was on, and those that can, as they are kept."""
+        wrong, right, last = [], [], None
+        for cid, cyc, name in self.store.auto_cycles(names):
+            if whole_load(own, cyc):
+                last = max(last or 0.0, cyc.end)
+                right.append((cid, cyc, name))
+            elif last is None or cyc.start - last > PARTIAL_S or not is_part(own, cyc):
+                wrong.append((cid, cyc, name))
+        return wrong, right
 
     def reclassify(self) -> int:
         """Name earlier unknown cycles that now match one of the user's own signatures.

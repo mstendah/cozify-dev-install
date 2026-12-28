@@ -34,9 +34,10 @@ from .nilm.signatures import Cycle
 from . import changes, chat as chat_mod, describe, household, teaching
 from .nilm.history import context_changes, context_state, on_spans, resample, to_float
 from .nilm import groups as groups_mod
+from .nilm import runs as runs_mod
 from .nilm import series as series_mod
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
-from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, lines_text, name_fits, other_phase
+from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, even_split, lines_text, name_fits, other_phase
 from .nilm.store import signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
@@ -58,6 +59,10 @@ CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wal
                                "vänster", "höger", "vasen", "oikea", "laddare", "laddbox", "lataus", "latauspiste", "auto", "bil"})
 CHARGE_FACTOR_MAX = 3.0   # a day's booked sessions are scaled up to the charger's own counter by at most this much
 BIG_STEP_W = 9000.0      # a jump this large in the house reading is kept for diagnostics
+NOTE_HEATERS = "heaters_checked"     # the note that the events named as a three-phase heater were checked once
+ASK_BACK_S = 14 * 86400     # an event that lost its name is asked about again when it is newer than this
+ALONE_MIN_S = 600           # a heater's event at least this long ...
+ALONE_GAP_S = 2 * 3600      # ... with no other this close may be a car charging
 NOTE_APART = "plugs_apart"  # the note with pairs of plugs that turned out to be two loads
 MIXED = "mixed"          # the group of a signature that is several appliances running together
 MIX_JOIN = " + "
@@ -172,6 +177,8 @@ ASK_ABOUT = re.compile(r"^(?:About|Om|Laitteesta) [^\n]{1,120}?: ")      # how t
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
 THERMAL_EVERY_S = 600   # how often the temperature series of fridges and freezers are read again
 CHOICES = 3             # one-tap names offered for an unknown event
+RHYTHM_WORDS = {"steady": "one steady block per run", "cycling": "regular pulses, like a thermostat",
+                "bursts": "irregular bursts"}      # how the AI is told a group's rhythm
 LIST_MIN_W = 300            # unknown events smaller than this are counted, not listed for naming
 NOTIFY_SAME_H = 6       # one "unknown appliance" event per kind of load in this many hours
 NOTIFY_MAX_H = 4        # and at most this many in one hour, whatever they are
@@ -355,6 +362,8 @@ class NilmRuntime:
         self._reliability_at = 0.0
         self._unreliable_logged: set[str] = set()
         self._skipped: set[int] = set()   # events the user skipped for now
+        self._patterns: dict[int, dict] = {}    # a listed group's newest event -> {"ids": every event of it, "summary"}
+        self._pat_cache: tuple | None = None    # (key of the unnamed events, the groups made from them)
         self.last_result: dict | None = None     # what the last answer to a question did: {"kind", "n", "of", "at"}
         self.ai_answers: dict[int, dict] = {}   # event id -> {"names": [...], "note": "..."} from the user's AI Task
         self.ai_state = "idle"                  # idle, asking, failed (done = an answer exists for the picked event)
@@ -968,10 +977,12 @@ class NilmRuntime:
         # The newest unknown events worth naming: small ones (fridges, standby) are many
         # and drown the rest, so they are only counted.
         watched = self.store.watched()          # "I don't know, keep watching": always looked at, however old
-        rows = self.store.unknown(200)
-        rows += [r for i, r in watched.items() if i not in {x["id"] for x in rows}]
+        rows = list(self.store.unknown_since(_now() - groups_mod.LIST_DAYS * 86400))
+        have = {x["id"] for x in rows}
+        rows += [r for i, r in watched.items() if i not in have]
         recent = [
             {"id": r["id"], "start": r["start"], "end": r["end"], "changing": bool(r["mean_w"] and r["varied"]),
+             "dp": (r["dp1"], r["dp2"], r["dp3"]),
              "power_w": round(r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])),
              "phases": sum(1 for k in ("dp1", "dp2", "dp3")
                            if abs(r[k]) > 0.25 * max(abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"]), 1)),
@@ -983,15 +994,17 @@ class NilmRuntime:
         # answered as one; only the newest of a group (its representative) gets its own names worked out, the others
         # are the same kind of event and share them.
         # The groups the user keeps watching come after those to ask about, and never push one of them out of the list.
-        found = groups_mod.group_events([e for e in recent if e["power_w"] >= LIST_MIN_W])
-        kept = [g for g in found if any(e["id"] in watched for e in g)]
+        found = self._unknown_groups([e for e in recent if e["power_w"] >= LIST_MIN_W])
+        kept = [g for g in found if any(i in watched for i in g[1]["ids"])]
         shown = [g for g in found if g not in kept][:groups_mod.MAX_GROUPS] + kept[:groups_mod.MAX_GROUPS]
-        unknown_events = []
-        for members in shown:
-            members = members[:groups_mod.MAX_MEMBERS]
-            for e in members:
-                e["group"], e["similar"] = members[0]["id"], len(members)
-            unknown_events += members
+        unknown_events, self._patterns, full = [], {}, {}
+        for members, summ in shown:
+            listed = members[:groups_mod.MAX_MEMBERS]
+            for e in listed:
+                e["group"], e["similar"] = listed[0]["id"], len(members)
+            self._patterns[listed[0]["id"]] = {"ids": summ["ids"], "summary": summ}
+            full[listed[0]["id"]] = members
+            unknown_events += listed
         shown = self.appliances()                   # not the names hidden behind a measured device
         own = [sig for sig in self.engine.library.sigs if sig.source == "personal" and sig.name in shown]
         rejected = self.store.rejected()
@@ -1029,7 +1042,7 @@ class NilmRuntime:
                 top = by_id[e["group"]]
                 e["guesses"], e["choices"] = top.get("guesses", []), top.get("choices", [])
                 e["candidates"] = top.get("candidates", [])
-        self._mark_watched(unknown_events, watched)
+        self._mark_watched(unknown_events, watched, full)
         self.stats = {
             "unknown_events": unknown_events,
             "unknown_small": sum(1 for e in recent if e["power_w"] < LIST_MIN_W),
@@ -1797,20 +1810,43 @@ class NilmRuntime:
                 return ev
         return None
 
+    def _day_of(self, t: float):
+        """The local day of a time (to count the days a kind of event happened on)."""
+        return dt_util.as_local(dt_util.utc_from_timestamp(t)).date()
+
+    def _unknown_groups(self, events: list[dict]) -> list[tuple[list[dict], dict]]:
+        """The unnamed events as groups, the most energy first: (members newest first, summary). Steady events go
+        by their pattern of runs (nilm/groups.py), changing loads by the old rule. Kept while the events do not
+        change, since this runs often."""
+        steady = [e for e in events if not e["changing"]]
+        key = (len(steady), max((e["id"] for e in steady), default=0), sum(e["id"] for e in steady),
+               max((e["end"] or 0 for e in steady), default=0))
+        if self._pat_cache is None or self._pat_cache[0] != key:
+            cached = [([m["id"] for m in members], groups_mod.summary(members, pat, self._day_of))
+                      for members, pat in groups_mod.pattern_groups(steady)]
+            self._pat_cache = (key, cached)
+        by_id = {e["id"]: e for e in events}
+        found = [([by_id[i] for i in ids if i in by_id], summ) for ids, summ in self._pat_cache[1]]
+        found += [(g, groups_mod.summary(g, None, self._day_of))
+                  for g in groups_mod.group_events([e for e in events if e["changing"]])]
+        found.sort(key=lambda g: -g[1]["kwh"])
+        return found
+
     @staticmethod
-    def _mark_watched(events: list[dict], watched: dict) -> None:
+    def _mark_watched(events: list[dict], watched: dict, full: dict | None = None) -> None:
         """Which listed events the user keeps watching without knowing what they are, and what is new since then.
         `watching`: nothing new, so not asked about. `news`: several more of the same kind ({"more": n}) or a good guess
         that was not there before ({"guess": name}), so it is asked about again."""
         groups: dict = {}
         for e in events:
             groups.setdefault(e["group"], []).append(e)
-        for members in groups.values():
-            notes = [watched[e["id"]] for e in members if e["id"] in watched]
+        for key, members in groups.items():
+            whole = (full or {}).get(key) or members        # every event of the group, not only the listed ones
+            notes = [watched[e["id"]] for e in whole if e["id"] in watched]
             if not notes:
                 continue
             last = max(notes, key=lambda r: r["w_at"])
-            more = sum(1 for e in members if e["start"] > last["w_at"])
+            more = sum(1 for e in whole if e["start"] > last["w_at"])
             top = next((g for g in members[0].get("guesses") or [] if g["score"] >= WATCH_SCORE), None)
             news = {}
             if more >= WATCH_MORE:
@@ -1835,7 +1871,30 @@ class NilmRuntime:
         if not self.naming.get("group") or len(ids) < 2:
             return None
         members = [e for e in self.stats.get("unknown_events") or [] if e["id"] in ids]
+        pat = self._patterns.get(self.naming.get("cycle_id"))
+        if pat and len(pat["ids"]) >= 2:
+            return pat["summary"]               # the whole pattern, not only the events listed for it
         return groups_mod.summary(members) if len(members) >= 2 else None
+
+    def group_summaries(self, listed_only: bool = False) -> list[dict]:
+        """The numbers of each listed group, in the order of the list: the whole pattern's (the true count, kWh and
+        rhythm), where the group was made from one. `listed_only` keeps only the ids of the events that are listed."""
+        events = self.stats.get("unknown_events") or []
+        out = []
+        for g in groups_mod.groups_of(events):
+            pat = self._patterns.get(g["rep"])
+            if pat and pat["summary"]["rep"] == g["rep"]:
+                g = {**pat["summary"], "ids": g["ids"]} if listed_only else pat["summary"]
+            out.append(g)
+        return out
+
+    def _group_ids(self, cycle_id) -> list[int]:
+        """Every event of the group this event stands for: the whole pattern, listed or not (just itself otherwise)."""
+        ev = self.unknown_event(cycle_id)
+        if ev is None:
+            return []
+        pat = self._patterns.get(ev.get("group", ev["id"]))
+        return list(pat["ids"]) if pat else [e["id"] for e in self.group_members(cycle_id)]
 
     def _follow_group(self) -> None:
         """A picked group is the group as it is now: newer similar events that join it are part of it (the card, the
@@ -1846,11 +1905,14 @@ class NilmRuntime:
             return
         by_group: dict = {}
         for e in self.stats.get("unknown_events") or []:
-            by_group.setdefault(e.get("group", e["id"]), []).append(e)
-        best = max(by_group.values(), key=lambda g: len(ids & {e["id"] for e in g}), default=None)
-        if not best or not ids & {e["id"] for e in best}:
+            by_group.setdefault(e.get("group", e["id"]), []).append(e["id"])
+        for key in by_group:
+            if key in self._patterns:
+                by_group[key] = list(self._patterns[key]["ids"])
+        best = max(by_group.values(), key=lambda g: len(ids & set(g)), default=None)
+        if not best or not ids & set(best):
             return                                  # every one of them is gone: the picked event is dealt with elsewhere
-        now = [e["id"] for e in best]
+        now = list(best)
         if len(now) < 2:
             self.naming["group"], self.naming["group_ids"] = False, []
             self.naming["cycle_id"] = now[0]
@@ -1862,13 +1924,13 @@ class NilmRuntime:
         """The user picked an unknown event, or the group it belongs to, to name; offer its suggestion as the name.
         A group is answered as one: the ids of its events are noted now, and an answer applies to exactly those."""
         ev = self.unknown_event(cycle_id)
-        members = self.group_members(cycle_id) if group else []
+        members = self._group_ids(cycle_id) if group else []
         grouped = len(members) > 1
         self.naming = {"cycle_id": cycle_id if ev else None,
                        "name": (ev or {}).get("suggestion") or "",
                        "category": self.naming.get("category", "other"), "make": "", "model": "",
                        "type": guess_type((ev or {}).get("suggestion") or ""), "mixing": False, "together": [],
-                       "group": grouped, "group_ids": [e["id"] for e in members] if grouped else [],
+                       "group": grouped, "group_ids": list(members) if grouped else [],
                        "subject": (f"g{cycle_id}" if grouped else cycle_id) if ev else None}
         self._write_naming()
 
@@ -2036,6 +2098,17 @@ class NilmRuntime:
         if g.get("gap_typ") is not None:
             out["typical_minutes_between_events"] = round(g["gap_typ"] / 60, 1)
             out["minutes_between_events"] = rng(g["gap_min"], g["gap_max"], lambda sec: round(sec / 60, 1))
+        if g.get("runs"):
+            out["separate_runs"] = g["runs"]
+            out["days_it_happened_on"] = g.get("days")
+            out["rhythm"] = RHYTHM_WORDS.get(g.get("rhythm"), g.get("rhythm"))
+            out["energy_kwh"] = g.get("kwh")
+            if g.get("plateau_s") is not None:
+                out["first_step_of_a_run_minutes" if g["rhythm"] != "steady" else "typical_run_minutes"] = round(g["plateau_s"] / 60, 1)
+            if g.get("pulse_s") is not None:
+                out["pulse_seconds"] = g["pulse_s"]
+            if g.get("period_s") is not None:
+                out["pulse_every_minutes"] = round(g["period_s"] / 60, 1)
         return out
 
     async def async_ask_ai(self) -> None:
@@ -3018,7 +3091,17 @@ class NilmRuntime:
             return False
         one = {"start": cycle.start, "end": cycle.end, "power_w": payload["power_w"], "phases": payload["phases"],
                "lines": payload.get("lines", ""), "changing": cycle.changing}
-        return any(groups_mod.similar(one, e) for e in self.stats.get("unknown_events") or [] if e.get("watching"))
+        for e in self.stats.get("unknown_events") or []:
+            if not e.get("watching"):
+                continue
+            pat = None if cycle.changing or e.get("changing") else self._patterns.get(e.get("group", e["id"]))
+            if pat:             # a steady event is alike when it would be in the same pattern: same phases, about that power
+                s = pat["summary"]
+                if s["lines"] == one["lines"] and abs(one["power_w"] - s["power_typ"]) <= runs_mod.POWER_TOL * s["power_typ"]:
+                    return True
+            elif groups_mod.similar(one, e):
+                return True
+        return False
 
     def _announce_unknown(self, payload: dict, cycle=None) -> bool:
         """Whether an unknown event is worth a message: not a small load, not a fragment of something known or a
@@ -3384,6 +3467,58 @@ class NilmRuntime:
             _LOGGER.debug("No hourly figures for the costs: %s", err)
         return counters, weights
 
+    async def _async_check_heaters(self) -> None:
+        """Once: the events named as the user's own three-phase heater by earlier versions, which also took one phase of it,
+        another power and a car charging at the same power for the heater, lose the name when they cannot be it."""
+        def look():
+            named = self.store.auto_labels(0.0)
+            out = []
+            for sig in self.engine.library.sigs:
+                if sig.source != "personal" or not sig.elements or sig.changing or not even_split(sig.split) \
+                        or self.engine.library.blind or any(sig.name == s.name for s, *_ in out):
+                    continue
+                kind = guess_category(sig.name)
+                names = {sig.name, *(n for n in named if kind in SINGLE and guess_category(n) == kind)}
+                out.append((sig, *self.engine.misnamed(sig, names)))
+            return out
+        job = self.hass.async_add_executor_job
+        for sig, wrong, right in await job(look):
+            wrong = [*wrong, *await self._async_charging_alone(right)]
+            rows = [(cid, cyc, name, dt_util.as_local(dt_util.utc_from_timestamp(cyc.start)).date().isoformat())
+                    for cid, cyc, name in wrong]
+            if rows:
+                n = await job(self.store.take_back, rows, sig.name, _now() - ASK_BACK_S)
+                _LOGGER.info("%s events could not be %s and lost the name", n, sig.name)
+        await job(self.store.set_note, NOTE_HEATERS, True)
+
+    async def _async_charging_alone(self, events: list) -> list:
+        """Of a heater's events, the long ones with none of its pulses near them while a car was charging: the car, which
+        at 10 A on three phases draws what a sauna heater does (read from the chargers' hourly figures)."""
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        ids = {eid for eid, m in self.meters.meters.items() if m.role == "charger"}
+        alone = [e for e in events if (e[1].duration or 0.0) >= ALONE_MIN_S and not any(
+            o[0] != e[0] and o[1].start - ALONE_GAP_S <= e[1].end and o[1].end >= e[1].start - ALONE_GAP_S for o in events)]
+        if not ids or not alone:
+            return []
+        begin = dt_util.utc_from_timestamp(alone[0][1].start - 3600)
+        end = dt_util.utc_from_timestamp(alone[-1][1].end + 3600)
+        try:
+            got = await get_instance(self.hass).async_add_executor_job(
+                partial(statistics_during_period, self.hass, begin, end, ids, "hour", None, {"max"}))
+        except Exception as err:  # noqa: BLE001 - without the figures the events keep their name
+            _LOGGER.debug("No charger figures: %s", err)
+            return []
+        busy: dict[float, float] = {}
+        for eid, rows in (got or {}).items():
+            state = self.hass.states.get(eid)
+            scale = 1000.0 if str((state.attributes.get("unit_of_measurement") if state else None) or "W").lower() == "kw" else 1.0
+            for r in rows:
+                if r.get("max") is not None:
+                    busy[float(r["start"])] = busy.get(float(r["start"]), 0.0) + r["max"] * scale
+        return [e for e in alone if any(t < e[1].end and t + 3600 > e[1].start and w >= 0.8 * e[1].total_w for t, w in busy.items())]
+
     async def async_backfill_today(self) -> None:
         """Today's energy and cost of the measured devices from the recorder (after a restart or update)."""
         if self.store.rejudge:
@@ -3396,6 +3531,8 @@ class NilmRuntime:
         await self._async_seed_and_reprice()
         if "recorder" not in self.hass.config.components:
             return
+        if not self.store.note(NOTE_HEATERS):
+            await self._async_check_heaters()
         start = dt_util.start_of_local_day()
         if not self.meters.meters:
             await self._async_meter_today(start)

@@ -7,7 +7,6 @@ from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
 from . import appliance_list
 from .entity import EnergyEntity
 from .naming import runtime_of
-from .nilm.groups import groups_of
 
 # The learning writes the states itself, so updates need no limit
 PARALLEL_UPDATES = 0
@@ -87,7 +86,8 @@ class NilmUnknownSensor(_NilmBase):
     def extra_state_attributes(self):
         events = self._rt.stats.get("unknown_events", [])
         # the long lists of names belong to the picked event (the pick select), not to every row of the list
-        return {"events": [{k: v for k, v in e.items() if k != "candidates"} for e in events], "groups": groups_of(events)}
+        return {"events": [{k: v for k, v in e.items() if k not in ("candidates", "dp")} for e in events],
+                "groups": self._rt.group_summaries(listed_only=True)}
 
 
 class NilmLastSensor(_NilmBase):

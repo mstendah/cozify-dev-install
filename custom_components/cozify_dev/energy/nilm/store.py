@@ -188,10 +188,46 @@ class Store:
         return n
 
     @_locked
+    def auto_cycles(self, names: set[str]) -> list[tuple[int, Cycle, str]]:
+        """The finished events with one of these names that the learning gave by itself, the oldest first."""
+        marks = ",".join("?" * len(names))
+        rows = self.db.execute(
+            f"SELECT id, label FROM cycles WHERE status='auto' AND label_src LIKE 'auto:%' AND end IS NOT NULL"
+            f" AND label IN ({marks}) ORDER BY start", tuple(names)).fetchall()
+        return [(r["id"], got[0], r["label"]) for r in rows if (got := self.get_cycle(r["id"]))]
+
+    @_locked
+    def take_back(self, wrong: list[tuple[int, Cycle, str, str]], own: str, ask_since: float) -> int:
+        """Events that had an appliance's name by mistake, as (id, event, name, day): they lose the name and the day loses
+        their energy and its share of the cost (kept under that name, or under the user's `own` for the same thing).
+        Those before `ask_since` are not asked about. What they were is noted."""
+        kept = self.note("taken_back") or []
+        for cid, cyc, name, day in wrong:
+            row = self.db.execute("SELECT status, label_src, sig_id, score FROM cycles WHERE id=?", (cid,)).fetchone()
+            use = self.db.execute("SELECT name, kwh, cost FROM usage WHERE day=? AND name IN (?,?) ORDER BY name=? DESC",
+                                  (day, name, own, name)).fetchone()
+            kwh = min(cyc.total_w * (cyc.duration or 0.0) / 3.6e6, use["kwh"] or 0.0) if use else 0.0
+            cost = use["cost"] * kwh / use["kwh"] if use and use["cost"] is not None and use["kwh"] else None
+            if kwh:
+                self.db.execute("UPDATE usage SET kwh=kwh-?, cost=cost-? WHERE day=? AND name=?", (kwh, cost, day, use["name"]))
+            self.db.execute("UPDATE cycles SET label=NULL, label_src=NULL, sig_id=NULL, score=NULL, status=? WHERE id=?",
+                            ("new" if cyc.start >= ask_since else "ignored", cid))
+            kept.append([cid, name, row["label_src"], row["sig_id"], row["score"], day, round(kwh, 4), cost])
+        self.set_note("taken_back", kept)
+        return len(wrong)
+
+    @_locked
     def unknown(self, limit: int = 50) -> list[sqlite3.Row]:
         return self.db.execute(
             "SELECT * FROM cycles WHERE status='new' AND end IS NOT NULL ORDER BY start DESC LIMIT ?",
             (limit,)).fetchall()
+
+    @_locked
+    def unknown_since(self, since: float) -> list[sqlite3.Row]:
+        """Every unnamed finished event that started at or after a time, newest first (no cap)."""
+        return self.db.execute(
+            "SELECT * FROM cycles WHERE status='new' AND end IS NOT NULL AND start>=? ORDER BY start DESC",
+            (since,)).fetchall()
 
     @_locked
     def watch(self, ids: list[int], at: float, n: int, guess: str) -> None:
@@ -965,7 +1001,8 @@ class Store:
 
     @_locked
     def personal_signatures(self):
-        from .signatures import Signature
+        from .signatures import Signature, starter_block_max, without_parts
+        block = starter_block_max()
         out = []
         for r in self.db.execute("SELECT * FROM personal"):
             conf = min(0.95, 0.5 + 0.1 * r["n"])
@@ -981,8 +1018,10 @@ class Store:
                 split=None if r["s1"] is None else [r["s1"], r["s2"], r["s3"]],
                 rise_s=r["rise"], q_ratio=r["q_ratio"],
                 # a three-phase heater has an element per phase; its thermostat may switch them one at a time
-                elements=bool(thermo) and r["phases"] == 3))
-        return out + self.changing_signatures()
+                elements=bool(thermo) and r["phases"] == 3,
+                # a thermostat load never runs unbroken for longer than its kind does (the starter library says how long)
+                block_max_s=block.get("sauna", 0.0) if "sauna" in thermo else 0.0))
+        return without_parts(out) + self.changing_signatures()
 
     @_locked
     def changing_signatures(self):

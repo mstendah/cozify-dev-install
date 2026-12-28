@@ -25,7 +25,6 @@ from homeassistant.helpers import area_registry as ar, device_registry as dr, en
 from homeassistant.util import dt as dt_util
 
 from .ai import when_text
-from .nilm.groups import groups_of
 from .nilm.signatures import active_lines
 
 _LOGGER = logging.getLogger(__name__)
@@ -99,7 +98,7 @@ class HomeContext:
         events = self.rt.stats.get("unknown_events", [])
         mine = set(ids)
         others = []
-        for g in groups_of(events):
+        for g in self.rt.group_summaries():
             if mine & set(g["ids"]):
                 continue
             row = {"events": g["n"], "typical_power_kw": _kw(g["power_typ"]),
@@ -107,6 +106,13 @@ class HomeContext:
                    "phase": g.get("lines") or None, "latest": _when(g["last"])}
             if g.get("gap_typ") is not None and g["n"] >= 3:
                 row["usually_apart"] = fmt_gap(g["gap_typ"])
+            if g.get("runs"):
+                row["separate_runs"], row["days"], row["rhythm"] = g["runs"], g.get("days"), g.get("rhythm")
+                row["energy_kwh"] = g.get("kwh")
+                if g.get("plateau_s") is not None:
+                    row["first_step_or_block_minutes"] = round(g["plateau_s"] / 60, 1)
+                if g.get("period_s") is not None:
+                    row["pulses_every_minutes"] = round(g["period_s"] / 60, 1)
             others.append(row)
         if others:
             out["other_groups_of_unnamed_events"] = others[:6]

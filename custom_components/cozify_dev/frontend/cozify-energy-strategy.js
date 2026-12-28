@@ -98,7 +98,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     flow_unknown: "Unidentified", flow_known: "identified", flow_none: "No consumption measured yet today", flow_total: "Today",
     q_waiting: "{0} more waiting", t_all: "Show all", unused_today: "{0} not used today", unused_week: "{0} not used in 7 days", unused_month: "{0} not used this month",
     g_title: "{0} similar events", g_same: "{0} times on {1} between {2} and {3}: something drew about {4} for {5}", g_span: "{0} times between {1} {2} and {3} {4}: something drew about {5} for {6}",
-    g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
+    g_gap: "Usually about {0} apart.", g_gap_often: "Often about {0} apart.", g_s: "{0} s", g_r_runs: "{0} runs on {1} days. ", g_r_block1: "One steady block of about {0}.", g_r_blocks: "A steady block of about {0} each time.", g_r_heat: "A block of about {0}, then short pulses about every {1}.", g_r_pulses: "About {0} at a time, every {1}.", g_r_bursts: "Irregular bursts of about {0}.", g_min: "{0} min", g_h1: "1 hour", g_h: "{0} hours", g_d1: "1 day", g_d: "{0} days", q_all: "Show all {0} names", q_hide: "Show fewer", q_none: "Nothing to tap yet: write what it was.", g_all: "Your answer covers all {0} of them, also the short ones.", g_fold: "Show or hide the single events",
     ask_scope_group: "The AI Assistant sees these {0} events, the other groups of unnamed events and your appliances.", ask_name_all: "Name all {0} events {1}?", ask_do_all: "Do it for all {0}", ask_name_btn: "Name all {0}: {1}",
     r_name: "Named {0} events", r_name1: "Named 1 event", r_ignore: "Ignored {0} events", r_ignore1: "Ignored 1 event", r_changed: " ({0} had changed meanwhile)", q_today: "Today", q_yesterday: "Yesterday", q_min: "min", running_w: "Running", off_w: "Off",
     today_w: "today", 
@@ -176,7 +176,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     flow_unknown: "Oidentifierat", flow_known: "identifierat", flow_none: "Ingen förbrukning uppmätt ännu i dag",
     flow_total: "I dag", q_waiting: "{0} till väntar", t_all: "Visa alla", unused_today: "{0} oanvända i dag", unused_week: "{0} oanvända på 7 dagar", unused_month: "{0} oanvända den här månaden",
     g_title: "{0} liknande händelser", g_same: "{0} gånger {1} mellan {2} och {3}: något drog ungefär {4} i {5}", g_span: "{0} gånger mellan {1} {2} och {3} {4}: något drog ungefär {5} i {6}",
-    g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
+    g_gap: "Oftast cirka {0} mellan.", g_gap_often: "Ofta cirka {0} mellan.", g_s: "{0} s", g_r_runs: "{0} körningar på {1} dagar. ", g_r_block1: "Ett jämnt block på cirka {0}.", g_r_blocks: "Ett jämnt block på cirka {0} varje gång.", g_r_heat: "Ett block på cirka {0}, sedan korta pulser ungefär var {1}.", g_r_pulses: "Cirka {0} åt gången, var {1}.", g_r_bursts: "Oregelbundna skurar på cirka {0}.", g_min: "{0} min", g_h1: "1 timme", g_h: "{0} timmar", g_d1: "1 dygn", g_d: "{0} dygn", q_all: "Visa alla {0} namn", q_hide: "Visa färre", q_none: "Inget att trycka på än: skriv vad det var.", g_all: "Ditt svar gäller alla {0}, även de korta.", g_fold: "Visa eller dölj de enskilda händelserna",
     ask_scope_group: "AI-assistenten ser de här {0} händelserna, de andra grupperna av namnlösa händelser och dina apparater.", ask_name_all: "Namnge alla {0} händelser {1}?", ask_do_all: "Gör det för alla {0}", ask_name_btn: "Namnge alla {0}: {1}",
     r_name: "Namngav {0} händelser", r_name1: "Namngav 1 händelse", r_ignore: "Ignorerade {0} händelser", r_ignore1: "Ignorerade 1 händelse", r_changed: " ({0} hade ändrats under tiden)", q_today: "Idag", q_yesterday: "Igår", q_min: "min", running_w: "Igång",
     off_w: "Av", today_w: "i dag", 
@@ -256,7 +256,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     flow_unknown: "Tunnistamaton", flow_known: "tunnistettu", flow_none: "Kulutusta ei ole vielä mitattu tänään",
     flow_total: "Tänään", q_waiting: "{0} odottaa vielä", t_all: "Näytä kaikki", unused_today: "{0} käyttämätöntä tänään", unused_week: "{0} käyttämätöntä 7 päivässä", unused_month: "{0} käyttämätöntä tässä kuussa",
     g_title: "{0} vastaavaa tapahtumaa", g_same: "{0} kertaa {1} välillä {2}–{3}: jokin veti noin {4} {5} ajan", g_span: "{0} kertaa välillä {1} {2} ja {3} {4}: jokin veti noin {5} {6} ajan",
-    g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
+    g_gap: "Yleensä noin {0} välein.", g_gap_often: "Usein noin {0} välein.", g_s: "{0} s", g_r_runs: "{0} jaksoa {1} päivänä. ", g_r_block1: "Yksi tasainen jakso, noin {0}.", g_r_blocks: "Tasainen jakso, noin {0} kerrallaan.", g_r_heat: "Noin {0} jakso, sitten lyhyitä pulsseja noin {1} välein.", g_r_pulses: "Noin {0} kerrallaan, {1} välein.", g_r_bursts: "Epäsäännöllisiä purskeita, noin {0}.", g_min: "{0} min", g_h1: "1 tunti", g_h: "{0} tuntia", g_d1: "1 vrk", g_d: "{0} vrk", q_all: "Näytä kaikki {0} nimeä", q_hide: "Näytä vähemmän", q_none: "Ei vielä mitään napautettavaa: kirjoita, mikä se oli.", g_all: "Vastauksesi koskee kaikkia {0} tapahtumaa, myös lyhyitä.", g_fold: "Näytä tai piilota yksittäiset tapahtumat",
     ask_scope_group: "Tekoälyavustaja näkee nämä {0} tapahtumaa, muut nimeämättömien tapahtumien ryhmät ja laitteesi.", ask_name_all: "Nimetäänkö kaikki {0} tapahtumaa {1}?", ask_do_all: "Tee se kaikille {0}", ask_name_btn: "Nimeä kaikki {0}: {1}",
     r_name: "Nimettiin {0} tapahtumaa", r_name1: "Nimettiin 1 tapahtuma", r_ignore: "Ohitettiin {0} tapahtumaa", r_ignore1: "Ohitettiin 1 tapahtuma", r_changed: " ({0} oli ehtinyt muuttua)", q_today: "Tänään", q_yesterday: "Eilen", q_min: "min",
     running_w: "Päällä", off_w: "Pois", today_w: "tänään", 
@@ -737,7 +737,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
       labels: { kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), started: T(l, "q_started"),
         for: T(l, "q_for"), min: T(l, "q_min"), changing: T(l, "tell_changing"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
-        gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gAll: T(l, "g_all"),
+        gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gS: T(l, "g_s"), gRuns: T(l, "g_r_runs"), gBlock1: T(l, "g_r_block1"), gBlocks: T(l, "g_r_blocks"), gHeat: T(l, "g_r_heat"), gPulses: T(l, "g_r_pulses"), gBursts: T(l, "g_r_bursts"), gAll: T(l, "g_all"),
         uMin: T(l, "g_min"), uH1: T(l, "g_h1"), uH: T(l, "g_h"), uD1: T(l, "g_d1"), uD: T(l, "g_d"),
         showAll: T(l, "q_all"), hideAll: T(l, "q_hide"), noneYet: T(l, "q_none"), other: T(l, "q_other"), else: T(l, "q_else"), save: T(l, "q_save"),
         newsMore: T(l, "news_more"), newsGuess: T(l, "news_guess"), watchCard: T(l, "watch_card") } });
@@ -1451,7 +1451,18 @@ class CozifyEventCard extends HTMLElement {
         // how far apart: said in minutes, hours or days as fits; "often" when the gaps vary widely; left out with too few events to tell
         const span2 = (sec) => { const m = Math.round(sec / 60); if (m < 90) return L.uMin.replace("{0}", Math.max(1, m)); const hh = Math.round(sec / 3600);
           if (hh < 48) return hh === 1 ? L.uH1 : L.uH.replace("{0}", hh); const dd = Math.round(sec / 86400); return dd === 1 ? L.uD1 : L.uD.replace("{0}", dd); };
-        const gapLine = g.gap_typ != null && g.n >= 3 ? L[g.gap_max > 5 * g.gap_typ ? "gGapOften" : "gGap"].replace("{0}", span2(g.gap_typ)) : "";
+        // a group made from runs says its rhythm in one plain line (how long a block, how long a pulse, how often); the spacing line is for the rest
+        const secs = (sec) => sec < 90 ? L.gS.replace("{0}", Math.max(1, Math.round(sec))) : span2(sec);
+        const runLine = !g.runs ? "" : (() => {
+          const rs = g.runs > 1 ? L.gRuns.replace("{0}", g.runs).replace("{1}", g.days ?? "") : "";
+          if (g.rhythm === "steady") return g.plateau_s == null ? "" : g.runs > 1 ? rs + L.gBlocks.replace("{0}", secs(g.plateau_s)) : L.gBlock1.replace("{0}", secs(g.plateau_s));
+          if (g.rhythm === "cycling" && g.period_s != null && g.pulse_s != null) {
+            if (g.plateau_s != null && g.plateau_s >= 3 * g.pulse_s) return rs + L.gHeat.replace("{0}", secs(g.plateau_s)).replace("{1}", secs(g.period_s));
+            return rs + L.gPulses.replace("{0}", secs(g.pulse_s)).replace("{1}", secs(g.period_s));
+          }
+          return rs + L.gBursts.replace("{0}", secs(g.pulse_s ?? g.plateau_s ?? g.dur_typ ?? 60));
+        })();
+        const gapLine = runLine ? runLine : g.gap_typ != null && g.n >= 3 ? L[g.gap_max > 5 * g.gap_typ ? "gGapOften" : "gGap"].replace("{0}", span2(g.gap_typ)) : "";
         groupLines = (gapLine ? `<div class="muted" style="padding-top:6px">${esc(gapLine)}</div>` : "") +
           `<div class="muted" style="padding-top:6px"><b>${esc(L.gAll.replace("{0}", g.n))}</b></div>`;
       }
@@ -2412,7 +2423,7 @@ class CozifyTeachCard extends HTMLElement {
       const span = mid(d1) === mid(d2) ? `${dayOf(d2)} ${clock(d1)}–${clock(d2)}` : `${dayOf(d1)} ${clock(d1)} – ${dayOf(d2)} ${clock(d2)}`;
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
-      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: L.gTitle.replace("{0}", members.length),
+      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: L.gTitle.replace("{0}", g.n),
         what: `${powerText(g.power_typ, dec)}${g.lines ? " · " + g.lines : ""} · ${m1 === m2 ? m1 : m1 + "–" + m2} ${L.min} · ${span}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });

@@ -8,11 +8,14 @@ from __future__ import annotations
 
 from statistics import median
 
+from . import runs as runs_mod
+
 SIMILAR = 0.2        # the power of a member is within this share of the group's biggest
 LENGTH = 4.0         # the longer of two similar events is at most this many times the shorter ...
 SHORT_S = 60.0       # ... where anything shorter than this counts as this long (the meter reads every ten seconds)
 MAX_GROUPS = 10      # groups shown at a time
 MAX_MEMBERS = 40     # events of one group kept in the list (the newest)
+LIST_DAYS = 60       # unnamed events this old or newer are grouped (the ones the user keeps watching are, however old)
 
 
 def _length(e: dict) -> float:
@@ -46,13 +49,33 @@ def group_events(events: list[dict]) -> list[list[dict]]:
     return groups
 
 
-def summary(members: list[dict]) -> dict:
-    """What one group looks like, in numbers: how many, over what period, how big and how long, how far apart."""
+def pattern_groups(events: list[dict], hold_s: float = runs_mod.HOLD_S) -> list[tuple[list[dict], runs_mod.Pattern]]:
+    """Steady events (dicts with id, start, end, dp) as groups: the steps of one load are joined into runs, runs that look
+    alike (same phases, rhythm and power) into a pattern, and a pattern is one group. A heater's heat-up and its pulses,
+    or a thermostat's hundred short steps, are one appliance and so one group. Members newest first; the biggest energy first."""
+    by_id = {e["id"]: e for e in events}
+    out = []
+    for pat in runs_mod.patterns(runs_mod.build_runs(
+            [runs_mod.Step(e["id"], e["start"], e.get("end") or e["start"], tuple(e["dp"])) for e in events], hold_s=hold_s)):
+        members = [by_id[i] for run in pat.runs for i in run.ids]
+        members.sort(key=lambda e: (-e["start"], -e["id"]))
+        out.append((members, pat))
+    return out
+
+
+def _med(values: list[float]) -> int | None:
+    return round(median(values)) if values else None
+
+
+def summary(members: list[dict], pattern: runs_mod.Pattern | None = None, day=None) -> dict:
+    """What one group looks like, in numbers: how many, over what period, how big and how long, how far apart.
+    With its pattern also: runs, rhythm, plateau_s / pulse_s / period_s (medians over its runs, None where they mean
+    nothing), kwh and, when `day` (a time to a local day) is given, the days it happened on."""
     starts = sorted(e["start"] for e in members)
     powers = [e["power_w"] for e in members]
     durations = [max(0.0, (e.get("end") or e["start"]) - e["start"]) for e in members]
     gaps = [b - a for a, b in zip(starts, starts[1:])]
-    return {
+    out = {
         "n": len(members), "ids": [e["id"] for e in members], "rep": members[0]["id"], "phases": members[0]["phases"],
         "lines": members[0].get("lines") or "",
         "first": starts[0], "last": starts[-1],
@@ -60,7 +83,18 @@ def summary(members: list[dict]) -> dict:
         "dur_min": round(min(durations)), "dur_max": round(max(durations)), "dur_typ": round(median(durations)),
         "gap_typ": round(median(gaps)) if gaps else None, "gap_min": round(min(gaps)) if gaps else None,
         "gap_max": round(max(gaps)) if gaps else None,
+        "kwh": round(sum(p * d for p, d in zip(powers, durations)) / 3.6e6, 3),
+        "days": len({day(t) for t in starts}) if day else None,
+        "runs": None, "rhythm": None, "plateau_s": None, "pulse_s": None, "period_s": None,
     }
+    if pattern is not None:
+        rs = pattern.runs
+        out.update(
+            runs=len(rs), rhythm=pattern.rhythm, plateau_s=_med([r.plateau_s for r in rs]),
+            pulse_s=_med([r.pulse_s for r in rs if len(r.steps) > 1]),
+            period_s=_med([r.period_s for r in rs if r.period_s is not None]),
+            kwh=round(sum(r.kwh for r in rs), 3))
+    return out
 
 
 def groups_of(events: list[dict]) -> list[dict]:

@@ -195,7 +195,8 @@
       "dur_max_s": 14400,
       "confidence": 0.45,
       "src": [
-        "sahkoteho2019"
+        "sahkoteho2019",
+        "sauna_thermostat"
       ],
       "names": {
         "sv": "Bastuaggregat",
@@ -203,7 +204,8 @@
         "fi": "Kiuas"
       },
       "kind": "sauna",
-      "elements": true
+      "elements": true,
+      "block_max_s": 7200
     },
     {
       "id": "water_heater_3ph",
@@ -401,7 +403,8 @@
       "dur_max_s": 14400,
       "confidence": 0.5,
       "src": [
-        "mains"
+        "mains",
+        "sauna_thermostat"
       ],
       "names": {
         "sv": "Bastuaggregat 6 kW",
@@ -409,7 +412,8 @@
         "fi": "Kiuas 6 kW"
       },
       "kind": "sauna",
-      "elements": true
+      "elements": true,
+      "block_max_s": 7200
     },
     {
       "id": "sauna_heater_9kw",
@@ -422,7 +426,8 @@
       "dur_max_s": 14400,
       "confidence": 0.5,
       "src": [
-        "mains"
+        "mains",
+        "sauna_thermostat"
       ],
       "names": {
         "sv": "Bastuaggregat 9 kW",
@@ -430,7 +435,8 @@
         "fi": "Kiuas 9 kW"
       },
       "kind": "sauna",
-      "elements": true
+      "elements": true,
+      "block_max_s": 7200
     },
     {
       "id": "sauna_heater_10_5kw",
@@ -443,7 +449,8 @@
       "dur_max_s": 14400,
       "confidence": 0.5,
       "src": [
-        "mains"
+        "mains",
+        "sauna_thermostat"
       ],
       "names": {
         "sv": "Bastuaggregat 10.5 kW",
@@ -451,7 +458,8 @@
         "fi": "Kiuas 10.5 kW"
       },
       "kind": "sauna",
-      "elements": true
+      "elements": true,
+      "block_max_s": 7200
     }
   ],
   "sources": {
@@ -459,10 +467,12 @@
     "helen": "Helen Oy, Elapparaternas elförbrukning i siffror (consumption figures of electric appliances). Facts only, cited.",
     "kelly2015": "Kelly & Knottenbelt, Neural NILM, ACM BuildSys 2015 (UK-DALE): appliance on-power thresholds and minimum on/off times, as tabulated in arXiv:2010.16050. Facts only, cited.",
     "nilm_metadata": "nilmtk/nilm_metadata, central appliance metadata, Apache License 2.0.",
+    "sauna_thermostat": "How a sauna heater's thermostat works: once the room is hot it switches the elements on and off, so an unbroken block of more than two hours at full power is something else (typically a car charging at 10 A on three phases). A limit of two hours, facts only, no measurements.",
     "mains": "Mains arithmetic: power = number of phases x 230 V x current, for the standard charging currents of IEC 61851 and the standard sizes of 3-phase sauna heaters. Facts only, no measurements."
   },
   "_fields": {
     "kind": "Which household appliance this is (ev, sauna, water_heater, air_heat_pump, car_heater, dishwasher, washer, dryer). A kind the household says it does not have is never guessed.",
+    "block_max_s": "Seconds. The longest unbroken block at this power the appliance can make by itself: an event longer than this is not named as it. A sauna heater's thermostat starts cycling once the room is hot (kind sauna: 7200). The user's own signature of that kind takes the limit from the starter of its kind. Absent or 0: no limit.",
     "elements": "true: equal heating elements, one per phase, that a thermostat may switch one at a time. While the appliance is running, a pulse of one element's power on one or two phases is the same appliance.",
     "hours": "Added to the score by the time of day the event started: night is 22-06. A dishwasher on a timer runs at night; an oven does not."
   }

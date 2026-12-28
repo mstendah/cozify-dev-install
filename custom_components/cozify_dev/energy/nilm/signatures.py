@@ -87,6 +87,22 @@ class Signature:
     sorted_split: bool = False         # the split is compared without the phase names (a shared signature)
     longest_example_s: float = 0.0    # measured duration before the matching range is widened
     changing: bool = False             # a load that changes level (a hob): compared by phases and mean power only
+    block_max_s: float = 0.0           # the longest unbroken block it can make by itself (0: no limit): a longer event is not it
+
+
+@functools.lru_cache(maxsize=1)
+def starter_block_max() -> dict[str, float]:
+    """The longest unbroken block of each kind of appliance in the starter library ({"sauna": 7200.0}), read once. The
+    user's own appliance of a kind takes its limit from here, since one named example cannot tell it."""
+    try:
+        sigs = json.loads((LIB_DIR / "seed.json").read_text(encoding="utf-8")).get("signatures", [])
+    except (OSError, ValueError):
+        return {}
+    out: dict[str, float] = {}
+    for s in sigs:
+        if s.get("kind") and s.get("block_max_s"):
+            out[s["kind"]] = max(out.get(s["kind"], 0.0), float(s["block_max_s"]))
+    return out
 
 
 def bucket_of(phases: int, total_w: float) -> str:
@@ -180,6 +196,34 @@ def phases_fit(sig: Signature, cyc: Cycle, blind: bool = False) -> bool:
     return blind or sig.phases == cyc.n_phases or (sig.phases == 3 and cyc.n_phases >= 2)
 
 
+EVEN_SHARE = 0.07       # each phase's share of the power this close to a third: evenly on three phases
+OWN_POWER = 0.15        # the user's own three-phase heater is an event within this share of its power
+
+
+def even_split(split) -> bool:
+    """Whether a load is spread evenly on the three phases."""
+    return bool(split) and len(split) == 3 and all(abs(x - 1.0 / 3.0) <= EVEN_SHARE for x in split)
+
+
+def whole_load(sig: Signature, cyc: Cycle, blind: bool = False) -> bool:
+    """The user's own appliance that loads three phases evenly is that only when all three rise evenly, and a heater only
+    at its own power: one phase of it by itself is something else (a part of it while it runs: the engine's `_partial`)."""
+    if blind or sig.source != "personal" or sig.changing or sig.phases != 3 or not even_split(sig.split):
+        return True
+    if cyc.n_phases != 3 or not even_split([abs(x) for x in cyc.split]):
+        return False
+    return not sig.elements or abs(cyc.total_w - sig.power_w) <= OWN_POWER * sig.power_w
+
+
+def without_parts(sigs: list[Signature]) -> list[Signature]:
+    """The user's signatures without those learned from a part of a three-phase heater: a pulse on one or two phases that
+    was given the heater's name (the meter caught half of it) is not a second appliance of one phase."""
+    whole = [s for s in sigs if s.elements and s.phases == 3 and even_split(s.split)]
+    return [s for s in sigs if s.changing or s.phases == 3 or not any(
+        w.name == s.name and abs(s.power_w / max(s.phases, 1) - w.power_w / 3.0) <= PART_POWER * w.power_w / 3.0 for w in whole)]
+
+
+PART_POWER = 0.3        # the power per phase of such a part, against the heater's own
 WRONG_PHASE = 0.1       # what is left of the score on a phase the user's own appliance has never used
 
 
@@ -211,11 +255,13 @@ def score(sig: Signature, cyc: Cycle, blind: bool = False) -> float:
         return 0.0              # one steady step and a load that changes level say nothing about each other
     if sig.changing:
         return score_changing(sig, cyc, blind)
-    if not phases_fit(sig, cyc, blind):
+    if not phases_fit(sig, cyc, blind) or not whole_load(sig, cyc, blind):
         return 0.0
+    d = cyc.duration
+    if sig.block_max_s and d is not None and d > sig.block_max_s:
+        return 0.0              # one unbroken block longer than the appliance can make: something else (a thermostat cycles)
     rel = abs(cyc.total_w - sig.power_w) / max(sig.power_w, 1.0)
     s = _gauss(rel, sig.power_tol)
-    d = cyc.duration
     if d is not None:
         if d < sig.dur_min_s:
             s *= max(0.0, d / max(sig.dur_min_s, 1.0)) ** 2
