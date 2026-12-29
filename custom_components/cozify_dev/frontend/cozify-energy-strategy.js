@@ -3125,7 +3125,7 @@ class CozifyEditCard extends HTMLElement {
     const box = `display:block;box-sizing:border-box;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.04);color:var(--primary-text-color);font:inherit;font-size:16px;min-height:44px`;
     const inp = (k, ph, max) => `<input data-k="${k}" maxlength="${max}" placeholder="${hhEsc(ph)}" value="${hhEsc(val(k))}" autocomplete="off" style="${box}">`;
     let html = "";
-    if (this._st("name")) html += lab(L.f_name) + `<input data-k="name" maxlength="40" value="${hhEsc(val("name") || name)}" autocomplete="off" style="${box}">`;
+    if (this._st("name")) html += lab(L.f_name) + `<input data-k="name" maxlength="40" value="${hhEsc(String(val("name") || name).replace(/\s*\(dev\)\s*/gi, " ").trim())}" autocomplete="off" style="${box}">`;
     const ty = this._st("type");
     if (ty) {
       const opts = (ty.attributes && ty.attributes.options) || [], cur = ty.state, nice = (o) => { try { const t = this._hass.formatEntityState && this._hass.formatEntityState(ty, o); if (t && t !== o) return t; } catch (err) { /* plain */ } return String(o).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()); };
@@ -3354,9 +3354,16 @@ class CozifyTilesCard extends HTMLElement {
     const grid = this._root.querySelector(".grid");
     const gridHtml = html + foldHtml;
     if (!this._detail) { this._detail = document.createElement("div"); this._detail.className = "detail"; this._detail.hidden = true; }
-    if (this._detail.parentNode) this._detail.remove();          // not lost when the tiles are drawn again
+    // The open details are never taken out of the page while the tiles are drawn again: moving them would take the cursor
+    // out of a field the user is typing in. The new tiles are put around them instead.
     if (grid.dataset.h !== gridHtml) {
-      grid.innerHTML = gridHtml; grid.dataset.h = gridHtml;
+      const keep = this._detail.parentNode === grid ? this._detail : null;
+      const before = keep ? [...grid.children].indexOf(keep) : 0;
+      [...grid.children].forEach((el) => { if (el !== keep) el.remove(); });
+      const tpl = document.createElement("template"); tpl.innerHTML = gridHtml;
+      const fresh = [...tpl.content.children];
+      fresh.forEach((el, n) => { if (keep && n < before) keep.before(el); else grid.append(el); });
+      grid.dataset.h = gridHtml;
       const fb = grid.querySelector("[data-fold]");
       if (fb) fb.addEventListener("click", () => { this._unused = !this._unused; this._paint(); });
       grid.querySelectorAll(".tile").forEach((b) => b.addEventListener("click", () => {
@@ -3370,12 +3377,14 @@ class CozifyTilesCard extends HTMLElement {
     // The details of the tapped appliance open right under its row of tiles (the cards are made once and stay)
     const selTile = grid.querySelector(".tile.sel");
     this._detail.hidden = !selTile;
+    if (!selTile && this._detail.parentNode) this._detail.remove();
     if (selTile && c.detail && c.detail.length) {
       const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length);
       const tiles = [...grid.querySelectorAll(".tile")], at = tiles.indexOf(selTile);
       const last = tiles[Math.min(tiles.length - 1, (Math.floor(at / cols) + 1) * cols - 1)];
       const foldRow = grid.querySelector("[data-fold]");           // the "N not used" row stays directly under the tiles, above the details
-      (foldRow && last === tiles[tiles.length - 1] ? foldRow : last).after(this._detail);
+      const anchor = foldRow && last === tiles[tiles.length - 1] ? foldRow : last;
+      if (anchor.nextElementSibling !== this._detail) anchor.after(this._detail);
       this._stack();
     }
     const empty = this._root.querySelector(".empty");
