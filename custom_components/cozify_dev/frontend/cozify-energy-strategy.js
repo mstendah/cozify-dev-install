@@ -73,7 +73,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     d_named: "Named by you", d_named_on: "Named by you on {0}", d_named_auto: "Named automatically from its own meter on {0}", d_renamed_on: "Renamed by you on {0}", d_guess: "A guess: confirm it if it is right", flow_base: "Always on",
     period_title: "Last 7 days and this month", p_week: "7 days", p_month: "Month",
     p_none: "Collected from today on. Come back tomorrow.", per_total: "Total", fix_new: "New name", fix_make: "Make", optional: "optional", fix_model: "Model", fix_type: "Type", fix_type_custom: "Other type", fix_hint: "Make and model help Cozify recognise it. Example: Miele, WMH 121 WPS.", fix_rename: "Rename",
-    fix_confirm: "It is right", fix_edit: "Edit name, make, model and type", fix_remove: "Remove", fix_wrong: "Wrong or unknown",
+    fix_confirm: "Yes, it is right", fix_edit: "Edit name, make, model and type", fix_remove: "Remove", fix_wrong: "No, wrong or unknown",
     fix_wrong_q: "Is the guess wrong, or do you not know what this is? These events are asked about again, and this guess is not made for this kind of consumption any more.",
     fix_remove_q: "Remove this appliance? Its events are asked about again.",
     misplaced: "The meter never reacts to {0} devices. Are they in the right rooms?",
@@ -111,7 +111,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     ed_pat0: "nothing learned goes", ed_pat1: "1 learned pattern goes", ed_patn: "{0} learned patterns go", ed_del_yes: "Delete", ed_cancel: "Cancel",
     ed_renamed: "Renamed {0} to {1}.", ed_deleted: "Deleted {0}.", ed_undo: "Undo", ed_undone: "Put back.",
     cq_title: "A small load in your meter", cq_maybe: "Possibly:", cq_q: "I think this small load, about {0} W, running about {1} minutes of every {2}, is your {3}. Right?", cq_q_maybe: "Possibly: I think this small load, about {0} W, running about {1} minutes of every {2}, is your {3}. Right?", cq_maker: "The maker's figure for this model is about {0} W.", cq_yes: "Yes", cq_no: "No", cq_unsure: "Not sure", cq_done: "Thank you. It is counted as {0}.", cq_removed: "Understood, it is not counted.",
-    ed_ph_make: "e.g. Miele", ed_ph_model: "e.g. WMH 121 WPS", ed_f_name: "Name", ed_f_type: "Type", ed_f_type_custom: "Other type", ed_f_make: "Make (optional)", ed_f_model: "Model (optional)", ed_title: "Edit", ed_desc: "Name, type, make and model", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", ah_title: "Ask the AI (Beta)", sh_left: "Saved, but not in the list", sh_why_no_type: "no type saved", sh_why_no_brand: "no make saved", sh_why_no_model: "no model saved", sh_why_unusable_model: "the model text cannot be shared", sh_why_unusable_brand: "the make text cannot be shared", sh_why_same: "same model as another one", ao_found: "Found in your meter: a small load of about {0} W that runs about {1} minutes of every {2}", ao_found_maker: "the maker's figure for this model is about {0} W", ao_right: "Right?", ah_title_q: "Or ask the AI about this (Beta)", ah_help: "Describe what it was, or ask a question. Nothing is changed until you tap Yes.", ah_help_home: "Ask a question or tell it something. Nothing is changed until you tap Yes.", ah_scope_home: "The AI sees your appliances, your home and the groups of unnamed events.", ah_off: "Turn on AI help (Beta)", ah_off_d: "Suggests names for unknown events and answers your questions. Off by default.", ah_none: "No AI service is set up in Home Assistant yet. Add an AI Task there, then it can be turned on here.", ah_pick: "Choose the AI service to turn on:", ah_busy: "Turning on…", ah_err: "Could not turn it on. An administrator can turn it on under Settings.", fq_ph1: "phase {0}", fq_phN: "phases {0}", fq_ph3: "all three phases", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
+    ed_ph_make: "e.g. Miele", ed_ph_model: "e.g. WMH 121 WPS", ed_f_name: "Name", ed_f_type: "Type", ed_f_type_custom: "Other type", ed_f_make: "Make (optional)", ed_f_model: "Model (optional)", ed_title: "Edit", ed_desc: "Name, type, make and model", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", ah_title: "Ask the AI (Beta)", d_because: "Because {0}.", fix_q: "Is this right?", fix_unsure: "Not sure", fix_unsure_d: "Keep it as a guess for now", pn_close: "Close", pn_power: "Power", pn_length: "Usual length", pn_times: "Times", pn_started: "Started", pn_name_it: "Name it", pn_hint: "Tap a name to fill it in, or write your own. Nothing is saved until you tap Save.", pn_save_all: "Save for all {0} times", pn_save: "Save", pn_times_show: "Show all times", pn_times_hide: "Hide the times", pn_ai: "Ask the AI about this (Beta)", sh_left: "Saved, but not in the list", sh_why_no_type: "no type saved", sh_why_no_brand: "no make saved", sh_why_no_model: "no model saved", sh_why_unusable_model: "the model text cannot be shared", sh_why_unusable_brand: "the make text cannot be shared", sh_why_same: "same model as another one", ao_found: "Found in your meter: a small load of about {0} W that runs about {1} minutes of every {2}", ao_found_maker: "the maker's figure for this model is about {0} W", ao_right: "Right?", ah_title_q: "Or ask the AI about this (Beta)", ah_help: "Describe what it was, or ask a question. Nothing is changed until you tap Yes.", ah_help_home: "Ask a question or tell it something. Nothing is changed until you tap Yes.", ah_scope_home: "The AI sees your appliances, your home and the groups of unnamed events.", ah_off: "Turn on AI help (Beta)", ah_off_d: "Suggests names for unknown events and answers your questions. Off by default.", ah_none: "No AI service is set up in Home Assistant yet. Add an AI Task there, then it can be turned on here.", ah_pick: "Choose the AI service to turn on:", ah_busy: "Turning on…", ah_err: "Could not turn it on. An administrator can turn it on under Settings.", fq_ph1: "phase {0}", fq_phN: "phases {0}", fq_ph3: "all three phases", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
     d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
     d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
     d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
@@ -224,7 +224,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     ed_pat0: "inget inlärt försvinner", ed_pat1: "1 inlärt mönster försvinner", ed_patn: "{0} inlärda mönster försvinner", ed_del_yes: "Ta bort", ed_cancel: "Avbryt",
     ed_renamed: "Bytte namn från {0} till {1}.", ed_deleted: "Tog bort {0}.", ed_undo: "Ångra", ed_undone: "Återställt.",
     cq_title: "En liten last i din mätare", cq_maybe: "Kanske:", cq_q: "Jag tror att den här lilla lasten, cirka {0} W, som går cirka {1} minuter av var {2}, är din {3}. Stämmer det?", cq_q_maybe: "Kanske: jag tror att den här lilla lasten, cirka {0} W, som går cirka {1} minuter av var {2}, är din {3}. Stämmer det?", cq_maker: "Tillverkarens uppgift för modellen är cirka {0} W.", cq_yes: "Ja", cq_no: "Nej", cq_unsure: "Osäker", cq_done: "Tack. Den räknas som {0}.", cq_removed: "Uppfattat, den räknas inte.",
-    ed_ph_make: "t.ex. Miele", ed_ph_model: "t.ex. WMH 121 WPS", ed_f_name: "Namn", ed_f_type: "Typ", ed_f_type_custom: "Annan typ", ed_f_make: "Märke (valfritt)", ed_f_model: "Modell (valfritt)", ed_title: "Redigera", ed_desc: "Namn, typ, märke och modell", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", ah_title: "Fråga AI:n (beta)", sh_left: "Sparade, men inte i listan", sh_why_no_type: "ingen typ sparad", sh_why_no_brand: "inget märke sparat", sh_why_no_model: "ingen modell sparad", sh_why_unusable_model: "modelltexten kan inte delas", sh_why_unusable_brand: "märkestexten kan inte delas", sh_why_same: "samma modell som en annan", ao_found: "Hittad i din mätare: en liten last på cirka {0} W som går cirka {1} minuter av var {2}", ao_found_maker: "tillverkarens uppgift för modellen är cirka {0} W", ao_right: "Stämmer det?", ah_title_q: "Eller fråga AI:n om det här (beta)", ah_help: "Beskriv vad det var, eller ställ en fråga. Inget ändras förrän du trycker Ja.", ah_help_home: "Ställ en fråga eller berätta något. Inget ändras förrän du trycker Ja.", ah_scope_home: "AI:n ser dina apparater, ditt hem och grupperna av namnlösa händelser.", ah_off: "Slå på AI-hjälp (beta)", ah_off_d: "Föreslår namn på okända händelser och svarar på dina frågor. Av som standard.", ah_none: "Ingen AI-tjänst är inställd i Home Assistant ännu. Lägg till en AI Task där, sedan kan den slås på här.", ah_pick: "Välj AI-tjänst att slå på:", ah_busy: "Slår på…", ah_err: "Det gick inte att slå på. En administratör kan slå på den under Inställningar.", fq_ph1: "fas {0}", fq_phN: "fas {0}", fq_ph3: "alla tre faser", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
+    ed_ph_make: "t.ex. Miele", ed_ph_model: "t.ex. WMH 121 WPS", ed_f_name: "Namn", ed_f_type: "Typ", ed_f_type_custom: "Annan typ", ed_f_make: "Märke (valfritt)", ed_f_model: "Modell (valfritt)", ed_title: "Redigera", ed_desc: "Namn, typ, märke och modell", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", ah_title: "Fråga AI:n (beta)", d_because: "Eftersom {0}.", fix_q: "Stämmer det?", fix_unsure: "Osäker", fix_unsure_d: "Behåll den som gissning tills vidare", pn_close: "Stäng", pn_power: "Effekt", pn_length: "Vanlig längd", pn_times: "Gånger", pn_started: "Startade", pn_name_it: "Namnge", pn_hint: "Tryck på ett namn för att fylla i det, eller skriv ett eget. Inget sparas förrän du trycker Spara.", pn_save_all: "Spara för alla {0} gånger", pn_save: "Spara", pn_times_show: "Visa alla gånger", pn_times_hide: "Dölj gångerna", pn_ai: "Fråga AI:n om det här (beta)", sh_left: "Sparade, men inte i listan", sh_why_no_type: "ingen typ sparad", sh_why_no_brand: "inget märke sparat", sh_why_no_model: "ingen modell sparad", sh_why_unusable_model: "modelltexten kan inte delas", sh_why_unusable_brand: "märkestexten kan inte delas", sh_why_same: "samma modell som en annan", ao_found: "Hittad i din mätare: en liten last på cirka {0} W som går cirka {1} minuter av var {2}", ao_found_maker: "tillverkarens uppgift för modellen är cirka {0} W", ao_right: "Stämmer det?", ah_title_q: "Eller fråga AI:n om det här (beta)", ah_help: "Beskriv vad det var, eller ställ en fråga. Inget ändras förrän du trycker Ja.", ah_help_home: "Ställ en fråga eller berätta något. Inget ändras förrän du trycker Ja.", ah_scope_home: "AI:n ser dina apparater, ditt hem och grupperna av namnlösa händelser.", ah_off: "Slå på AI-hjälp (beta)", ah_off_d: "Föreslår namn på okända händelser och svarar på dina frågor. Av som standard.", ah_none: "Ingen AI-tjänst är inställd i Home Assistant ännu. Lägg till en AI Task där, sedan kan den slås på här.", ah_pick: "Välj AI-tjänst att slå på:", ah_busy: "Slår på…", ah_err: "Det gick inte att slå på. En administratör kan slå på den under Inställningar.", fq_ph1: "fas {0}", fq_phN: "fas {0}", fq_ph3: "alla tre faser", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
     d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
     d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
     d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
@@ -339,7 +339,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     ed_pat0: "mitään opittua ei poistu", ed_pat1: "1 opittu malli poistuu", ed_patn: "{0} opittua mallia poistuu", ed_del_yes: "Poista", ed_cancel: "Peruuta",
     ed_renamed: "Nimi {0} vaihdettu: {1}.", ed_deleted: "Poistettu: {0}.", ed_undo: "Kumoa", ed_undone: "Palautettu.",
     cq_title: "Pieni kuorma mittarissasi", cq_maybe: "Mahdollisesti:", cq_q: "Uskon, että tämä pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista, on {3}. Pitääkö paikkansa?", cq_q_maybe: "Mahdollisesti: uskon, että tämä pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista, on {3}. Pitääkö paikkansa?", cq_maker: "Valmistajan ilmoittama arvo tälle mallille on noin {0} W.", cq_yes: "Kyllä", cq_no: "Ei", cq_unsure: "En ole varma", cq_done: "Kiitos. Se lasketaan nimellä {0}.", cq_removed: "Selvä, sitä ei lasketa.",
-    ed_ph_make: "esim. Miele", ed_ph_model: "esim. WMH 121 WPS", ed_f_name: "Nimi", ed_f_type: "Tyyppi", ed_f_type_custom: "Muu tyyppi", ed_f_make: "Merkki (valinnainen)", ed_f_model: "Malli (valinnainen)", ed_title: "Muokkaa", ed_desc: "Nimi, tyyppi, merkki ja malli", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", ah_title: "Kysy tekoälyltä (beta)", sh_left: "Tallennettu, mutta ei listassa", sh_why_no_type: "tyyppiä ei ole tallennettu", sh_why_no_brand: "merkkiä ei ole tallennettu", sh_why_no_model: "mallia ei ole tallennettu", sh_why_unusable_model: "mallin tekstiä ei voi jakaa", sh_why_unusable_brand: "merkin tekstiä ei voi jakaa", sh_why_same: "sama malli kuin toisella", ao_found: "Löytyi mittarista: pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista", ao_found_maker: "valmistajan ilmoittama arvo tälle mallille on noin {0} W", ao_right: "Pitääkö paikkansa?", ah_title_q: "Tai kysy tekoälyltä tästä (beta)", ah_help: "Kerro, mikä se oli, tai kysy. Mitään ei muuteta ennen kuin painat Kyllä.", ah_help_home: "Kysy jotain tai kerro jotain. Mitään ei muuteta ennen kuin painat Kyllä.", ah_scope_home: "Tekoäly näkee laitteesi, kotisi ja nimeämättömien tapahtumien ryhmät.", ah_off: "Ota tekoälyapu käyttöön (beta)", ah_off_d: "Ehdottaa nimiä tuntemattomille tapahtumille ja vastaa kysymyksiisi. Oletuksena pois.", ah_none: "Home Assistantissa ei ole vielä tekoälypalvelua. Lisää sinne AI Task, niin sen voi ottaa käyttöön täällä.", ah_pick: "Valitse käyttöön otettava tekoälypalvelu:", ah_busy: "Otetaan käyttöön…", ah_err: "Käyttöönotto epäonnistui. Ylläpitäjä voi ottaa sen käyttöön Asetuksissa.", fq_ph1: "vaihe {0}", fq_phN: "vaiheet {0}", fq_ph3: "kaikki kolme vaihetta", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
+    ed_ph_make: "esim. Miele", ed_ph_model: "esim. WMH 121 WPS", ed_f_name: "Nimi", ed_f_type: "Tyyppi", ed_f_type_custom: "Muu tyyppi", ed_f_make: "Merkki (valinnainen)", ed_f_model: "Malli (valinnainen)", ed_title: "Muokkaa", ed_desc: "Nimi, tyyppi, merkki ja malli", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", ah_title: "Kysy tekoälyltä (beta)", d_because: "Koska {0}.", fix_q: "Pitääkö tämä paikkansa?", fix_unsure: "En ole varma", fix_unsure_d: "Pidä arvauksena toistaiseksi", pn_close: "Sulje", pn_power: "Teho", pn_length: "Tavallinen kesto", pn_times: "Kertaa", pn_started: "Alkoi", pn_name_it: "Anna nimi", pn_hint: "Napauta nimeä täyttääksesi sen, tai kirjoita oma. Mitään ei tallenneta ennen kuin painat Tallenna.", pn_save_all: "Tallenna kaikille {0} kerralle", pn_save: "Tallenna", pn_times_show: "Näytä kaikki kerrat", pn_times_hide: "Piilota kerrat", pn_ai: "Kysy tekoälyltä tästä (beta)", sh_left: "Tallennettu, mutta ei listassa", sh_why_no_type: "tyyppiä ei ole tallennettu", sh_why_no_brand: "merkkiä ei ole tallennettu", sh_why_no_model: "mallia ei ole tallennettu", sh_why_unusable_model: "mallin tekstiä ei voi jakaa", sh_why_unusable_brand: "merkin tekstiä ei voi jakaa", sh_why_same: "sama malli kuin toisella", ao_found: "Löytyi mittarista: pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista", ao_found_maker: "valmistajan ilmoittama arvo tälle mallille on noin {0} W", ao_right: "Pitääkö paikkansa?", ah_title_q: "Tai kysy tekoälyltä tästä (beta)", ah_help: "Kerro, mikä se oli, tai kysy. Mitään ei muuteta ennen kuin painat Kyllä.", ah_help_home: "Kysy jotain tai kerro jotain. Mitään ei muuteta ennen kuin painat Kyllä.", ah_scope_home: "Tekoäly näkee laitteesi, kotisi ja nimeämättömien tapahtumien ryhmät.", ah_off: "Ota tekoälyapu käyttöön (beta)", ah_off_d: "Ehdottaa nimiä tuntemattomille tapahtumille ja vastaa kysymyksiisi. Oletuksena pois.", ah_none: "Home Assistantissa ei ole vielä tekoälypalvelua. Lisää sinne AI Task, niin sen voi ottaa käyttöön täällä.", ah_pick: "Valitse käyttöön otettava tekoälypalvelu:", ah_busy: "Otetaan käyttöön…", ah_err: "Käyttöönotto epäonnistui. Ylläpitäjä voi ottaa sen käyttöön Asetuksissa.", fq_ph1: "vaihe {0}", fq_phN: "vaiheet {0}", fq_ph3: "kaikki kolme vaihetta", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
     d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
     d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
     d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
@@ -820,6 +820,10 @@ function detailSection(e, l, inline, entryId) {
     const nh = a.named_how, dt = nh && nh.at ? new Date(nh.at * 1000).toLocaleDateString('${l === "en" ? "en-GB" : l}', { day: 'numeric', month: 'short' }) : '';
     const how = !dt ? '${T(l, "d_named")}' : nh.source === 'recognised automatically' ? '${T(l, "d_named_auto")}'.replace('{0}', dt) : nh.source === 'rename' ? '${T(l, "d_renamed_on")}'.replace('{0}', dt) : '${T(l, "d_named_on")}'.replace('{0}', dt);
     const src = a.source === 'measured' ? '${T(l, "d_measured")}' : a.source === 'derived' ? '${T(l, "d_derived")}' : a.source === 'named' ? how : '${T(l, "d_guess")}';
+    // and why: what the person did (or the device measured) that gave the name, in the words Recent teachings uses
+    const whyOf = { tap: ${JSON.stringify(T(l, "fq_why_tap"))}, chat: ${JSON.stringify(T(l, "fq_why_chat"))}, statement: ${JSON.stringify(T(l, "fq_why_statement"))}, notification: ${JSON.stringify(T(l, "fq_why_notification"))},
+      service: ${JSON.stringify(T(l, "fq_why_service"))}, rename: ${JSON.stringify(T(l, "fq_why_rename"))}, 'recognised automatically': ${JSON.stringify(T(l, "fq_why_auto"))} };
+    const because = a.source === 'named' && nh && whyOf[nh.source] ? ${JSON.stringify(T(l, "d_because"))}.replace('{0}', whyOf[nh.source]) : '';
     const hm = (t) => { if (!t) return ''; const d = new Date(t * 1000), p = (x) => String(x).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()); };
     const now = a.running ? (a.power_w >= 1 ? (a.power_w < 999.5 ? Math.round(a.power_w) + ' W' : n(a.power_w / 1000, 1) + ' kW') : '${T(l, "running_w")}') : (a.standby_w != null ? '${T(l, "standby_w")} ' + Math.round(a.standby_w) + ' W' : '${T(l, "off_w")}');
     let out = '<div style="display:flex;justify-content:space-between;gap:8px;padding-bottom:4px">' +
@@ -827,6 +831,7 @@ function detailSection(e, l, inline, entryId) {
       '<span style="font-size:12px;color:var(--secondary-text-color)">✕ ${T(l, "k_close")}</span></div>';
     out += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="min-width:0"><b style="font-size:18px;overflow-wrap:anywhere">' +
       safe(tp && tp.main ? tp.main : loc(entity.state)) + (a.source === 'recognised' ? ' ?' : '') + '</b>' + (tp && tp.main && tp.sub ? '<br><span style="font-size:13px;color:var(--secondary-text-color)">' + safe(tp.sub) + '</span>' : '') + '</span>' + muted(src) + '</div>';
+    if (because) out += '<div style="padding-top:2px">' + muted(because) + '</div>';
     // only a measuring device reports what is drawn this second; for anything else the figure is what it draws while it works ("when on"),
     // never presented as the live value of a heater that cycles on and off
     out += line(a.running ? AMBER : GREY, (a.source === 'measured' || a.power_w == null || !(a.power_w >= 1)) ? '${T(l, "d_now")}' : '${T(l, "d_when")}', now);
@@ -860,16 +865,19 @@ function detailSection(e, l, inline, entryId) {
     return out;` }) }];
   if (e.nilm_rename) {
     const src = `(states['${e.nilm_edit}'] ? states['${e.nilm_edit}'].attributes.source : null)`;
-    const only = (card, when) => { card.triggers_update = [e.nilm_edit];
-      card.styles.card.push({ display: `[[[ return ${when} ? 'block' : 'none'; ]]]` }); return card; };
+    const only = (card, when) => card.type === "markdown" ? { type: "conditional", conditions: [{ condition: "state", entity: e.nilm_edit, state_not: "–" }, { condition: "template", value_template: `{{ state_attr('${e.nilm_edit}', 'source') == 'recognised' }}` }], card }
+      : (card.triggers_update = [e.nilm_edit], card.styles.card.push({ display: `[[[ return ${when} ? 'block' : 'none'; ]]]` }), card);
     // short: the summary above, then "It is right" / "Wrong" for a guess; the name, make, model and type are behind one Edit row
     const editing = [
       // the four fields and the two buttons are ONE card in the dashboard's own flat style (no plain HA input fields)
       ...(entryId ? [{ type: `custom:${TYPE}-edit-card`, entry_id: entryId, entities: { pick: e.nilm_edit, name: e.nilm_edit_name, type: e.nilm_edit_type,
         type_custom: e.nilm_edit_type_custom, make: e.nilm_edit_make, model: e.nilm_edit_model }, labels: editLabels(l) }] : [])];
     cards.push({ type: "conditional", conditions: [picked], card: { type: "vertical-stack", cards: [
+      only({ type: "markdown", content: `**${T(l, "fix_q")}**` }, `${src} === 'recognised'`),
       only(luxButton({ name: T(l, "fix_confirm"), icon: "mdi:check-decagram", rgb: "102,187,106", tap_action: press(e.nilm_confirm) }), `${src} === 'recognised'`),
       only(luxButton({ name: T(l, "fix_wrong"), icon: "mdi:close-octagon-outline", rgb: "239,83,80", tap_action: press(e.nilm_forget, T(l, "fix_wrong_q")) }), `${src} === 'recognised'`),
+      only(luxButton({ name: T(l, "fix_unsure"), desc: T(l, "fix_unsure_d"), icon: "mdi:help-circle-outline", rgb: "144,164,174",
+        tap_action: { action: "perform-action", perform_action: "select.select_option", target: { entity_id: e.nilm_edit }, data: { option: "–" } } }), `${src} === 'recognised'`),
       { type: `custom:${TYPE}-fold-card`, label: T(l, "ed_title"), desc: T(l, "ed_desc"), icon: "mdi:pencil-outline", cards: editing }] } });
     // what was just saved or deleted, one line with Undo; outside the picked appliance's details, since a deleted appliance is gone from them
     if (entryId) cards.push({ type: `custom:${TYPE}-edit-card`, role: "result", entry_id: entryId, entities: { pick: e.nilm_edit }, labels: editLabels(l) });
@@ -912,12 +920,14 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     const s = e.nilm_status, pick = e.nilm_pick;
     naming.push(heading(T(l, "q_title"), "mdi:help-circle-outline"));
     const actions = [];      // More than one thing / Keep watching / Never ask: in the event card, directly under the name buttons
-    naming.push({ type: `custom:${TYPE}-event-card`, lang: l, grid_options: { columns: "full", rows: "auto" }, actions,
+    naming.push({ type: `custom:${TYPE}-event-card`, lang: l, plain: true, grid_options: { columns: "full", rows: "auto" }, actions,
       entities: { pick, choices: [1, 2, 3].map((i) => e["nilm_choice_" + i]).filter(Boolean), selected: e.nilm_edit, name: e.nilm_name, label: e.nilm_label }, comma,
       // the AI box is part of this card (one question, one card)
       ask: e.nilm_ask && e.nilm_ask_go ? { entry_id: m.entry_id, entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, fresh: e.nilm_ask_new, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick },
-        labels: askLabels(l) } : undefined,
-      labels: { kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), phEven: T(l, "ph_even"), phUneven: T(l, "ph_uneven"), phPart: T(l, "ph_part"), phAnd: T(l, "ph_and"), phTotal: T(l, "ph_total"), started: T(l, "q_started"),
+        labels: { ...askLabels(l), ai: T(l, "pn_ai") }, quiet: true } : undefined,
+      labels: { fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), fqPh1: T(l, "fq_ph1"), fqPhN: T(l, "fq_phN"), fqPh3: T(l, "fq_ph3"),
+        pnClose: T(l, "pn_close"), pnPower: T(l, "pn_power"), pnLength: T(l, "pn_length"), pnTimes: T(l, "pn_times"), pnStarted: T(l, "pn_started"), pnNameIt: T(l, "pn_name_it"),
+        pnHint: T(l, "pn_hint"), pnSaveAll: T(l, "pn_save_all"), pnSave: T(l, "pn_save"), kicker: T(l, "k_event"), open: T(l, "k_open"), day: [T(l, "q_today"), T(l, "q_yesterday")], p1: T(l, "q_phase1"), pN: T(l, "q_phaseN"), phEven: T(l, "ph_even"), phUneven: T(l, "ph_uneven"), phPart: T(l, "ph_part"), phAnd: T(l, "ph_and"), phTotal: T(l, "ph_total"), started: T(l, "q_started"),
         for: T(l, "q_for"), min: T(l, "q_min"), min1: T(l, "q_min1"), changing: T(l, "tell_changing"), times: T(l, "q_times"), aiNote: T(l, "q_ai_note"), aiExplains: T(l, "q_ai_explains"),
         big: T(l, "q_big"), tap: T(l, "q_tap"), waiting: T(l, "q_waiting"), done: T(l, "q_done"),
         gSame: T(l, "g_same"), gSpan: T(l, "g_span"), gAbout: T(l, "g_about"), gGap: T(l, "g_gap"), gGapOften: T(l, "g_gap_often"), gS: T(l, "g_s"), gRuns: T(l, "g_r_runs"), gBlock1: T(l, "g_r_block1"), gBlocks: T(l, "g_r_blocks"), gHeat: T(l, "g_r_heat"), gPulses: T(l, "g_r_pulses"), gBursts: T(l, "g_r_bursts"), gAll: T(l, "g_all"),
@@ -952,11 +962,11 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, noLand: true, lang: l, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1).map((c) => (c && c.ask ? { ...c, ask: undefined } : c)), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), fqMin: T(l, "fq_min"), fqMin1: T(l, "fq_min1"), fqTimes: T(l, "fq_times"), fqPh1: T(l, "fq_ph1"), fqPhN: T(l, "fq_phN"), phAnd: T(l, "ph_and"), fqPh3: T(l, "fq_ph3"), fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
+      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), fqMin: T(l, "fq_min"), fqMin1: T(l, "fq_min1"), fqTimes: T(l, "fq_times"), fqPh1: T(l, "fq_ph1"), fqPhN: T(l, "fq_phN"), phAnd: T(l, "ph_and"), fqPh3: T(l, "fq_ph3"), fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), pnTimesShow: T(l, "pn_times_show"), pnTimesHide: T(l, "pn_times_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
-    const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, attribute: "questions", below: 1 }, { condition: "numeric_state", entity: e.nilm_unknown, attribute: "news", below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     // The page starts with the one question worth most (its best names as buttons); every other way to teach is behind one row.
-    const more = naming.length ? [...(list.length ? list : naming), ...waiting] : [];
+    // the calm sentence ("Nothing to answer right now") is said once, in the question card at the top, not again at the bottom
+    const more = naming.length ? [...(list.length ? list : naming)] : [];
     if (m.tell && e.nilm_pick) more.unshift({ type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });
     if (m.tell) more.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
     // the saved-appliance question ("I think this small load is your Freezer. Right?") is a card of its own right under the question
@@ -1553,6 +1563,13 @@ class CozifyEnergyStrategyEditor extends HTMLElement {
 
 
 // One look for the two frames of the question: an amber frame for "what was it?" and a violet one for the prompt
+// The blue panel both pages open under what was tapped: same frame, a pointer up to the tapped thing, the others step back
+const PANEL_CSS = `
+  .detail { grid-column: 1 / -1; min-width: 0; position: relative; box-sizing: border-box; margin-top: 6px; padding: 8px; border-radius: 22px;
+    border: 2px solid rgba(100,181,246,0.95); background: rgba(100,181,246,0.07); }
+  .detail::before { content: ""; position: absolute; top: -9px; left: calc(var(--px, 50%) - 8px); width: 14px; height: 14px; transform: rotate(45deg); border-radius: 3px 0 0 0;
+    border-top: 2px solid rgba(100,181,246,0.95); border-left: 2px solid rgba(100,181,246,0.95); background: linear-gradient(135deg, #1b2530 50%, transparent 50%); }
+  .detail[hidden] { display: none; }`;
 const FRAME_CSS = `
   :host { display: block; }
   .frame { border-radius: 18px; padding: 14px 16px; box-sizing: border-box; }
@@ -1592,15 +1609,26 @@ class CozifyEventCard extends HTMLElement {
         .askrow .at { flex: 1; font-weight: 600; } .askrow ha-icon { --mdc-icon-size: 20px; color: rgb(179,157,219); } .askrow:disabled { cursor: default; opacity: 1; }
         .askwrap[hidden], .askhost[hidden] { display: none; } .actionhost { padding-top: 8px; }
         .opt.sm { margin-top: 6px; padding: 8px 12px; font-weight: 500; min-height: 40px; } .more { margin-top: 10px; background: none; border: 0; padding: 8px 0; min-height: 44px; font: inherit; font-size: 13px; font-weight: 600; color: #4db6ac; cursor: pointer; text-align: left; }
-        .namehost { padding-top: 12px; } .namehost[hidden] { display: none; } .namehost .row { display: flex; gap: 8px; align-items: stretch; }
+        .namehost { padding-top: 12px; } .namehost[hidden] { display: none; } .namehost .row { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; } .namehost .row input { flex: 1 1 200px; } .namehost .row button.save { flex: 1 1 auto; }
         .namehost input { flex: 1; min-width: 0; box-sizing: border-box; min-height: 48px; padding: 8px 14px; font: inherit; font-size: 16px; color: var(--primary-text-color); border-radius: 12px; outline: 0;
-          background: rgba(255,255,255,0.05); border: 1px solid rgba(77,182,172,0.45); } .namehost input:focus { border-color: rgba(77,182,172,0.95);  }
-        .namehost button { flex: none; min-width: 48px; min-height: 48px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; padding: 0 14px; color: var(--primary-text-color);
-          background: rgba(255,255,255,0.04); border: 1px solid rgba(77,182,172,0.6); } .namehost button:disabled { opacity: .45; cursor: default; }
-        .namehost .hint { padding-bottom: 6px; font-size: 13px; color: var(--secondary-text-color); }
-      </style><div class="frame amber"><div class="body"></div><div class="namehost" hidden><div class="hint"></div><div class="row"><input type="text" maxlength="40" enterkeyhint="done" autocomplete="off"><button type="button" disabled></button></div></div><div class="actionhost"></div><div class="askwrap" hidden><button class="askrow" type="button" aria-expanded="false"><ha-icon icon="mdi:creation-outline"></ha-icon><span class="at"></span><ha-icon class="ac" icon="mdi:chevron-down"></ha-icon></button><div class="askhost" hidden></div></div></div>`;
+          background: rgba(255,255,255,0.05); border: 1px solid rgba(100,181,246,0.45); } .namehost input:focus { border-color: rgba(100,181,246,0.95); }
+        .namehost button.save { flex: none; min-width: 48px; min-height: 48px; border-radius: 12px; cursor: pointer; font: inherit; font-weight: 600; padding: 0 14px; color: var(--primary-text-color);
+          background: rgba(255,255,255,0.04); border: 1px solid rgba(100,181,246,0.95); } .namehost button:disabled { opacity: .45; cursor: default; }
+        .namehost .hint { padding-bottom: 8px; font-size: 13px; color: var(--secondary-text-color); line-height: 1.4; } .namehost .nlab { font-size: 16px; font-weight: 600; }
+        .namehost { border-top: 1px solid rgba(255,255,255,0.12); margin-top: 12px; }
+        .namehost .chips { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; } .namehost .chips:empty { display: none; }
+        .chip { font: inherit; font-size: 14px; cursor: pointer; min-height: 40px; padding: 6px 14px; border-radius: 12px; color: var(--primary-text-color); display: inline-flex; align-items: center; gap: 6px;
+          background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.16); } .chip:active { transform: scale(.97); } .chip.on { border-color: rgba(100,181,246,0.95); background: rgba(100,181,246,0.12); }
+        .chip.sm { font-size: 13px; } .chipmore { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; min-height: 40px; padding: 6px 4px; background: none; border: 0; color: rgb(100,181,246); }
+        .top { display: flex; justify-content: flex-end; } .top[hidden] { display: none; }
+        .close { font: inherit; font-size: 13px; cursor: pointer; min-height: 36px; padding: 4px 14px; border-radius: 12px; color: var(--primary-text-color); background: transparent; border: 1px solid rgba(255,255,255,0.2); }
+        .boxes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .bx { min-width: 0; border-radius: 14px; padding: 8px 10px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.03); }
+        .bv { font-size: 18px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; } .bl { font-size: 12px; color: var(--secondary-text-color); padding-top: 2px; }
+        .what { font-size: 14px; line-height: 1.45; padding-top: 10px; }
+        .frame.plain { border: 0; background: transparent; padding: 4px 6px 6px; }
+      </style><div class="frame amber"><div class="top" hidden><button class="close" type="button"></button></div><div class="body"></div><div class="namehost" hidden><div class="nlab"></div><div class="hint"></div><div class="chips"></div><div class="row"><input type="text" maxlength="40" enterkeyhint="done" autocomplete="off"><button class="save" type="button" disabled></button></div></div><div class="actionhost"></div><div class="askwrap" hidden><button class="askrow" type="button" aria-expanded="false"><ha-icon icon="mdi:creation-outline"></ha-icon><span class="at"></span><ha-icon class="ac" icon="mdi:chevron-down"></ha-icon></button><div class="askhost" hidden></div></div></div>`;
       this._nameHost = this._root.querySelector(".namehost"); this._drafts = draftBox("event-names");
-      const inp = this._nameHost.querySelector("input"), sv = this._nameHost.querySelector("button");
+      const inp = this._nameHost.querySelector("input"), sv = this._nameHost.querySelector("button.save");
       const nameIt = async (name) => {
         const cc = this._c.entities, n = String(name || "").trim();
         if (!n || !this._hass || !cc.name || !cc.label) return;
@@ -1614,14 +1642,20 @@ class CozifyEventCard extends HTMLElement {
       this._frame = this._root.querySelector(".frame"); this._body = this._root.querySelector(".body"); this._host = this._root.querySelector(".askhost");
       this._askWrap = this._root.querySelector(".askwrap"); this._askRow = this._root.querySelector(".askrow");
       this._askRow.addEventListener("click", () => { this._askOpen = !this._askOpen; this._paint(); });
-      this._body.addEventListener("click", (ev) => {
-        const more = ev.target.closest && ev.target.closest("button.more");
-        if (more) { this._all = !this._all; this._html = null; this._paint(); return; }
-        const cand = ev.target.closest && ev.target.closest("button.cand");
-        if (cand && this._cands) { this._nameIt(this._cands[Number(cand.dataset.n)]); return; }
-        const b = ev.target.closest && ev.target.closest("button.opt");
-        if (b && this._hass && this._ids) this._hass.callService("button", "press", { entity_id: this._ids[Number(b.dataset.i)] });
+      // a tapped name only fills in the field; nothing is saved until Save (while mixing parts, a tap marks the part, as before)
+      this._chipsEl = this._nameHost.querySelector(".chips");
+      this._chipsEl.addEventListener("click", (ev) => {
+        const more = ev.target.closest && ev.target.closest("button.chipmore");
+        if (more) { this._all = !this._all; this._chipsKey = null; this._paint(); return; }
+        const b = ev.target.closest && ev.target.closest("button.chip");
+        if (!b) return;
+        if (b.dataset.id) { if (this._hass) this._hass.callService("button", "press", { entity_id: b.dataset.id }); return; }
+        inp.value = b.dataset.name; this._drafts[this._subj] = inp.value; sv.disabled = !inp.value.trim();
+        this._chipsEl.querySelectorAll("button.chip").forEach((x) => x.classList.toggle("on", x === b));
       });
+      inp.addEventListener("input", () => this._chipsEl.querySelectorAll("button.chip").forEach((x) => x.classList.toggle("on", !x.dataset.id && x.dataset.name === inp.value.trim())));
+      this._top = this._root.querySelector(".top"); this._closeBtn = this._root.querySelector(".close");
+      this._closeBtn.addEventListener("click", () => { if (this._hass) this._hass.callService("select", "select_option", { entity_id: this._c.entities.pick, option: "–" }); });
     }
     // the AI box belongs to this question: it lives inside this card, under the tap answers
     if (config.ask && !this._ask) { this._ask = document.createElement(`${TYPE}-ask-card`); this._ask.setConfig({ ...config.ask, embedded: true }); this._host.append(this._ask); }
@@ -1636,68 +1670,59 @@ class CozifyEventCard extends HTMLElement {
     const names = window.__cozifyDevEnergyDevNames || {};
     let html;
     if (x.cycle_id == null) {
+      this._chips = "";
       html = `<div class="frame green"><b>✓ ${esc(L.done)}</b></div>`;
     } else {
       const d = new Date(x.start * 1000), now = new Date(), p = (n) => String(n).padStart(2, "0");
       const mid = (t) => new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime();
       const age = Math.round((mid(now) - mid(d)) / 86400000);
       const day = age === 0 ? L.day[0] : age === 1 ? L.day[1] : shortDate(d, c.lang || "en");
-      const kw = powerText(x.power_w, c.comma);
       const mins = Math.max(1, Math.round(((x.end || x.start) - x.start) / 60));
-      const ph = x.lines || (x.phases === 1 ? L.p1 : L.pN.replace("{0}", x.phases));      // which phases: "L2", "L1+L3"
-      // on more than one phase: the power is the total, said with its share per phase on a small line under the headline
-      const g0 = x.group, splitLine = g0 ? phaseSplit(L, g0.power_typ, g0.per, g0.lines, c.comma) : phaseSplit(L, x.power_w, x.per, x.lines, c.comma);
+      const mtext = (m) => L.uMin.replace("{0}", m);
+      const g = x.group;
+      const bx = (v, l) => `<div class="bx"><div class="bv">${esc(v)}</div><div class="bl">${esc(l)}</div></div>`;
       const choices = (x.choices || []).map((n, i) => [n, c.entities.choices[i]]).filter(([, id]) => id);
       // the rest of the home's known appliances, behind "Show all" (not while picking the parts of a mix)
       const cands = x.mixing ? [] : (x.candidates || []).filter((n) => !choices.some(([k]) => k === n));
       this._cands = cands;
-      const moreHtml = cands.length ? `<button class="more" type="button">${esc(this._all ? L.hideAll : L.showAll.replace("{0}", cands.length))}</button>` +
-        (this._all ? cands.map((n, i) => `<button class="opt cand sm" data-n="${i}" type="button"><ha-icon icon="mdi:tag-outline"></ha-icon>${esc(tileName(h, n))}</button>`).join("") : "") : "";
-      // A group is one card for all its events: how many, when, how big and how long, and that the answer covers them all
-      const g = x.group;
-      let headInner = `${esc(day)} ${p(d.getHours())}:${p(d.getMinutes())} ${esc(L.started)} <b class="kw">${kw}</b> ${esc(L.for)} <b>${mins} ${esc(mins === 1 ? L.min1 : L.min)}</b>${splitLine ? "" : ` <span class="muted">(${esc(ph)})</span>`}`;
-      let groupLines = "";
+      // ONE description of the thing, in the words and with the numbers of its row: how big, how long, how many times
+      // (the typical length and the typical power, never a range that disagrees with the row), the phase in plain words
+      let boxes, what, rhythm = "";
+      const ph = phaseWords(L, g ? g.lines : x.lines);
       if (g) {
-        const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000), dayOf = (t) => {
-          const a = Math.round((mid(now) - mid(t)) / 86400000);
-          return a === 0 ? L.day[0].toLowerCase() : a === 1 ? L.day[1].toLowerCase() : shortDate(t, c.lang || "en");
-        }, clk = (t) => `${p(t.getHours())}:${p(t.getMinutes())}`;
-        const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
-        // a wide range ("1–641 min") says nothing: the typical length instead
-        const lenText = m2 > 10 * m1 && g.dur_typ != null ? L.gAbout.replace("{0}", Math.max(1, Math.round(g.dur_typ / 60))) : m1 === m2 ? m1 : m1 + "–" + m2;
-        const one = lenText === 1 || (m2 > 10 * m1 && g.dur_typ != null && Math.max(1, Math.round(g.dur_typ / 60)) === 1);
-        const len = `<b>${esc(lenText)} ${esc(one ? L.min1 : L.min)}</b>`;
-        const power = `<b class="kw">${powerText(g.power_typ, c.comma)}</b>`;
-        const same = mid(d1) === mid(d2);
-        const fill = (tpl, vals) => esc(tpl).replace(/\{(\d)\}/g, (_, i) => vals[Number(i)] ?? "");
-        headInner = (same ? fill(L.gSame, [g.n, esc(dayOf(d2)), clk(d1), clk(d2), power, len])
-          : fill(L.gSpan, [g.n, esc(dayOf(d1)), clk(d1), esc(dayOf(d2)), clk(d2), power, len])) + (splitLine ? "" : ` <span class="muted">(${esc(ph)})</span>`);
+        const m = Math.max(1, Math.round((g.dur_typ || g.dur_max) / 60));
+        const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000), sd = (t) => shortDate(t, c.lang || "en");
+        boxes = bx(powerText(g.power_typ, c.comma), L.pnPower) + bx(mtext(m), L.pnLength) + bx(String(g.n), L.pnTimes);
+        what = [L[sizeKey(g.power_typ)], ph, mid(d1) === mid(d2) ? sd(d2) : `${sd(d1)} – ${sd(d2)}`].filter(Boolean).join(" · ");
         // how far apart: said in minutes, hours or days as fits; "often" when the gaps vary widely; left out with too few events to tell
         const span2 = (sec) => { const m = Math.round(sec / 60); if (m < 90) return L.uMin.replace("{0}", Math.max(1, m)); const hh = Math.round(sec / 3600);
           if (hh < 48) return hh === 1 ? L.uH1 : L.uH.replace("{0}", hh); const dd = Math.round(sec / 86400); return dd === 1 ? L.uD1 : L.uD.replace("{0}", dd); };
-        // a group made from runs says its rhythm in one plain line (how long a block, how long a pulse, how often); the spacing line is for the rest
+        // a group made from runs says its rhythm in one plain line (how long a block, how long a pulse, how often); the spacing line is for the rest.
+        // The number of runs is not said: it is a second count next to the number of times.
         const secs = (sec) => sec < 90 ? L.gS.replace("{0}", Math.max(1, Math.round(sec))) : span2(sec);
         const runLine = !g.runs ? "" : (() => {
-          const rs = g.runs > 1 ? L.gRuns.replace("{0}", g.runs).replace("{1}", g.days ?? "") : "";
-          if (g.rhythm === "steady") return g.plateau_s == null ? "" : g.runs > 1 ? rs + L.gBlocks.replace("{0}", secs(g.plateau_s)) : L.gBlock1.replace("{0}", secs(g.plateau_s));
+          if (g.rhythm === "steady") return g.plateau_s == null ? "" : g.runs > 1 ? L.gBlocks.replace("{0}", secs(g.plateau_s)) : L.gBlock1.replace("{0}", secs(g.plateau_s));
           if (g.rhythm === "cycling" && g.period_s != null && g.pulse_s != null) {
-            if (g.plateau_s != null && g.plateau_s >= 3 * g.pulse_s) return rs + L.gHeat.replace("{0}", secs(g.plateau_s)).replace("{1}", secs(g.period_s));
-            return rs + L.gPulses.replace("{0}", secs(g.pulse_s)).replace("{1}", secs(g.period_s));
+            if (g.plateau_s != null && g.plateau_s >= 3 * g.pulse_s) return L.gHeat.replace("{0}", secs(g.plateau_s)).replace("{1}", secs(g.period_s));
+            return L.gPulses.replace("{0}", secs(g.pulse_s)).replace("{1}", secs(g.period_s));
           }
-          return rs + L.gBursts.replace("{0}", secs(g.pulse_s ?? g.plateau_s ?? g.dur_typ ?? 60));
+          return L.gBursts.replace("{0}", secs(g.pulse_s ?? g.plateau_s ?? g.dur_typ ?? 60));
         })();
-        const gapLine = runLine ? runLine : g.gap_typ != null && g.n >= 3 ? L[g.gap_max > 5 * g.gap_typ ? "gGapOften" : "gGap"].replace("{0}", span2(g.gap_typ)) : "";
-        groupLines = (gapLine ? `<div class="muted" style="padding-top:6px">${esc(gapLine)}</div>` : "") +
-          `<div class="muted" style="padding-top:6px"><b>${esc(L.gAll.replace("{0}", g.n))}</b></div>`;
+        rhythm = runLine ? runLine : g.gap_typ != null && g.n >= 3 ? L[g.gap_max > 5 * g.gap_typ ? "gGapOften" : "gGap"].replace("{0}", span2(g.gap_typ)) : "";
+      } else {
+        boxes = bx(powerText(x.power_w, c.comma), L.pnPower) + bx(mtext(mins), L.pnLength) + bx(`${day} ${p(d.getHours())}:${p(d.getMinutes())}`, L.pnStarted);
+        what = [L[sizeKey(x.power_w)], ph, x.changing ? L.changing : ""].filter(Boolean).join(" · ");
       }
-      html = `<div class="frame amber"><div class="kick">${esc(L.kicker)}</div><div class="head">${headInner}</div>` + (splitLine ? `<div class="muted" style="padding-top:4px">${esc(splitLine)}</div>` : "") + groupLines +
+      html = `<div class="frame amber"><div class="boxes">${boxes}</div><div class="what">${esc(what)}</div>` + (rhythm ? `<div class="muted" style="padding-top:6px">${esc(rhythm)}</div>` : "") +
         (x.news || x.watching ? `<div class="muted" style="padding-top:6px"><b>${esc(x.watching ? L.watchCard : x.news.guess ? L.newsGuess.replace("{0}", names[x.news.guess] || x.news.guess) : L.newsMore.replace("{0}", x.news.more))}</b></div>` : "") +
         (!g && x.similar > 1 ? `<div class="muted" style="padding-top:6px">${esc(L.times.replace("{0}", x.similar))}</div>` : "") +
         (x.power_w >= (x.mixed_hint_w || 10000) ? `<div class="muted" style="padding-top:6px">${esc(L.big)}</div>` : "") +
-        (choices.length ? `<div style="padding-top:10px;font-weight:600">${esc(L.tap)}</div>` : `<div class="muted" style="padding-top:10px">${esc(L.noneYet)}</div>`) +
-        choices.map(([n, id], i) => `<button class="opt" data-i="${i}" type="button"><ha-icon icon="mdi:tag-check"></ha-icon>${(x.together || []).includes(n) ? "✓ " : ""}${esc(tileName(h, n))}</button>`).join("") +
-        moreHtml +
         (x.waiting ? `<div class="muted" style="padding-top:8px">${esc(L.waiting.replace("{0}", x.waiting))}</div>` : "") + `</div>`;
+      // the names: suggestions are chips that fill in the field (while mixing parts, a chip marks the part)
+      const chips = choices.map(([n, id]) => `<button class="chip" type="button" data-name="${esc(n.replace(/\s*\(dev\)\s*/gi, " ").trim())}"${x.mixing ? ` data-id="${esc(id)}"` : ""}>${x.mixing && (x.together || []).includes(n) ? "✓ " : ""}${esc(tileName(h, n))}</button>`).join("") +
+        (this._all ? cands.map((n) => `<button class="chip sm" type="button" data-name="${esc(n)}">${esc(tileName(h, n))}</button>`).join("") : "") +
+        (cands.length ? `<button class="chipmore" type="button">${esc(this._all ? L.hideAll : L.showAll.replace("{0}", cands.length))}</button>` : "");
+      this._chips = chips;
       this._ids = choices.map(([, id]) => id);
     }
     // This card is only on Teach, where the question is always open: an appliance picked earlier on the Appliances page
@@ -1705,7 +1730,10 @@ class CozifyEventCard extends HTMLElement {
     const goId = c.ask && c.ask.entities.go, aiOn = !!(this._ask && goId && h.states[goId] && h.states[goId].state !== "unavailable");
     // html is one frame: its class and its inside go to the frame and body that stay in the page
     const m = /^<div class="([^"]*)"[^>]*>([\s\S]*)<\/div>$/.exec(html) || [];
-    if (this._frame.className !== m[1]) this._frame.className = m[1];
+    const fcls = m[1] + (c.plain ? " plain" : "");
+    if (this._frame.className !== fcls) this._frame.className = fcls;
+    this._top.hidden = !c.plain || x.cycle_id == null;
+    if (this._closeBtn.textContent !== L.pnClose) this._closeBtn.textContent = L.pnClose;
     if (this._html !== m[2]) { this._html = m[2]; this._body.innerHTML = m[2]; }
     // the AI Assistant is one row that opens; it stays open while a conversation, a typed text, an unanswered question or the
     // Yes/No about the home is there (and the box keeps its node, text and focus: it is only hidden, never rebuilt)
@@ -1725,14 +1753,21 @@ class CozifyEventCard extends HTMLElement {
     const nh = this._nameHost, open = x.cycle_id != null;
     nh.hidden = !open;
     if (open) {
-      const subj = x.subject != null ? x.subject : x.cycle_id, inp = nh.querySelector("input"), sv = nh.querySelector("button");
+      const subj = x.subject != null ? x.subject : x.cycle_id, inp = nh.querySelector("input"), sv = nh.querySelector("button.save");
       this._subj = subj;
-      if (this._shownSubj !== subj) { this._shownSubj = subj; inp.value = this._drafts[subj] || ""; }
+      if (this._shownSubj !== subj) { this._shownSubj = subj; inp.value = this._drafts[subj] || ""; this._chipsKey = null; }
       sv.disabled = !inp.value.trim();
-      const hint = nh.querySelector(".hint"), hintText = L.other;
+      // one form for one thing: "Name it", the suggestions that fill the field, the field, and one Save that says how many times it covers
+      const lab = nh.querySelector(".nlab"), hint = nh.querySelector(".hint"), g1 = x.group && x.group.n >= 2 ? x.group.n : 0;
+      const labText = x.mixing ? L.other : L.pnNameIt, hintText = x.mixing ? L.tap : L.pnHint, saveText = g1 ? L.pnSaveAll.replace("{0}", g1) : L.pnSave;
+      if (lab.textContent !== labText) lab.textContent = labText;
       if (hint.textContent !== hintText) hint.textContent = hintText;
       if (inp.placeholder !== L.else) inp.placeholder = L.else;
-      if (sv.textContent !== L.save) sv.textContent = L.save;
+      if (sv.textContent !== saveText) sv.textContent = saveText;
+      if (this._chipsKey !== this._chips) {
+        this._chipsKey = this._chips; this._chipsEl.innerHTML = this._chips;
+        this._chipsEl.querySelectorAll("button.chip").forEach((b2) => b2.classList.toggle("on", !b2.dataset.id && b2.dataset.name === inp.value.trim()));
+      }
     }
   }
 }
@@ -3283,11 +3318,7 @@ class CozifyTilesCard extends HTMLElement {
       .share { margin-top: auto; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); overflow: hidden; } .share i { display: block; height: 100%; background: #ffb300; }
       .empty { color: var(--secondary-text-color); padding: 8px 2px; }
       /* the tapped tile and everything about it read as one thing: same blue outline, a pointer up to the tile, the other tiles step back */
-      .detail { grid-column: 1 / -1; min-width: 0; position: relative; box-sizing: border-box; margin-top: 6px; padding: 8px; border-radius: 22px;
-        border: 2px solid rgba(100,181,246,0.95); background: rgba(100,181,246,0.07); }
-      .detail::before { content: ""; position: absolute; top: -9px; left: calc(var(--px, 50%) - 8px); width: 14px; height: 14px; transform: rotate(45deg); border-radius: 3px 0 0 0;
-        border-top: 2px solid rgba(100,181,246,0.95); border-left: 2px solid rgba(100,181,246,0.95); background: linear-gradient(135deg, #1b2530 50%, transparent 50%); }
-      .detail[hidden] { display: none; }
+      ${PANEL_CSS}
       .grid.picked .tile:not(.sel) { opacity: .45; } .grid.picked .tile:not(.sel):hover { opacity: .8; }
       .tile.sel { background: rgba(100,181,246,0.07); }
       .fold { grid-column: 1 / -1; font: inherit; font-size: 13px; cursor: pointer; text-align: left; border-radius: 12px; padding: 9px 12px; min-height: 40px; color: var(--secondary-text-color);
@@ -3412,9 +3443,11 @@ const RESULT = { name: "rName", ignore: "rIgnore", watch: "rWatch" };      // wh
 class CozifyTeachCard extends HTMLElement {
   setConfig(config) { this._c = config; if (!this._root) { this._root = this.attachShadow({ mode: "open" }); this._root.innerHTML = `<style>${FRAME_CSS}
     .rows { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
-    .undo { margin: 0 0 8px; } .undo[hidden] { display: none; }
-    .undo button { font: inherit; font-size: 13px; color: var(--primary-text-color); cursor: pointer; border-radius: 12px; padding: 7px 14px; min-height: 36px; display: inline-flex; align-items: center; gap: 6px;
-      background: rgba(100,181,246,0.14); border: 1px solid rgba(100,181,246,0.55); } .undo ha-icon { --mdc-icon-size: 16px; }
+    /* what was just saved, and the one way to take it back: in the same blue frame as the panel */
+    .undo { margin: 0 0 10px; padding: 10px 12px; border-radius: 22px; border: 2px solid rgba(100,181,246,0.95); background: rgba(100,181,246,0.07);
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .undo[hidden] { display: none; } .undo .line { flex: 1 1 160px; font-size: 14px; line-height: 1.4; }
+    .undo button { font: inherit; font-size: 14px; color: var(--primary-text-color); cursor: pointer; border-radius: 12px; padding: 7px 16px; min-height: 40px; display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(100,181,246,0.95); } .undo ha-icon { --mdc-icon-size: 16px; }
     .row { width: 100%; box-sizing: border-box; text-align: left; font: inherit; color: var(--primary-text-color); cursor: pointer; border-radius: 18px; padding: 11px 14px; min-height: 48px;
       display: flex; align-items: center; gap: 10px; background: var(--ha-card-background, var(--card-background-color)); border: 1px solid rgba(255,255,255,0.16); }
     .row .t { display: flex; flex-direction: column; min-width: 0; flex: 1; } .rw { display: flex; gap: 6px; align-items: stretch; } .rw.sub { margin-left: 22px; } .rw .row { flex: 1; min-width: 0; width: auto; } .rw.sub .row { min-height: 40px; }
@@ -3425,9 +3458,12 @@ class CozifyTeachCard extends HTMLElement {
     .row ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; } .row .when { font-weight: 600; } .row .what { color: var(--secondary-text-color); font-size: 13px; }
     .row:active { transform: scale(.98); }
     .more { font: inherit; font-size: 13px; cursor: pointer; min-height: 40px; border-radius: 12px; color: var(--secondary-text-color); background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); }
-    .wrap { display: block; max-width: 1100px; } .detail { margin: 8px 0 4px; } .detail[hidden] { display: none; }
-    @media (min-width: 900px) { .wrap { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; align-items: start; } .detail { margin: 0; } }
-  </style><div class="undo" hidden><button type="button"><ha-icon icon="mdi:undo"></ha-icon><span></span></button></div><div class="wrap"><div class="frame amber"><div class="kick"></div><div class="rows"></div></div><div class="side"><div class="detail" hidden></div></div></div>`; this._detail = this._root.querySelector(".detail"); this._side = this._root.querySelector(".side"); } }
+    /* the details of the tapped group open in the blue panel directly under its row, on a phone and on a desktop alike */
+    ${PANEL_CSS}
+    .wrap { display: block; max-width: 1100px; } .detail { margin: 2px 0 4px; }
+    .rows.picked .rw:not(.cur) { opacity: .45; } .rows.picked .rw:not(.cur):hover { opacity: .8; }
+    .row.sel { border-color: rgba(100,181,246,0.95); background: rgba(100,181,246,0.07); }
+  </style><div class="undo" hidden><span class="line"></span><button type="button"><ha-icon icon="mdi:undo"></ha-icon><span></span></button></div><div class="wrap"><div class="frame amber"><div class="kick"></div><div class="rows"></div></div></div>`; this._detail = document.createElement("div"); this._detail.className = "detail"; this._detail.hidden = true; } }
   getCardSize() { return 3; }
   set hass(hass) { this._hass = hass; if (this._root) this._paint(); }
   _paint() {
@@ -3461,14 +3497,14 @@ class CozifyTeachCard extends HTMLElement {
       if (members.length === 1 || g.n < 2) { const m = members[0]; rows.push({ ...m, rk: "e" + m.id, when: m.plain, what: `${m.day} ${m.time} · ${m.what}` }); return; }
       // a group of events: its header is a row of its own (tap = answer them all), the single events fold under it
       const gopt = options.find((o) => String(o).startsWith("G#" + g.rep + " "));
-      const pgs = pick && pick.attributes.group; const exp = members.some((x) => x.sel) || !!this._open[g.rep] || (!!pgs && g.ids.includes(pick.attributes.cycle_id));      // one tap target: the group opens when it is picked
+      const pgs = pick && pick.attributes.group; const exp = members.some((x) => x.sel) || !!this._open[g.rep];      // the single times stay folded until "Show all times" (or one of them is the picked one)
       const d1 = new Date(g.first * 1000), d2 = new Date(g.last * 1000);
       const m1 = Math.max(1, Math.round(g.dur_min / 60)), m2 = Math.max(1, Math.round(g.dur_max / 60));
       const lenText = m2 > 10 * m1 && g.dur_typ != null ? L.gAbout.replace("{0}", Math.max(1, Math.round(g.dur_typ / 60))) : m1 === m2 ? m1 : m1 + "–" + m2;
       const span = mid(d1) === mid(d2) ? `${dayOf(d2)} ${clock(d1)}–${clock(d2)}` : `${dayOf(d1)} ${clock(d1)} – ${dayOf(d2)} ${clock(d2)}`;
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
-      rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: `${L[sizeKey(g.power_typ)]}, ${(() => { const mm = Math.max(1, Math.round(((m2 > 10 * m1 && g.dur_typ != null ? g.dur_typ : (g.dur_typ || g.dur_max))) / 60)); return mm <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", mm); })()}, ${L.fqTimes.replace("{0}", g.n).replace("{1}", shortDate(d1, c.lang || "en"))}`,
+      rows.push({ head: true, hasSel: members.some((x) => x.sel), rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: `${L[sizeKey(g.power_typ)]}, ${(() => { const mm = Math.max(1, Math.round(((m2 > 10 * m1 && g.dur_typ != null ? g.dur_typ : (g.dur_typ || g.dur_max))) / 60)); return mm <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", mm); })()}, ${L.fqTimes.replace("{0}", g.n).replace("{1}", shortDate(d1, c.lang || "en"))}`,
         what: `${powerText(g.power_typ, dec)}` + (phaseWords(L, g.lines) ? " · " + phaseWords(L, g.lines) : "") + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
@@ -3494,8 +3530,9 @@ class CozifyTeachCard extends HTMLElement {
     if (undo) {
       const r = pick.attributes.result, one = r && r.n === 1;
       const said = r && L[RESULT[r.kind]] && r.n > 0 && r.of >= r.n
-        ? L[RESULT[r.kind] + (one ? "1" : "")].replace("{0}", r.n) + (r.of > r.n ? L.rChanged.replace("{0}", r.of - r.n) : "") + " · " : "";
-      undo.querySelector("span").textContent = said + L.undo;
+        ? L[RESULT[r.kind] + (one ? "1" : "")].replace("{0}", r.n) + (r.of > r.n ? L.rChanged.replace("{0}", r.of - r.n) : "") + (r.kind === "name" && r.teach && r.teach.name ? ": " + r.teach.name : "") : "";
+      undo.querySelector(".line").textContent = said; undo.querySelector(".line").hidden = !said;
+      undo.querySelector("button span").textContent = L.undo;
       if (!undo._bound) { undo._bound = true; undo.querySelector("button").addEventListener("click", () => this._hass.callService("button", "press", { entity_id: this._c.undo })); }
     }
     this._root.querySelector(".kick").textContent = (() => {
@@ -3527,7 +3564,7 @@ class CozifyTeachCard extends HTMLElement {
         await this._hass.callService("select", "select_option", { entity_id: this._c.entities.pick, option: r.sel ? "–" : r.opt });
       });
     }
-    const wide = !!(window.matchMedia && window.matchMedia("(min-width: 900px)").matches);
+    this._detail.style.setProperty("--px", "36px");      // the pointer touches the row's icon
     const want = [], seen = new Set();
     rows.forEach((r) => {
       let w = this._rowEls.get(r.rk);
@@ -3538,7 +3575,7 @@ class CozifyTeachCard extends HTMLElement {
         this._rowEls.set(r.rk, w);
       }
       seen.add(r.rk); w._r = r;
-      const cls = `rw${r.sub ? " sub" : ""}`;
+      const cls = `rw${r.sub ? " sub" : ""}${r.sel || r.hasSel ? " cur" : ""}`;
       if (w.className !== cls) w.className = cls;
       const b = w.querySelector(".row");
       const bcls = `row${r.sel ? " sel" : ""}${r.head ? " head" : ""}`;
@@ -3568,17 +3605,28 @@ class CozifyTeachCard extends HTMLElement {
     this._moreEl.setAttribute("aria-expanded", String(!!this._allRows));
     const at = rows.findIndex((r) => r.sel), open = at >= 0 ? want[at] : null;
     this._detail.hidden = !open;
-    // a phone: the question card (the conversation and its input) opens directly under the row that was picked, so that the row and
-    // the place to write about it are on screen together; a wide screen: the right column
-    if (open && !wide) want.splice(at + 1, 0, this._detail);
-    else if (this._detail.parentNode !== this._side) this._side.append(this._detail);
+    box.classList.toggle("picked", !!open);
+    // the details open directly under the row that was picked (a phone and a desktop alike): the row and the place to write about it are on screen together
+    if (open) want.splice(at + 1, 0, this._detail);
+    // a picked group of events: its single times are folded behind one button, under the panel
+    const head = open && open._r && open._r.head ? open._r : null;
+    if (!this._timesEl) {
+      this._timesEl = document.createElement("button"); this._timesEl.type = "button"; this._timesEl.className = "more times";
+      this._timesEl.addEventListener("click", () => { const r = this._timesFor; if (r) { this._open[r.key] = !r.exp; this._paint(); } });
+    }
+    this._timesFor = head;
+    if (head) {
+      this._timesEl.textContent = head.exp ? L.pnTimesHide : L.pnTimesShow;
+      this._timesEl.setAttribute("aria-expanded", String(!!head.exp));
+      want.splice(want.indexOf(this._detail) + 1, 0, this._timesEl);
+    }
     let cur = box.firstChild;
     if (showMore) want.push(this._moreEl);
     for (const n of want) { if (n === cur) cur = cur.nextSibling; else box.insertBefore(n, cur); }
     while (cur) { const nx = cur.nextSibling; cur.remove(); cur = nx; }
     if (this._wantReveal && open) {
       this._wantReveal = false;
-      requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) reveal(wide ? this._detail : open); }));
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!this._detail.hidden) reveal(open); }));
     }
     if (this._st) this._st.hass = h;
   }
