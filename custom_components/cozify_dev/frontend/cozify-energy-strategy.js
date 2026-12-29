@@ -3277,7 +3277,14 @@ class CozifyTilesCard extends HTMLElement {
       .v { font-size: 15px; font-weight: 500; } .s { font-size: 12px; color: var(--secondary-text-color); line-height: 1.3; }
       .share { margin-top: auto; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.08); overflow: hidden; } .share i { display: block; height: 100%; background: #ffb300; }
       .empty { color: var(--secondary-text-color); padding: 8px 2px; }
-      .detail { grid-column: 1 / -1; min-width: 0; } .detail[hidden] { display: none; }
+      /* the tapped tile and everything about it read as one thing: same blue outline, a pointer up to the tile, the other tiles step back */
+      .detail { grid-column: 1 / -1; min-width: 0; position: relative; box-sizing: border-box; margin-top: 6px; padding: 8px; border-radius: 22px;
+        border: 2px solid rgba(100,181,246,0.95); background: rgba(100,181,246,0.07); }
+      .detail::before { content: ""; position: absolute; top: -9px; left: calc(var(--px, 50%) - 8px); width: 14px; height: 14px; transform: rotate(45deg); border-radius: 3px 0 0 0;
+        border-top: 2px solid rgba(100,181,246,0.95); border-left: 2px solid rgba(100,181,246,0.95); background: linear-gradient(135deg, #1b2530 50%, transparent 50%); }
+      .detail[hidden] { display: none; }
+      .grid.picked .tile:not(.sel) { opacity: .45; } .grid.picked .tile:not(.sel):hover { opacity: .8; }
+      .tile.sel { background: rgba(100,181,246,0.07); }
       .fold { grid-column: 1 / -1; font: inherit; font-size: 13px; cursor: pointer; text-align: left; border-radius: 12px; padding: 9px 12px; min-height: 40px; color: var(--secondary-text-color);
         background: rgba(255,255,255,0.03); border: 1px dashed rgba(255,255,255,0.16); display: flex; justify-content: space-between; align-items: center; }
       .fold ha-icon { --mdc-icon-size: 18px; }
@@ -3377,6 +3384,8 @@ class CozifyTilesCard extends HTMLElement {
     // The details of the tapped appliance open right under its row of tiles (the cards are made once and stay)
     const selTile = grid.querySelector(".tile.sel");
     this._detail.hidden = !selTile;
+    grid.classList.toggle("picked", !!selTile);
+    if (selTile) { const g = grid.getBoundingClientRect(), t = selTile.getBoundingClientRect(); if (g.width) this._detail.style.setProperty("--px", `${Math.round(t.left - g.left + t.width / 2)}px`); }
     if (!selTile && this._detail.parentNode) this._detail.remove();
     if (selTile && c.detail && c.detail.length) {
       const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length);
