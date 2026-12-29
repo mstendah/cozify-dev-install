@@ -143,7 +143,29 @@ def models_report(rt) -> tuple[list[dict], list[dict]]:
     from .appliance_list import items
 
     seen, out, left = set(), [], []
-    for i in items(rt.entry.options):
+    # the household list, and then the appliances the learning knows (named, measured, recognised): what the owner typed in their
+    # Edit form (type, make, model) is read through details_of, so both places feed the library; the same checks, de-duplicated
+    cands = list(items(rt.entry.options))
+    by_name = {(c.get("name") or "").strip().casefold(): c for c in cands}
+    details = getattr(rt, "details_of", None)
+    for name in sorted(getattr(rt, "appliances", lambda: {})() or []):
+        if details is None:
+            break
+        try:
+            got = details(name)
+        except Exception:                                   # noqa: BLE001 - one odd appliance must not hide the others
+            continue
+        if not got or not (got.get("make") or got.get("model")):
+            continue
+        have = by_name.get(name.strip().casefold())
+        if have is None:
+            cands.append({"type": got.get("type") or "other", "name": name, "brand": got.get("make") or "", "model": got.get("model") or ""})
+        elif not (have.get("brand") and have.get("model")):          # the list has the appliance without its make or model: the Edit form's fill it in
+            have["brand"] = have.get("brand") or got.get("make") or ""
+            have["model"] = have.get("model") or got.get("model") or ""
+            if have.get("type") in (None, "", "other") and got.get("type"):
+                have["type"] = got["type"]
+    for i in cands:
         name = (i.get("name") or i.get("type") or "").strip()[:40]
         kind = i.get("type")
         if kind not in TYPE_KEY_SET or kind == "other":
@@ -221,7 +243,7 @@ async def async_export(hass: HomeAssistant, rt) -> dict:
 
     from ..problem_report import LINK_VALID, ReportView, _serve
     items, left = await hass.async_add_executor_job(candidates, rt)
-    models = models_of(rt)
+    models, models_left = await hass.async_add_executor_job(models_report, rt)
     if not items and not models:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="nothing_to_contribute")
     data = build(items, models)
@@ -232,5 +254,5 @@ async def async_export(hass: HomeAssistant, rt) -> dict:
     token = secrets.token_urlsafe(16)
     reports[token] = (name, json.dumps(data, indent=2, sort_keys=True) + "\n")
     url = async_sign_path(hass, ReportView.url.format(token=token), LINK_VALID) if _serve(hass) else ""
-    return {"count": len(items), "models": len(models), "left_out": left, "preview": preview(items, models), "file_name": name,
+    return {"count": len(items), "models": len(models), "models_left_out": models_left, "left_out": left, "preview": preview(items, models), "file_name": name,
             "file_url": url, "made": dt_util.utcnow().isoformat(timespec="minutes"), "contribution": data}
