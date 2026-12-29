@@ -129,6 +129,7 @@ class EditSelect(NamingEntity, SelectEntity):
             "month_kwh": period("month").get("kwh"), "month_cost": period("month").get("cost"),
             "currency": rt.currency() if rt.currency else None,
             "named_how": rt.editing.get("named_how"),
+            "evidence": rt.evidence_of(name),
         }
 
     async def async_select_option(self, option: str) -> None:

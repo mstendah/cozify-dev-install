@@ -577,6 +577,14 @@ class NilmRuntime:
                         "from": it["from"], "to": it["to"], "undone": bool(it.get("undone")) or live == 0, "can_undo": live > 0})
         return out
 
+    def evidence_of(self, name: str) -> dict | None:
+        """The evidence behind a suggested or estimated appliance (a small load found in the meter), the same figures the Teach
+        card shows: the row's found.* (made once in compressors.evidence) and its state. Memory only; None when there is none."""
+        for row in self._ao_rows or []:
+            if row.get("source") == "meter" and row.get("name") == name and row.get("found") and row.get("state") != "removed":
+                return {**row["found"], "state": row.get("state")}
+        return None
+
     def named_how(self, name: str) -> dict | None:
         """Executor: how and when the appliance got its name, from the newest teaching that is not taken back (None when unknown)."""
         for it in reversed((self.store.note(TEACH_LOG) or {}).get("items") or []):
@@ -1121,8 +1129,26 @@ class NilmRuntime:
         self.hass.async_add_executor_job(self.store.add_context, now, eid, s_new)
 
     COOLING_MIN_S = 120.0       # a compressor of a fridge or a freezer runs for minutes: a run of seconds is not it
+    COOLING_MAX_W = 1000.0      # ... and draws tens of watts (a defrost heater a few hundred): a load above this is not it
     BIG_W = 1500.0              # a device that draws this much or more when it works is a large one
     SMALL_SHARE = 0.2           # an event under this share of a large device's power is not that device
+
+    def _is_cooling(self, name: str) -> bool:
+        """Whether a name is a fridge, a freezer or a wine cooler: by what the home KNOWS about it (the type of the appliance
+        the owner saved, the kind or category of its signature, the category of a measured or named appliance), and only
+        last by words in the name. The names are the owner's own, in any language, so the words alone are not enough."""
+        from .appliance_types import TYPES
+        if not name:
+            return False
+        if self.appliances().get(name) == "cooling":
+            return True
+        for item in appliance_list.described(self.entry.options):
+            if (item.get("name") or "").strip() == name and (TYPES.get(item.get("type") or "") == "cooling" or compressors.kind_of(item, None)):
+                return True
+        for sig in self.engine.library.sigs:
+            if self._alias.get(sig.name, sig.name) == name and (getattr(sig, "category", "") == "cooling" or getattr(sig, "kind", "") in ("fridge", "freezer")):
+                return True
+        return guess_category(name) == "cooling"
 
     def _too_big(self, name: str, cyc) -> bool:
         """A name that cannot fit this event because the device is far larger than the load: a charger (a wallbox) or any device
@@ -1134,8 +1160,8 @@ class NilmRuntime:
         if w < 1200 and (self.appliances().get(name) == "ev" or guess_category(name) == "ev"):
             return True
         dur = getattr(cyc, "duration", None)
-        if dur is not None and dur < self.COOLING_MIN_S and "cooling" in (self.appliances().get(name), guess_category(name)):
-            return True             # an event of seconds cannot be a fridge, a freezer or a wine cooler
+        if ((dur is not None and dur < self.COOLING_MIN_S) or w > self.COOLING_MAX_W) and self._is_cooling(name):
+            return True             # an event of seconds, or of over a kilowatt, cannot be a fridge, a freezer or a wine cooler
         biggest = max((sig.power_w for sig in self.engine.library.sigs
                        if self._alias.get(sig.name, sig.name) == name and not sig.changing), default=0.0)
         return biggest >= self.BIG_W and w < self.SMALL_SHARE * biggest
