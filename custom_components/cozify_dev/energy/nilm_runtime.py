@@ -303,6 +303,8 @@ class NilmRuntime:
         kept = store.note(NOTE_SMALL_CYCLES) or {}
         self._small_at = float(kept.get("at") or 0.0)
         self._small_cycles = [c for c in kept.get("cycles") or [] if isinstance(c, dict)]
+        if kept.get("v") != smallcycles.DETECTOR_VERSION:      # found by an older detector: search again at the start
+            self._small_cycles, self._small_at = [], 0.0
         if not self._small_cycles:
             self._small_at = 0.0                      # an empty result is never kept over a start
         self._small_note = f"kept {len(self._small_cycles)}"
@@ -2069,7 +2071,8 @@ class NilmRuntime:
             found = smallcycles.detect(series)
             rows = {k: len(v) for k, v in series.items()}
             # nothing found is not kept for a day: the next search comes in an hour
-            self.store.set_note(NOTE_SMALL_CYCLES, {"at": now if found else now - SMALL_CYCLES_EVERY_S + 3600, "cycles": found})
+            self.store.set_note(NOTE_SMALL_CYCLES, {"at": now if found else now - SMALL_CYCLES_EVERY_S + 3600, "cycles": found,
+                                                    "v": smallcycles.DETECTOR_VERSION})
             return found, rows
         self._small_cycles, rows = await self.hass.async_add_executor_job(work)
         self._small_note = f"rows {rows}, found {len(self._small_cycles)}"

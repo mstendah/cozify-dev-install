@@ -18,6 +18,8 @@ MIN_HOURS = 30.0            # less than this is too little to see a rhythm of an
 PERIOD_BIN_MIN = 4.0
 ON_BIN_MIN = 3.0
 MAX_PERIOD_MIN = 240.0
+DETECTOR_VERSION = 2        # kept results of an older version are searched again at the start (nilm_runtime)
+HALF_SHARE = 0.3            # a cycle must show with at least this share of its expected starts in each half of the days
 
 
 def _grid(points: Sequence[tuple[float, float]]) -> tuple[float, list[float]]:
@@ -105,35 +107,69 @@ def _band_cycle(ups: list[float], downs: list[float], mags: list[float], hours: 
             "starts": len(ups), "seen": round(min(seen, 1.0), 2), "regular": round(min(1.0, multiples / max(len(ups), 1)), 2)}
 
 
+def _without_harmonics(cycles: list[dict]) -> list[dict]:
+    """A cycle that runs at 2-6 times the period of another one of the same size is that one seen at every few starts."""
+    out = []
+    for c in cycles:
+        base = [d for d in cycles if d is not c and abs(d["step_w"] - c["step_w"]) <= 7 and d["period_min"] < c["period_min"]
+                and d["starts"] >= c["starts"]]
+        if any(2 <= round(c["period_min"] / d["period_min"]) <= 6 and abs(c["period_min"] / d["period_min"] - round(c["period_min"] / d["period_min"])) <= 0.12
+               for d in base):
+            continue
+        out.append(c)
+    return out
+
+
 def _same(a: dict, b: dict) -> bool:
     return (a["phase"] == b["phase"] and abs(a["step_w"] - b["step_w"]) <= 6
             and abs(a["period_min"] - b["period_min"]) <= 0.15 * max(a["period_min"], b["period_min"]))
 
 
 def detect(series: dict[str, Sequence[tuple[float, float]]]) -> list[dict]:
-    """The cycles that show in the whole series and in both halves of it (a rhythm that only some hours have is not one)."""
-    whole = _detect(series)
-    if not whole:
-        return []
-    cut = {}
-    for phase, points in series.items():
-        pts = sorted(p for p in points if p[0] is not None and p[1] is not None)
-        cut[phase] = pts[len(pts) // 2][0] if pts else 0.0
-    first = _detect({k: [p for p in v if p[0] < cut[k]] for k, v in series.items()})
-    second = _detect({k: [p for p in v if p[0] >= cut[k]] for k, v in series.items()})
-    return [c for c in whole if any(_same(c, x) for x in first) and any(_same(c, x) for x in second)]
+    """The cycles that show in the whole series and in both halves of it (a rhythm that only some hours have is not one).
+
+    The steps are found once on the whole series; a half is checked by counting the steps of that cycle's size inside it
+    (two cycles on one phase, a 27 W and a 38 W one, would otherwise hide each other when the half is searched afresh)."""
+    maps = _edge_maps(series)
+    whole = _detect_edges(maps)
+    out = []
+    for c in whole:
+        t0, hours, edges = maps[c["phase"]]
+        cut = t0 + hours * 3600.0 / 2.0
+        ok = True
+        for lo, hi in ((t0, cut), (cut, t0 + hours * 3600.0 + 1.0)):
+            ups = [t for t, m in edges if lo <= t < hi and m > 0 and abs(m - c["step_w"]) <= 7.0]
+            downs = [t for t, m in edges if lo <= t < hi and m < 0 and abs(-m - c["step_w"]) <= 7.0]
+            expected = (hi - lo) / 60.0 / c["period_min"]
+            need = max(4.0, HALF_SHARE * expected)
+            if len(ups) < need or len(downs) < need * 0.75:
+                ok = False
+        if ok:
+            out.append(c)
+    return out
 
 
-def _detect(series: dict[str, Sequence[tuple[float, float]]]) -> list[dict]:
-    """The cycles found: {"phase", "step_w", "period_min", "on_min", "off_min", "duty", "avg_w", "kwh_per_day", ...}.
-    series: {phase: [(time, watts)]} change points of the net power of each phase, a few days of them."""
-    found: list[dict] = []
+def _edge_maps(series: dict[str, Sequence[tuple[float, float]]]) -> dict[str, tuple[float, float, list]]:
+    maps = {}
     for phase, points in series.items():
         t0, values = _grid(points)
         hours = len(values) * GRID_S / 3600.0
         if hours < MIN_HOURS / 2:
             continue
-        edges = _edges(values, t0)
+        maps[phase] = (t0, hours, _edges(values, t0))
+    return maps
+
+
+def _detect(series: dict[str, Sequence[tuple[float, float]]]) -> list[dict]:
+    """The cycles found in the whole series, without the check of the halves."""
+    return _detect_edges(_edge_maps(series))
+
+
+def _detect_edges(maps: dict[str, tuple[float, float, list]]) -> list[dict]:
+    """The cycles found: {"phase", "step_w", "period_min", "on_min", "off_min", "duty", "avg_w", "kwh_per_day", ...}.
+    maps: {phase: (first time, hours, [(time, step watts)])}, a few days of the net power of each phase."""
+    found: list[dict] = []
+    for phase, (t0, hours, edges) in maps.items():
         mine: list[dict] = []
         lo = 15.0
         while lo <= 90.0:
@@ -150,5 +186,5 @@ def _detect(series: dict[str, Sequence[tuple[float, float]]]) -> list[dict]:
         for c in mine:      # neighbouring bands see the same cycle: keep the most regular one of a size and rhythm
             if all(abs(c["step_w"] - k["step_w"]) > 7 or abs(c["period_min"] - k["period_min"]) > 0.15 * k["period_min"] for k in kept):
                 kept.append(c)
-        found += kept
+        found += _without_harmonics(kept)
     return sorted(found, key=lambda c: (c["phase"], c["step_w"]))
