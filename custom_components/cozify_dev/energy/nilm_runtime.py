@@ -1120,6 +1120,7 @@ class NilmRuntime:
             return
         self.hass.async_add_executor_job(self.store.add_context, now, eid, s_new)
 
+    COOLING_MIN_S = 120.0       # a compressor of a fridge or a freezer runs for minutes: a run of seconds is not it
     BIG_W = 1500.0              # a device that draws this much or more when it works is a large one
     SMALL_SHARE = 0.2           # an event under this share of a large device's power is not that device
 
@@ -1132,9 +1133,38 @@ class NilmRuntime:
         w = float(cyc.total_w)
         if w < 1200 and (self.appliances().get(name) == "ev" or guess_category(name) == "ev"):
             return True
+        dur = getattr(cyc, "duration", None)
+        if dur is not None and dur < self.COOLING_MIN_S and "cooling" in (self.appliances().get(name), guess_category(name)):
+            return True             # an event of seconds cannot be a fridge, a freezer or a wine cooler
         biggest = max((sig.power_w for sig in self.engine.library.sigs
                        if self._alias.get(sig.name, sig.name) == name and not sig.changing), default=0.0)
         return biggest >= self.BIG_W and w < self.SMALL_SHARE * biggest
+
+    def _why_numbers(self, name: str, cyc) -> dict | None:
+        """The numbers behind an offered name, from the appliance's own signature that is nearest in power: this event's
+        power and length against what it usually does (power, length, phases, and the part of the day when its signature has
+        one). None when nothing is known about the name; only facts are included, nothing is made up."""
+        if cyc is None:
+            return None
+        best = None
+        for sig in self.engine.library.sigs:
+            if self._alias.get(sig.name, sig.name) != name or sig.power_w <= 0:
+                continue
+            gap = abs(sig.power_w - cyc.total_w) / max(sig.power_w, cyc.total_w, 1.0)
+            if best is None or gap < best[0]:
+                best = (gap, sig)
+        if best is None:
+            return None
+        sig = best[1]
+        out: dict = {"event_w": round(cyc.total_w), "usual_w": round(sig.power_w), "event_s": round(cyc.duration) if cyc.duration is not None else None,
+                     "usual_s": [round(sig.dur_min_s), round(sig.dur_max_s)] if 0 < sig.dur_max_s < 1e6 and sig.dur_max_s > sig.dur_min_s else None,
+                     "phases": sig.phases if sig.phases in (1, 3) else None, "phases_match": bool(sig.phases in (1, 3) and sig.phases == cyc.n_phases),
+                     "part_match": None}
+        hour = datetime.fromtimestamp(cyc.start, dt_util.get_default_time_zone()).hour
+        part = "night" if (hour >= 22 or hour < 6) else "day"
+        if (sig.hours or {}).get(part, 0.0) > 0:
+            out["part_match"] = part
+        return out
 
     def _contradicted(self, sig, ev: dict) -> bool:
         """A starter guess of a kind of device the home's own units of that kind were not running for, in that time."""
@@ -1344,12 +1374,14 @@ class NilmRuntime:
                     continue            # a device that measures itself has its own plug or meter: not a button for a leftover event
                 names.append(n)
             e["choices"] = names[:CHOICES]
+            e["choice_why"] = {n: w for n in e["choices"] if (w := self._why_numbers(n, got[0] if got else None))}
             e["candidates"] = cands
         by_id = {e["id"]: e for e in unknown_events}
         for e in unknown_events:
             if e["group"] != e["id"]:
                 top = by_id[e["group"]]
                 e["guesses"], e["choices"] = top.get("guesses", []), top.get("choices", [])
+                e["choice_why"] = top.get("choice_why", {})
                 e["candidates"] = top.get("candidates", [])
         self._mark_watched(unknown_events, watched, full)
         self.stats = {
@@ -2061,7 +2093,7 @@ class NilmRuntime:
         taken = set(measured) | {sig.name for sig in self.engine.library.sigs if sig.source == "personal"}
         rhythms = [r for v in self.thermal.values() if (r := compressors.rhythm_of(v.get("runs") or []))]
         return compressors.proposals(appliance_list.described(self.entry.options), self._small_cycles, find_model, taken,
-                                     rhythms)
+                                     rhythms, phases=len(self.meter.power or []))
 
     async def async_find_small_cycles(self, force: bool = False) -> None:
         """Look for the small steady cycles of cooling appliances in the phase power of the last days (once a day: the

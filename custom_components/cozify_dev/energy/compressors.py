@@ -85,8 +85,39 @@ def sensor_cycles(rhythms: list[dict], cycles: list[dict]) -> list[dict]:
     return out
 
 
+def _phase_number(phase) -> int | None:
+    """"p1" (the second power sensor of the meter) is phase 2 to the owner; anything else is not a phase number."""
+    m = re.fullmatch(r"p(\d+)", str(phase or ""))
+    return int(m.group(1)) + 1 if m else None
+
+
+def _maker_source(model: dict | None) -> str | None:
+    """Where the maker's figure comes from, in a few words (the first source named in the catalogue entry)."""
+    src = str((model or {}).get("src") or "").split(";")[0].strip()
+    return src[:90] or None
+
+
+def evidence(kind: str, model: dict | None, k: dict, score: float, less: bool, phases: int, rivals: list[str]) -> dict:
+    """The figures behind a suggestion, made once here so the page and the list show the same numbers: what the meter
+    shows, what the maker says (when the model is known), else the usual range of the kind, and how sure this is."""
+    avg = float(round(k["avg_w"]))            # the figures shown agree with each other: yearly kWh and the percent come from the shown watts
+    out = {"kind": kind, "run_w": round(k["step_w"]), "year_kwh": round(avg * HOURS_PER_YEAR / 1000.0),
+           "range_w": None, "in_range": None, "maker_kwh": None, "maker_src": None, "fit_pct": None,
+           "sure": "possible" if less or score < 0.7 else "fits", "similar": rivals,
+           "phase": _phase_number(k.get("phase")) if phases > 1 else None,
+           "day_and_night": (k.get("seen") or 0) >= 0.8, "regular": (k.get("regular") or 0) >= 0.6}
+    exp = expected_w(kind, model)
+    if exp:
+        out.update(maker_kwh=round(float(model["annual_kwh"]), 1), maker_src=_maker_source(model),
+                   fit_pct=round(abs(avg - round(exp)) / round(exp) * 100.0))
+    else:
+        lo, hi = RANGE_W[kind]
+        out.update(range_w=[round(lo), round(hi)], in_range=lo <= avg <= hi)
+    return out
+
+
 def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, str], dict | None],
-              taken: set[str], rhythms: list[dict] | None = None) -> list[dict]:
+              taken: set[str], rhythms: list[dict] | None = None, phases: int = 1) -> list[dict]:
     """Rows for the always-on list: {"key", "kind", "name", "label", "watts", "low", "high", "state", "source"}.
     items: the household list; cycles: what smallcycles.detect found; taken: names that already have events or a meter."""
     want = []
@@ -142,18 +173,20 @@ def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, 
             continue
         k = cyc[c]
         exp = expected_w(kind, model)
+        similar = [want[o][0] for o in range(len(want)) if o != a and table[o][c] >= MIN_SCORE]      # fits this cycle too
         line = f"{name}: found in your meter, a small load that runs about {k['on_min']} minutes of every {k['period_min']}, about {round(k['avg_w'])} W on average"
         if exp:
             line += f" (the maker's figure for this model is about {round(exp)} W)"
         less = kind == "wine_cooler" and not exp
         rows.append({"key": f"cycle:{re.sub(r'[^a-z0-9]+', '_', name.casefold()).strip('_')[:40]}", "kind": "fridge_freezer",
-                     "name": name, "label": ("Possibly: " if less else "") + line + ". Right?",
+                     "name": name, "label": ("Possibly: " if less else "Probably: ") + line + ".",
                      "found": {"on_min": k["on_min"], "period_min": k["period_min"], "avg_w": round(k["avg_w"]),
                                "maker_w": round(exp) if exp else None, "model": " ".join(
                                    x for x in ((model or {}).get("brand"), (model or {}).get("model")) if x) or None,
                                "less_sure": less, "step_w": k["step_w"], "starts": k.get("starts"),
                                "brand": by_name.get(name, {}).get("brand") or None,
                                "model_name": by_name.get(name, {}).get("model") or None,
-                               "type": by_name.get(name, {}).get("type") or None}, "watts": round(k["avg_w"], 1),
+                               "type": by_name.get(name, {}).get("type") or None,
+                               **evidence(kind, model, k, score, less, phases, similar)}, "watts": round(k["avg_w"], 1),
                      "low": None, "high": None, "state": "proposed", "source": "meter"})
     return rows
