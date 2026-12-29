@@ -3810,6 +3810,7 @@ class NilmRuntime:
                 if not got["items"]:
                     got = {**{k: v for k, v in got.items() if k not in ("items", "skipped")}, "kind": "answer",
                            "answer": got.get("answer") or ""}
+            told_now = chat_mod.one_per_statement(told_now, _now(), dt_util.DEFAULT_TIME_ZONE)     # one sentence, one fact
             asked_units: list[str] = []
             for fact in told_now:
                 conflict = await self.hass.async_add_executor_job(
