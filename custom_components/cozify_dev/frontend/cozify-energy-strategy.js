@@ -111,7 +111,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     ed_pat0: "nothing learned goes", ed_pat1: "1 learned pattern goes", ed_patn: "{0} learned patterns go", ed_del_yes: "Delete", ed_cancel: "Cancel",
     ed_renamed: "Renamed {0} to {1}.", ed_deleted: "Deleted {0}.", ed_undo: "Undo", ed_undone: "Put back.",
     cq_title: "A small load in your meter", cq_q: "I think this small load, about {0} W, running about {1} minutes of every {2}, is your {3}. Right?", cq_q_maybe: "Possibly: I think this small load, about {0} W, running about {1} minutes of every {2}, is your {3}. Right?", cq_maker: "The maker's figure for this model is about {0} W.", cq_yes: "Yes", cq_no: "No", cq_unsure: "Not sure", cq_done: "Thank you. It is counted as {0}.", cq_removed: "Understood, it is not counted.",
-    ed_ph_make: "e.g. Miele", ed_ph_model: "e.g. WMH 121 WPS", ed_f_name: "Name", ed_f_type: "Type", ed_f_type_custom: "Other type", ed_f_make: "Make (optional)", ed_f_model: "Model (optional)", ed_title: "Edit", ed_desc: "Name, type, make and model", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", fq_ph1: "phase {0}", fq_phN: "phases {0}", fq_ph3: "all three phases", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
+    ed_ph_make: "e.g. Miele", ed_ph_model: "e.g. WMH 121 WPS", ed_f_name: "Name", ed_f_type: "Type", ed_f_type_custom: "Other type", ed_f_make: "Make (optional)", ed_f_model: "Model (optional)", ed_title: "Edit", ed_desc: "Name, type, make and model", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", ah_title: "Ask the AI (Beta)", ah_help: "Describe what it was, or ask a question. Nothing is changed until you tap Yes.", ah_off: "Turn on AI help (Beta)", ah_off_d: "Suggests names for unknown events and answers your questions. Off by default.", ah_none: "No AI service is set up in Home Assistant yet. Add an AI Task there, then it can be turned on here.", ah_pick: "Choose the AI service to turn on:", ah_busy: "Turning on…", ah_err: "Could not turn it on. An administrator can turn it on under Settings.", fq_ph1: "phase {0}", fq_phN: "phases {0}", fq_ph3: "all three phases", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
     d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
     d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
     d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
@@ -224,7 +224,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     ed_pat0: "inget inlärt försvinner", ed_pat1: "1 inlärt mönster försvinner", ed_patn: "{0} inlärda mönster försvinner", ed_del_yes: "Ta bort", ed_cancel: "Avbryt",
     ed_renamed: "Bytte namn från {0} till {1}.", ed_deleted: "Tog bort {0}.", ed_undo: "Ångra", ed_undone: "Återställt.",
     cq_title: "En liten last i din mätare", cq_q: "Jag tror att den här lilla lasten, cirka {0} W, som går cirka {1} minuter av var {2}, är din {3}. Stämmer det?", cq_q_maybe: "Kanske: jag tror att den här lilla lasten, cirka {0} W, som går cirka {1} minuter av var {2}, är din {3}. Stämmer det?", cq_maker: "Tillverkarens uppgift för modellen är cirka {0} W.", cq_yes: "Ja", cq_no: "Nej", cq_unsure: "Osäker", cq_done: "Tack. Den räknas som {0}.", cq_removed: "Uppfattat, den räknas inte.",
-    ed_ph_make: "t.ex. Miele", ed_ph_model: "t.ex. WMH 121 WPS", ed_f_name: "Namn", ed_f_type: "Typ", ed_f_type_custom: "Annan typ", ed_f_make: "Märke (valfritt)", ed_f_model: "Modell (valfritt)", ed_title: "Redigera", ed_desc: "Namn, typ, märke och modell", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", fq_ph1: "fas {0}", fq_phN: "fas {0}", fq_ph3: "alla tre faser", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
+    ed_ph_make: "t.ex. Miele", ed_ph_model: "t.ex. WMH 121 WPS", ed_f_name: "Namn", ed_f_type: "Typ", ed_f_type_custom: "Annan typ", ed_f_make: "Märke (valfritt)", ed_f_model: "Modell (valfritt)", ed_title: "Redigera", ed_desc: "Namn, typ, märke och modell", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", ah_title: "Fråga AI:n (beta)", ah_help: "Beskriv vad det var, eller ställ en fråga. Inget ändras förrän du trycker Ja.", ah_off: "Slå på AI-hjälp (beta)", ah_off_d: "Föreslår namn på okända händelser och svarar på dina frågor. Av som standard.", ah_none: "Ingen AI-tjänst är inställd i Home Assistant ännu. Lägg till en AI Task där, sedan kan den slås på här.", ah_pick: "Välj AI-tjänst att slå på:", ah_busy: "Slår på…", ah_err: "Det gick inte att slå på. En administratör kan slå på den under Inställningar.", fq_ph1: "fas {0}", fq_phN: "fas {0}", fq_ph3: "alla tre faser", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
     d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
     d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
     d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
@@ -339,7 +339,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     ed_pat0: "mitään opittua ei poistu", ed_pat1: "1 opittu malli poistuu", ed_patn: "{0} opittua mallia poistuu", ed_del_yes: "Poista", ed_cancel: "Peruuta",
     ed_renamed: "Nimi {0} vaihdettu: {1}.", ed_deleted: "Poistettu: {0}.", ed_undo: "Kumoa", ed_undone: "Palautettu.",
     cq_title: "Pieni kuorma mittarissasi", cq_q: "Uskon, että tämä pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista, on {3}. Pitääkö paikkansa?", cq_q_maybe: "Mahdollisesti: uskon, että tämä pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista, on {3}. Pitääkö paikkansa?", cq_maker: "Valmistajan ilmoittama arvo tälle mallille on noin {0} W.", cq_yes: "Kyllä", cq_no: "Ei", cq_unsure: "En ole varma", cq_done: "Kiitos. Se lasketaan nimellä {0}.", cq_removed: "Selvä, sitä ei lasketa.",
-    ed_ph_make: "esim. Miele", ed_ph_model: "esim. WMH 121 WPS", ed_f_name: "Nimi", ed_f_type: "Tyyppi", ed_f_type_custom: "Muu tyyppi", ed_f_make: "Merkki (valinnainen)", ed_f_model: "Malli (valinnainen)", ed_title: "Muokkaa", ed_desc: "Nimi, tyyppi, merkki ja malli", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", fq_ph1: "vaihe {0}", fq_phN: "vaiheet {0}", fq_ph3: "kaikki kolme vaihetta", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
+    ed_ph_make: "esim. Miele", ed_ph_model: "esim. WMH 121 WPS", ed_f_name: "Nimi", ed_f_type: "Tyyppi", ed_f_type_custom: "Muu tyyppi", ed_f_make: "Merkki (valinnainen)", ed_f_model: "Malli (valinnainen)", ed_title: "Muokkaa", ed_desc: "Nimi, tyyppi, merkki ja malli", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", ah_title: "Kysy tekoälyltä (beta)", ah_help: "Kerro, mikä se oli, tai kysy. Mitään ei muuteta ennen kuin painat Kyllä.", ah_off: "Ota tekoälyapu käyttöön (beta)", ah_off_d: "Ehdottaa nimiä tuntemattomille tapahtumille ja vastaa kysymyksiisi. Oletuksena pois.", ah_none: "Home Assistantissa ei ole vielä tekoälypalvelua. Lisää sinne AI Task, niin sen voi ottaa käyttöön täällä.", ah_pick: "Valitse käyttöön otettava tekoälypalvelu:", ah_busy: "Otetaan käyttöön…", ah_err: "Käyttöönotto epäonnistui. Ylläpitäjä voi ottaa sen käyttöön Asetuksissa.", fq_ph1: "vaihe {0}", fq_phN: "vaiheet {0}", fq_ph3: "kaikki kolme vaihetta", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
     d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
     d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
     d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
@@ -923,13 +923,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     const ask = { condition: "state", entity: pick, state_not: "–" };
     // The one box: a correction, a name, what happened or a question. The AI Task works out which; a change is
     // shown in plain words and done only by one tap
-    // AI switched off: one line on where to switch it on, instead of nothing
-    if (e.nilm_ask_go) {
-      naming.push({ type: "conditional", conditions: [{ condition: "state", entity: e.nilm_ask_go, state: "unavailable" }],
-        card: luxButton({ name: T(l, "ask_off"), desc: T(l, "ask_off_d"), icon: "mdi:creation-outline", rgb: "179,157,219",
-          tap_action: { action: "navigate", navigation_path: "__SETTINGS__" } }),
-        grid_options: { columns: "full", rows: "auto" } });
-    }
+    // AI switched off: the Teach page has its own row for it, under the question (the AI help card)
     // Something else: a name field of our own sits in the event card (16 px, draft and focus kept), with Save; no default HA field.
     if (e.nilm_together) {
       const mixing = `(states['${pick}'] && states['${pick}'].attributes.mixing)`;
@@ -953,7 +947,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, noLand: true, lang: l, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), fqMin: T(l, "fq_min"), fqMin1: T(l, "fq_min1"), fqTimes: T(l, "fq_times"), fqPh1: T(l, "fq_ph1"), fqPhN: T(l, "fq_phN"), phAnd: T(l, "ph_and"), fqPh3: T(l, "fq_ph3"), fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
+      cards: naming.slice(1).map((c) => (c && c.ask ? { ...c, ask: undefined } : c)), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), fqMin: T(l, "fq_min"), fqMin1: T(l, "fq_min1"), fqTimes: T(l, "fq_times"), fqPh1: T(l, "fq_ph1"), fqPhN: T(l, "fq_phN"), phAnd: T(l, "ph_and"), fqPh3: T(l, "fq_ph3"), fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, attribute: "questions", below: 1 }, { condition: "numeric_state", entity: e.nilm_unknown, attribute: "news", below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     // The page starts with the one question worth most (its best names as buttons); every other way to teach is behind one row.
@@ -970,7 +964,12 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     // what was saved and why: one closed row right under the question, in one place only
     const recent = e.nilm_pick && m.entry_id ? [{ type: `custom:${TYPE}-fold-card`, grid_options: { columns: "full", rows: "auto" }, label: T(l, "fq_recent"), desc: T(l, "fq_recent_d"), icon: "mdi:history",
       cards: [{ type: `custom:${TYPE}-teachings-card`, entry_id: m.entry_id, lang: l, entities: { pick: e.nilm_pick }, labels: teachLabels(l), inFold: true, grid_options: { columns: "full", rows: "auto" } }] }] : [];
-    const cards = [...(m.tell ? progress(false) : []), ...first, ...recent,
+    // the AI help sits right under the question (not behind a fold, not behind a switch in Settings)
+    const aiHelp = e.nilm_ask && e.nilm_ask_go && e.nilm_pick && m.entry_id && e.nilm_unknown ? [{ type: `custom:${TYPE}-ai-help-card`, entry_id: m.entry_id, ai: m.ai || null, grid_options: { columns: "full", rows: "auto" },
+      entities: { text: e.nilm_ask, go: e.nilm_ask_go, confirm: e.nilm_ask_confirm, fresh: e.nilm_ask_new, suggest: e.nilm_ask_ai, explain: e.nilm_explain_ai, pick: e.nilm_pick },
+      labels: { ...askLabels(l), ai: T(l, "ah_title") },
+      words: Object.fromEntries(Object.keys(STR.en).filter((k) => /^ah_/.test(k)).map((k) => [k, T(l, k)])) }] : [];
+    const cards = [...(m.tell ? progress(false) : []), ...first, ...aiHelp, ...recent,
       ...(more.length ? [{ type: `custom:${TYPE}-fold-card`, grid_options: { columns: "full", rows: "auto" }, label: T(l, "fq_more"), icon: "mdi:school-outline", desc: T(l, "fq_more_d"), cards: more }] : [])];
     return { title: T(l, "teach"), path: "teach", type: "sections", max_columns: 2, sections: [{ type: "grid", column_span: 2, cards }] };
   }
@@ -2233,6 +2232,77 @@ class CozifyAiCard extends HTMLElement {
   }
 }
 if (!customElements.get(`${TYPE}-ai-card`)) customElements.define(`${TYPE}-ai-card`, CozifyAiCard);
+
+// --- Ask the AI, right under the question on Teach -------------------------------------------------------------------
+// On: our own chat box (the same card as in the event, never a default HA field). Off: one row with a switch. No AI Task at
+// all: one plain line. Saved by the same admin-only command as the AI card on Settings, in one tap.
+class CozifyAiHelpCard extends HTMLElement {
+  setConfig(config) {
+    this._c = config;
+    if (this._built) return;
+    this._built = true; this._s = { busy: false, err: false };
+    this._on = document.createElement("div"); this._off = document.createElement("div"); this.append(this._on, this._off);
+  }
+  getCardSize() { return 3; }
+  set hass(hass) { this._hass = hass; this._paint(); }
+  _tasks() {
+    const st = (this._hass && this._hass.states) || {};
+    return Object.keys(st).filter((id) => id.startsWith("ai_task.")).sort().map((id) => ({ id, name: (st[id].attributes && st[id].attributes.friendly_name) || id }));
+  }
+  _paint() {
+    const h = this._hass, c = this._c, W = c.words || {}, go = h && h.states[c.entities.go];
+    if (!h || !c) return;
+    const on = !!go && go.state !== "unavailable";
+    this._on.hidden = !on; this._off.hidden = on;
+    if (on) {
+      if (!this._ask) {
+        this._ask = document.createElement(`${TYPE}-ask-card`);
+        this._ask.setConfig({ type: `custom:${TYPE}-ask-card`, entry_id: c.entry_id, entities: c.entities, labels: c.labels });
+        this._on.append(this._ask);
+        this._help = document.createElement("div");
+        this._help.style.cssText = "font-size:12px;opacity:.7;margin:6px 4px 0;line-height:1.4";
+        this._help.textContent = W.ah_help || "";
+        this._on.append(this._help);
+      }
+      this._ask.hass = h;
+      return;
+    }
+    const tasks = this._tasks(), s = this._s, rgb = "179,157,219";
+    const key = JSON.stringify([tasks.map((t) => t.id), s.busy, s.err]);
+    if (key === this._key) return;
+    this._key = key;
+    const sw = (attr, label) => `<div role="switch" aria-checked="false" tabindex="0" ${attr} style="cursor:pointer;display:flex;align-items:center;gap:12px;min-height:44px">` +
+      `<div style="flex:0 0 auto;width:42px;height:24px;border-radius:12px;position:relative;border:1px solid rgba(${rgb},0.3);background:rgba(255,255,255,0.05)">` +
+      `<div style="position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--secondary-text-color)"></div></div>` +
+      `<div style="flex:1;font-size:15px;font-weight:500">${hhEsc(label)}</div></div>`;
+    const chip = (attr, label) => `<div role="button" tabindex="0" ${attr} style="cursor:pointer;padding:9px 14px;border-radius:12px;font-size:14px;min-height:22px;border:1px solid rgba(${rgb},0.5);background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+    let body;
+    if (!tasks.length) body = `<div style="font-size:13px;opacity:.8;margin-top:8px;line-height:1.45">${hhEsc(W.ah_none)}</div>`;
+    else if (tasks.length === 1) body = sw(`data-turn="${hhEsc(tasks[0].id)}"`, s.busy ? W.ah_busy : W.ah_off);
+    else body = `<div style="font-size:15px;font-weight:500;margin-top:6px">${hhEsc(W.ah_off)}</div><div style="font-size:13px;opacity:.75;margin:4px 0 8px">${hhEsc(W.ah_pick)}</div>` +
+      `<div style="display:flex;gap:8px;flex-wrap:wrap">${tasks.map((t) => chip(`data-turn="${hhEsc(t.id)}"`, t.name)).join("")}</div>`;
+    this._off.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:creation-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500">${hhEsc(W.ah_title)}</div>` +
+      `<div style="font-size:12px;opacity:.7;margin-top:2px;line-height:1.4">${hhEsc(W.ah_off_d)}</div></div></div>` + body +
+      (s.err ? `<div style="font-size:13px;margin-top:8px;color:#ef9a9a">${hhEsc(W.ah_err)}</div>` : "") + `</ha-card>`;
+    this._off.querySelectorAll("[data-turn]").forEach((el) => {
+      const fn = () => this._turnOn(el.getAttribute("data-turn"));
+      el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } });
+    });
+  }
+  async _turnOn(entity) {
+    const s = this._s, a = this._c.ai || {};
+    if (s.busy) return;
+    s.busy = true; s.err = false; this._paint();
+    try {
+      await this._hass.callWS({ type: HH_SAVE, entry_id: this._c.entry_id, section: "ai",
+        values: { entity, decide: true, ask: true, chat: a.chat && a.chat !== entity ? a.chat : "", quick: a.quick && a.quick !== entity ? a.quick : "" } });
+      // the integration reloads for a moment; the box appears by itself when its entities are back
+    } catch (err) { s.err = true; }
+    s.busy = false; this._paint();
+  }
+}
+if (!customElements.get(`${TYPE}-ai-help-card`)) customElements.define(`${TYPE}-ai-help-card`, CozifyAiHelpCard);
 
 // What the home knows: the facts the owner told the chat, kept at once and used in every later chat. Visible, editable and
 // deletable here (read and changed over the admin-only websocket command cozify/energy_memory).
