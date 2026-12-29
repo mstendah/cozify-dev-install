@@ -41,6 +41,7 @@ WS_TEACHINGS = f"{DOMAIN}/energy_teachings"
 WS_MANAGE = f"{DOMAIN}/energy_manage"
 WS_SHARE = f"{DOMAIN}/energy_share"
 WS_TURNON = f"{DOMAIN}/energy_turnon"
+WS_BOOST = f"{DOMAIN}/energy_boosttest"
 WS_EUROS = f"{DOMAIN}/energy_euros"
 WS_PAIRING = f"{DOMAIN}/energy_pairing"
 _DONE = f"{DOMAIN}_energy_dashboard_ready"
@@ -63,6 +64,7 @@ async def async_setup_dashboard(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, ws_manage)
     websocket_api.async_register_command(hass, ws_share)
     websocket_api.async_register_command(hass, ws_turnon)
+    websocket_api.async_register_command(hass, ws_boost)
     websocket_api.async_register_command(hass, ws_euros)
     websocket_api.async_register_command(hass, ws_pairing)
     await hass.async_add_executor_job(_seed_names)      # read the file off the event loop
@@ -456,6 +458,29 @@ async def ws_turnon(hass, connection, msg) -> None:
         return
     try:
         result = await rt.async_turnon(msg["op"], {k: msg[k] for k in ("name", "brand", "model", "text") if k in msg})
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
+        return
+    connection.send_result(msg["id"], result)
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): WS_BOOST,
+    vol.Required("entry_id"): str,
+    vol.Optional("op", default="state"): vol.In(["state", "start", "tap", "stop", "cancel"]),
+    vol.Optional("key"): vol.All(str, vol.Length(max=80)),
+})
+@websocket_api.async_response
+async def ws_boost(hass, connection, msg) -> None:
+    """'Test it' on a suggested small load: start, tap (the owner switched the boost on), stop, and the state to show
+    (the test lives in the runtime, so a page reload reads the same test)."""
+    rt = _runtime_for(hass, msg["entry_id"])
+    if rt is None:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, "No such meter")
+        return
+    try:
+        result = await rt.async_boost(msg["op"], msg.get("key"))
     except HomeAssistantError as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return

@@ -1,0 +1,18 @@
+{
+  "note": "'Test it': what the owner does to an appliance for a short test, per kind. instruction = what to switch on (the test expects the load to step up by about its own size on its phase), off = what to switch back, minutes = how long to leave it, effect = up (a step up) or down (a drop), start = the state the load must be in when the owner acts (pause = idle between its runs, running = on). Words per language; English is the fallback.",
+  "kinds": {
+    "freezer": {"minutes": 20, "effect": "up", "start": "pause",
+      "instruction": {"en": "switch on fast freeze (super freeze)", "sv": "slå på snabbfrysning (superfrys)", "fi": "kytke pikapakastus (superpakastus) päälle"},
+      "off": {"en": "switch fast freeze off", "sv": "stäng av snabbfrysningen", "fi": "kytke pikapakastus pois"}},
+    "fridge": {"minutes": 20, "effect": "up", "start": "pause",
+      "instruction": {"en": "switch on fast cool, or turn the thermostat to its coldest setting", "sv": "slå på snabbkylning, eller vrid termostaten till kallaste läget", "fi": "kytke pikajäähdytys päälle tai käännä termostaatti kylmimmälle"},
+      "off": {"en": "switch fast cool off and set the thermostat back", "sv": "stäng av snabbkylningen och ställ tillbaka termostaten", "fi": "kytke pikajäähdytys pois ja palauta termostaatti"}},
+    "wine_cooler": {"minutes": 20, "effect": "up", "start": "pause",
+      "instruction": {"en": "lower the set temperature by a few degrees", "sv": "sänk den inställda temperaturen med några grader", "fi": "laske asetettua lämpötilaa muutamalla asteella"},
+      "off": {"en": "set the temperature back", "sv": "ställ tillbaka temperaturen", "fi": "palauta lämpötila"}},
+    "generic": {"minutes": 10, "effect": "down", "start": "running",
+      "instruction": {"en": "switch it off at its own switch for the test", "sv": "stäng av den med dess egen strömbrytare under testet", "fi": "kytke se pois omasta kytkimestään testin ajaksi"},
+      "off": {"en": "switch it back on", "sv": "slå på den igen", "fi": "kytke se takaisin päälle"}}
+  },
+  "notify_title": {"en": "Test finished", "sv": "Testet är klart", "fi": "Testi on valmis"}
+}

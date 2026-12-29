@@ -170,7 +170,8 @@ def merge(proposed: list[dict], saved: dict) -> list[dict]:
         if s is None:
             out.append(r)
         elif s.get("state") != REMOVED:
-            out.append({**r, "state": s.get("state", PROPOSED), "watts": _watts(s.get("watts"), r["watts"])})
+            out.append({**r, "state": s.get("state", PROPOSED), "watts": _watts(s.get("watts"), r["watts"]),
+                        **({"tested": s["tested"]} if s.get("tested") else {})})
     for key, s in saved.items():
         if key in used or s.get("state") == REMOVED or not s.get("own"):
             continue

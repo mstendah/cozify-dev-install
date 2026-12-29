@@ -24,7 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
-from . import always_on, day_one, euros, finished, identified as identified_mod, justnow, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
+from . import always_on, boost_test, day_one, euros, finished, identified as identified_mod, justnow, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
@@ -409,6 +409,9 @@ class NilmRuntime:
         self._warned: set[str] = set()
         self._trace: deque = deque(maxlen=90)       # the last readings (ts, residual, q): the quiet that "turn it on now" measures against
         self._turnon: turn_on.Session | None = None
+        self._boost: boost_test.Session | None = None     # 'Test it': one test at a time, kept in memory (it ends by itself after 30 minutes)
+        self._boost_timer = None
+        self._boost_quiet = False                          # the owner stopped it: no reminder at the end
         self._recent: deque = deque(maxlen=8)       # the last readings, kept with a big event
         self.flow_period = "today"                  # what the dashboard's flow chart shows (not kept over a restart)
         self.stats: dict = {}
@@ -582,8 +585,108 @@ class NilmRuntime:
         card shows: the row's found.* (made once in compressors.evidence) and its state. Memory only; None when there is none."""
         for row in self._ao_rows or []:
             if row.get("source") == "meter" and row.get("name") == name and row.get("found") and row.get("state") != "removed":
-                return {**row["found"], "state": row.get("state")}
+                return {**row["found"], "state": row.get("state"), "tested": row.get("tested")}
         return None
+
+    # --- "Test it": a short test that shows for certain whether a small load is the appliance -----------------------------
+    def _boost_row(self, key: str) -> dict | None:
+        for row in self._ao_rows or []:
+            if row.get("key") == key and row.get("source") == "meter" and row.get("found") and row.get("state") != always_on.REMOVED:
+                return row
+        return None
+
+    def boost_info(self, row: dict) -> dict | None:
+        """What the test of this row's appliance asks the owner to do, in the home's language (None: it has no test)."""
+        fd = row.get("found") or {}
+        if not fd.get("step_w"):
+            return None
+        got = boost_test.info(fd.get("kind"), self.hass.config.language)
+        return None if got is None else {"minutes": got["minutes"], "instruction": got["instruction"], "off": got["off"]}
+
+    def boost_state(self) -> dict:
+        """The test as the page shows it (memory only). A finished test is stored once, by async_boost."""
+        test = self._boost
+        if test is None:
+            return {"state": "idle"}
+        test.expire(_now())
+        out = test.view(_now())
+        got = self.boost_info(self._boost_row(test.key) or {"found": {"step_w": 1, "kind": test.kind}})
+        if got:
+            out.update(instruction=got["instruction"], off=got["off"])
+        return out
+
+    def _boost_cancel_timer(self) -> None:
+        if self._boost_timer is not None:
+            self._boost_timer()
+            self._boost_timer = None
+
+    async def async_boost(self, op: str, key: str | None = None) -> dict:
+        """start (key of a suggested row) / tap (the owner switched the boost on) / stop / cancel / state. One test at a time;
+        the answer is the view for the page. Nothing technical is asked of anyone."""
+        test = self._boost
+        if op == "start":
+            if test is not None and not test.final and test.key != key:
+                return await self.async_boost("state")          # one test at a time: the running one is shown
+            row = self._boost_row(str(key or "")[:80])
+            got = self.boost_info(row) if row else None
+            if row is None or got is None or row.get("state") != always_on.PROPOSED:
+                raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
+            fd = row["found"]
+            phase = fd.get("phase")
+            spec = boost_test.info(fd.get("kind"), "en")
+            self._boost_cancel_timer()
+            self._boost_quiet = False
+            self._boost = boost_test.Session.start(
+                row["key"], row["name"], fd.get("kind"), (int(phase) - 1) if phase else None, float(fd["step_w"]),
+                float(fd.get("on_min") or 0), float(fd.get("period_min") or 0), spec, _now(), list(self._trace))
+        elif op == "tap" and test is not None:
+            if test.tap(_now()) and not test.final:
+                self._boost_cancel_timer()
+                self._boost_timer = async_call_later(self.hass, test.minutes * 60.0 + 3.0, self._async_boost_end)
+        elif op in ("stop", "cancel") and test is not None:
+            self._boost_quiet = True                            # they switch it back themselves: no reminder
+            test.stop(_now())
+            self._boost_cancel_timer()
+            if op == "cancel" or test.result is None:
+                self._boost = None
+        await self._async_boost_save()
+        return self.boost_state()
+
+    async def _async_boost_save(self) -> None:
+        """A finished test is kept with its row: what was seen and when. Proven by test books the row as counted (it can be
+        undone); anything else only keeps the note, nothing is booked."""
+        test = self._boost
+        if test is None or test.state != boost_test.DONE or test.saved or not test.result:
+            return
+        test.saved = True
+        saved = dict(await self.hass.async_add_executor_job(self.store.note, "always_on") or {})
+        row = dict(saved.get(test.key) or {})
+        row["tested"] = {**test.result, "at": time.time()}
+        if test.result["verdict"] == boost_test.PROVEN:
+            row["state"] = always_on.CONFIRMED
+        saved[test.key] = row
+        await self.hass.async_add_executor_job(self.store.set_note, "always_on", saved)
+        self._ao_rows = self._make_always_on_rows(saved)
+
+    async def _async_boost_end(self, _now_dt=None) -> None:
+        """The end of the test time: the verdict is made and stored, and a phone the owner set up is told to switch the boost back."""
+        self._boost_cancel_timer()
+        test = self._boost
+        if test is None or test.tap_at is None:
+            return
+        test.expire(_now())
+        await self._async_boost_save()
+        from .questions import phone_service
+        service = phone_service(self.entry.options)
+        got = boost_test.info(test.kind, self.hass.config.language)
+        if not service or got is None or self._boost_quiet:
+            return
+        text = got["off"][:1].upper() + got["off"][1:] + "."
+        try:
+            await self.hass.services.async_call("notify", service, {"title": got["title"], "message": text,
+                                                                    "data": {"tag": "cozify_test"}}, blocking=False)
+        except Exception as err:  # noqa: BLE001 - a phone that is away must not matter
+            _LOGGER.debug("The test reminder could not be sent: %s", err)
 
     def named_how(self, name: str) -> dict | None:
         """Executor: how and when the appliance got its name, from the newest teaching that is not taken back (None when unknown)."""
@@ -890,6 +993,9 @@ class NilmRuntime:
         sess = self._turnon
         if sess is not None and not sess.final:
             sess.feed(ts, residual, q)
+        test = self._boost
+        if test is not None and not test.final:
+            test.feed(ts, residual)
         results = self.engine.feed(ts, residual, q)
         gone = self.engine.drop_gone(ts, p)     # an on-step that the house power says is over (its off-step was missed)
         if gone:                                # a load that changed level and never paired its off-step: one event
@@ -2186,6 +2292,7 @@ class NilmRuntime:
     def always_on_view(self) -> dict:
         """What the page shows: the rows (proposed, confirmed, added) and the booking of the confirmed ones."""
         rows = sorted(self.always_on_rows(), key=lambda r: not (r.get("state") == always_on.CONFIRMED or r.get("source") == "owner"))
+        rows = [{**r, "test": self.boost_info(r)} if r.get("source") == "meter" and r.get("found") else r for r in rows]
         floor = self.always_on_floor()
         return {"rows": rows, "booking": always_on.booking(rows, floor), "shown": always_on.shown_count(rows, floor),
                 "floor_w": None if floor is None else round(floor)}
@@ -2198,6 +2305,8 @@ class NilmRuntime:
         row = dict(saved.get(key) or {})
         if state in (always_on.CONFIRMED, always_on.REMOVED, always_on.PROPOSED):
             row["state"] = state
+            if state == always_on.PROPOSED:
+                row.pop("tested", None)             # Undo takes a test result back with the booking it made
         if watts not in (None, ""):
             row["watts"] = always_on._watts(watts, None)
             row.setdefault("state", always_on.CONFIRMED)
@@ -5696,6 +5805,7 @@ class NilmRuntime:
         if self._tell_timer:
             self._tell_timer()
             self._tell_timer = None
+        self._boost_cancel_timer()
         await self.hass.async_add_executor_job(self.store.close)
 
 
