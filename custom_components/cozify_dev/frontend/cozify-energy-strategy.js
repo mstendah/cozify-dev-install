@@ -2921,7 +2921,7 @@ class CozifyFirstQuestionCard extends HTMLElement {
       const choice = (i) => (c.entities.choices || [])[i];
       html = `<div style="font-size:17px;font-weight:500">${hhEsc(L.title)}</div>` +
         `<div style="font-size:15px;margin-top:6px;line-height:1.4">${hhEsc(L[sizeKey(w).replace("fq_", "")])}, ${hhEsc(mins <= 1 ? L.min1 : f("min", mins))}, ${hhEsc(when)}</div>` +
-        `<div style="font-size:12px;opacity:.65;margin-top:2px">${hhEsc(powerText(w, c.dec))}</div>` +
+        `<div style="font-size:12px;opacity:.65;margin-top:2px">${hhEsc(powerText(w, c.dec) + (() => { const pw = phaseWords({ fqPh1: T(lang, "fq_ph1"), fqPhN: T(lang, "fq_phN"), fqPh3: T(lang, "fq_ph3"), phAnd: T(lang, "ph_and") }, (n >= 2 ? g.lines : rep.lines) || rep.lines); return pw ? " · " + pw : ""; })())}</div>` +
         (names.length ? `<div style="font-size:12px;opacity:.7;margin:14px 0 6px">${hhEsc(L.names)}</div><div style="display:flex;flex-direction:column;gap:8px">` +
           names.map((nm, i) => `<div role="button" tabindex="0" data-choice="${i}" style="${BTN}">${hhEsc(nm)}</div>`).join("") + `</div>` : "") +
         `<div role="button" tabindex="0" data-watch style="${BTN};margin-top:8px;opacity:.85"><span>${hhEsc(L.dont)}</span><span style="opacity:.6;font-size:12px;margin-left:8px">${hhEsc(L.dont_d)}</span></div>`;
