@@ -87,9 +87,10 @@
       "kind": "fridge",
       "base": "fridge",
       "phases": 1,
-      "facts": "Freestanding refrigerator, 220-240 V, rated current 1200 mA, one phase. The compressor's running power is not given.",
-      "src": "Miele product data sheet FS_10851020 (K 28202 D ws) and specification sheet K 28202 D edt/cs",
-      "confirmed": "exact"
+      "facts": "Freestanding refrigerator, 220-240 V, rated current 1200 mA, one phase. The compressor's running power is not given. Energy 151 kWh a year (EU product information sheet, EPREL 285091), about 17 W on average.",
+      "src": "Miele product data sheet FS_10851020 (K 28202 D ws) and specification sheet K 28202 D edt/cs; EU product information sheet K 28202 D ws, EPREL registration 285091",
+      "confirmed": "exact",
+      "annual_kwh": 151
     },
     {
       "id": "miele_wmh121wps",
@@ -123,7 +124,8 @@
       "phases": 1,
       "facts": "Freestanding NoFrost freezer, 268 l. Rated current 1300 mA at 220-240 V, one phase. Energy 0.83 kWh per 24 h (305.79 kWh a year), about 35 W on average. The compressor's running power is not given.",
       "src": "Miele product data sheet FS_10243300 (FN 28262 edt/cs, fi-FI)",
-      "confirmed": "exact"
+      "confirmed": "exact",
+      "annual_kwh": 305.79
     },
     {
       "id": "siemens_bf634rgs1",
@@ -233,6 +235,7 @@
     "base": "The starter signature in seed.json this model is a kind of (null: the kind has none yet).",
     "power_w": "The power of the step the meter sees, from the manufacturer. Left out when the documentation only gives a connected load that is not what one step draws.",
     "skip_base": "true: the generic starter of this kind is wrong for this model and is not guessed (a heat-pump dryer has no 2 kW heater).",
-    "confirmed": "exact: the figures are from this model's own document. family: from the data sheets of sister models of the same series; this model's own sheet was not found."
+    "confirmed": "exact: the figures are from this model's own document. family: from the data sheets of sister models of the same series; this model's own sheet was not found.",
+    "annual_kwh": "Yearly energy from the maker's own sheet (EU energy label figure, 25 C room). The always running cooling appliances are matched to the cycle of that average watts."
   }
 }

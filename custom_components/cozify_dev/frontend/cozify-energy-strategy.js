@@ -836,7 +836,7 @@ function detailSection(e, l, inline, entryId) {
       bits.push(first + '.');
       const shape = [];
       if (u.power_w) shape.push('${T(l, "u_power")}'.replace('{0}', u.power_w >= 1000 ? n(u.power_w / 1000, 1) + ' kW' : Math.round(u.power_w) + ' W'));
-      if (u.resistive != null) shape.push(u.resistive ? (a.category === 'laundry' ? '${T(l, "u_heat_part")}' : '${T(l, "u_resistive")}') : '${T(l, "u_motor")}');
+      if (u.resistive != null) shape.push(u.resistive ? (a.category === 'laundry' || a.type === 'dishwasher' || /dish|disk|astianpes|spül/i.test(a.name || '') ? '${T(l, "u_heat_part")}' : '${T(l, "u_resistive")}') : '${T(l, "u_motor")}');
       if (shape.length) bits.push(shape.join(', ').replace(/^./, (c) => c.toUpperCase()) + '.');
       if (u.part) bits.push('${T(l, "u_part_night")}|${T(l, "u_part_morning")}|${T(l, "u_part_day")}|${T(l, "u_part_evening")}'.split('|')[['night', 'morning', 'day', 'evening'].indexOf(u.part)].replace(/^./, (c) => c.toUpperCase()) + '.');
       out += '<div style="line-height:1.5">' + bits.join(' ') + '</div>';

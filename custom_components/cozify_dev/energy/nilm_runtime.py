@@ -28,7 +28,7 @@ from . import always_on, day_one, euros, finished, identified as identified_mod,
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
-from . import appliance_list, kind_idle
+from . import appliance_list, compressors, kind_idle
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W, Result, far_below
 from .nilm.signatures import Cycle
@@ -38,6 +38,7 @@ from .nilm import groups as groups_mod
 from .nilm import runs as runs_mod
 from . import stallwatch
 from .nilm import series as series_mod
+from .nilm import smallcycles
 from .nilm.meters import LATE_WINDOW_S, MATCH_WINDOW_S, RUNNING_W, Meter as DeviceMeter, Meters, TrendTracker, cycle_bucket
 from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, even_split, lines_text, name_fits, other_phase, phases_fit, score, whole_load
 from .nilm.store import NAMED_LIVE_S, signature_id
@@ -57,6 +58,9 @@ EVENT_UNKNOWN = f"{DOMAIN}_unknown_appliance"
 EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
 NOTE_IDLE_WATCH = "idle_watch"
+NOTE_SMALL_CYCLES = "small_cycles"
+SMALL_CYCLES_DAYS = 3
+SMALL_CYCLES_EVERY_S = 20 * 3600
 IDLE_HISTORY_DAYS = 10
 # words of a charger's or a car's name that say nothing about which car it is
 CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wallbox", "box", "left", "right", "car", "cars",
@@ -274,6 +278,7 @@ class NilmRuntime:
         self.patterns: dict[str, dict] = {}
         self.thermal_note = "not run yet"
         self._floor_est: float | None = None         # the level worked out from the recorded hours, until the meter's own is known
+        self._small_cycles: list[dict] = []           # steady 15-100 W cycles found in the phase power (nilm/smallcycles.py)
         self._ao_rows: list[dict] | None = None      # the always-on rows, made in the background: a state never reads the store
         self.thermal: dict[str, dict] = {}          # appliances seen in their own temperature: name -> state
         self.series: dict[str, dict] = store.load_series()   # kind of run -> the temperature that follows it
@@ -294,6 +299,9 @@ class NilmRuntime:
         self.notes = changes.load(store)            # facts to remember, stopped and wanted devices
         self.idle_watch = kind_idle.IdleWatch()      # when the home's air heat pump units were not off
         self.idle_watch.load(store.note(NOTE_IDLE_WATCH))
+        kept = store.note(NOTE_SMALL_CYCLES) or {}
+        self._small_at = float(kept.get("at") or 0.0)
+        self._small_cycles = [c for c in kept.get("cycles") or [] if isinstance(c, dict)]
         self.meters.pinned = set(self.notes["pinned"])
         self._stopped: dict[str, tuple] = {}        # sensors stopped since the start, to take back
         self._undo: list = []                       # how to take back what the last tap did
@@ -2003,6 +2011,7 @@ class NilmRuntime:
             async_warn_phone(self.hass, self, ph)
 
     async def _async_ao_tick(self, _now=None) -> None:
+        await self.async_find_small_cycles()
         await self.async_refresh_always_on()
 
     def always_on_rows(self) -> list[dict]:
@@ -2014,7 +2023,43 @@ class NilmRuntime:
         measured = {*self.metered_appliances(), *self.thermal}
         proposed = always_on.proposal(self.always_on_devices(), measured, cycling=bool(self.thermal),
                                       home_name=self.hass.config.location_name or "", meter_area=self._meter_area())
+        proposed += self._cooling_rows(measured)
         return always_on.merge(proposed, saved or {})
+
+    def _cooling_rows(self, measured: set[str]) -> list[dict]:
+        """Rows for the household's fridge, freezer and wine cooler that have no events or meter of their own: the small
+        cycle in the meter that fits each (memory only)."""
+        if not self._small_cycles:
+            return []
+        from .nilm.signatures import find_model
+        taken = set(measured) | {sig.name for sig in self.engine.library.sigs if sig.source == "personal"}
+        return compressors.proposals(appliance_list.described(self.entry.options), self._small_cycles, find_model, taken)
+
+    async def async_find_small_cycles(self, force: bool = False) -> None:
+        """Look for the small steady cycles of cooling appliances in the phase power of the last days (once a day: the
+        recorder is read, the work is done in the executor)."""
+        now = _now()
+        if not force and now - self._small_at < SMALL_CYCLES_EVERY_S:
+            return
+        ids = list(self.meter.power)
+        if not ids or "recorder" not in self.hass.config.components:
+            return
+        self._small_at = now
+        end = dt_util.utcnow()
+        try:
+            states = await self._async_states(end - timedelta(days=SMALL_CYCLES_DAYS), end, ids)
+        except Exception as err:                    # noqa: BLE001 - nothing is then proposed
+            _LOGGER.debug("No history for the small cycles: %s", err)
+            return
+        series = {f"p{n}": [(ts, to_float(v)) for ts, v in self._points(states.get(eid))] for n, eid in enumerate(ids)}
+
+        def work() -> list[dict]:
+            found = smallcycles.detect(series)
+            self.store.set_note(NOTE_SMALL_CYCLES, {"at": now, "cycles": found})
+            return found
+        self._small_cycles = await self.hass.async_add_executor_job(work)
+        saved = await self.hass.async_add_executor_job(self.store.note, "always_on")
+        self._ao_rows = self._make_always_on_rows(saved or {})
 
     @staticmethod
     def _preload_files() -> None:
@@ -4320,6 +4365,7 @@ class NilmRuntime:
         before = len(self.price.known) if self.price else 0
         await self.async_seed_price()
         await self.async_seed_idle()
+        await self.async_find_small_cycles()
         again = bool(self.price) and len(self.price.known) != before
         if again:
             await self.hass.async_add_executor_job(self.refresh_energy)
