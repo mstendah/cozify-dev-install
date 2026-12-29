@@ -3397,7 +3397,7 @@ class CozifyTilesCard extends HTMLElement {
       const tiles = [...grid.querySelectorAll(".tile")], at = tiles.indexOf(selTile);
       const last = tiles[Math.min(tiles.length - 1, (Math.floor(at / cols) + 1) * cols - 1)];
       const foldRow = grid.querySelector("[data-fold]");           // the "N not used" row stays directly under the tiles, above the details
-      const anchor = foldRow && last === tiles[tiles.length - 1] ? foldRow : last;
+      const anchor = last;                                         // directly under the tapped tile's row, so the pointer touches it; the "N not used" row comes after
       if (anchor.nextElementSibling !== this._detail) anchor.after(this._detail);
       this._stack();
     }
