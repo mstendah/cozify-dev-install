@@ -1299,10 +1299,33 @@ class NilmRuntime:
                 return row
         return None
 
+    OWN_EVENTS_ENOUGH = 10      # a saved cooling appliance the owner has named this many events for has its own learned pattern
+
+    def _documented_w(self, name: str) -> float | None:
+        """The average watts the maker's yearly energy figure means for a saved appliance of the household list (None: no known model)."""
+        from .nilm.signatures import find_model
+        for item in appliance_list.described(self.entry.options):
+            if (item.get("name") or "").strip() == name:
+                text = " ".join(x for x in (item.get("brand"), item.get("model"), item.get("description"), name) if x)
+                return compressors.expected_w("", find_model("freezer", text) or find_model("fridge", text))
+        return None
+
+    def _cooling_unplaced(self, name: str) -> bool:
+        """A saved fridge, freezer or wine cooler that the small-cycle search has NOT placed (no cycle of its own), in a home where
+        that search found small cooling cycles. The cycles are where the cooling appliances are, so such a name is not guessed for an
+        ordinary group of events from a general figure alone. Enough evidence to guess it anyway: a cycle of its own that fits the
+        group (see _cycle_excludes), or events the owner has named it for, at least OWN_EVENTS_ENOUGH of them."""
+        if not self._small_cycles or not self._is_cooling(name) or self._cycle_claim(name) is not None:
+            return False
+        own = max((sig.n for sig in self.engine.library.sigs if sig.source == "personal" and self._alias.get(sig.name, sig.name) == name), default=0)
+        return own < self.OWN_EVENTS_ENOUGH
+
     def _cycle_excludes(self, name: str, cyc, group: dict | None = None) -> bool:
         """A saved appliance whose small cycle is placed in the meter is not offered (nor guessed) for a group on another phase,
         or far above that cycle's power: the cycle is where the appliance is. A test that proved it makes the power limit stricter."""
         row = self._cycle_claim(name)
+        if row is None and cyc is not None and self._cooling_unplaced(name):
+            return True
         if row is None or cyc is None:
             return False
         fd = row["found"]
@@ -1326,6 +1349,8 @@ class NilmRuntime:
         dur = (group.get("dur_typ") or group.get("dur_max")) if many else cyc.duration
         n_ph = group.get("phases") if many and group.get("phases") else cyc.n_phases
         claim = self._cycle_claim(name)
+        if claim is None and self._is_cooling(name) and self._documented_w(name):
+            return None             # the model's own figure is what counts for a cooling appliance: a general "usually about 120 W" is no reason
         own_w = float((claim["found"].get("step_w") or claim["found"].get("run_w") or 0.0)) if claim else 0.0
         best = None
         for sig in self.engine.library.sigs:
