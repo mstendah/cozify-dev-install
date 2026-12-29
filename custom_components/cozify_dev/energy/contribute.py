@@ -10,6 +10,7 @@ text the user wrote about the home. The user reads the preview, and the file, be
 from __future__ import annotations
 
 import json
+import re
 import secrets
 from pathlib import Path
 
@@ -116,24 +117,63 @@ def cycle_entries(rt) -> list[dict]:
     return out
 
 
-def models_of(rt) -> list[dict]:
-    """Every saved appliance with a type, a brand and a model, as a model the home says it has (no measurement):
-    {"type", "brand", "model", "source": "user-reported"}. The local library record of this home IS the household list
-    (it is updated the moment an appliance is saved); this is its shareable form. Never the name the owner gave, the
-    description or anything else they wrote. A model that is not usable as plain text is left out."""
+def _brand_model(item: dict) -> tuple[str, str]:
+    """The brand and the model of a saved appliance: its own two fields, and when one is missing the text it was saved with
+    ("Miele K 28202 D", "fridge: Miele K 28202 D (385 l)") read for a known brand followed by a model."""
+    from .appliance_list import _brands, parse
+
+    brand, model = (item.get("brand") or "").strip(), (item.get("model") or "").strip()
+    if brand and model:
+        return brand, model
+    text = " ".join(x for x in (brand, model, item.get("description"), item.get("name")) if x)
+    for known in _brands():
+        for m in re.finditer(r"(?<!\w)" + re.escape(known) + r"(?!\w)", text, re.IGNORECASE):
+            got = parse(text[m.start():])
+            if got["brand"] and got["model"]:
+                return got["brand"], got["model"]
+    return brand, model
+
+
+def models_report(rt) -> tuple[list[dict], list[dict]]:
+    """(models, left out). A model is a saved appliance with a type, a brand and a model, as the home says it has it (no
+    measurement): {"type", "brand", "model", "source": "user-reported"}. The local library record of this home IS the
+    household list (it is updated the moment an appliance is saved); this is its shareable form. Never the name the owner
+    gave, the description or anything else they wrote. Each appliance that is not in it is said with a plain reason for the
+    owner's own preview: [{"name", "why"}], why one of no_type, no_brand, no_model, unusable_model, unusable_brand, same."""
     from .appliance_list import items
 
-    seen, out = set(), []
+    seen, out, left = set(), [], []
     for i in items(rt.entry.options):
+        name = (i.get("name") or i.get("type") or "").strip()[:40]
         kind = i.get("type")
-        brand, model = core.clean_text(i.get("brand")), core.clean_model(i.get("model"))
-        if kind not in TYPE_KEY_SET or kind == "other" or not brand or not model:
+        if kind not in TYPE_KEY_SET or kind == "other":
+            left.append({"name": name, "why": "no_type"})
             continue
-        key = (kind, brand.casefold(), model.casefold())
-        if key not in seen:
-            seen.add(key)
-            out.append({"type": kind, "brand": brand, "model": model, "source": "user-reported"})
-    return sorted(out, key=lambda m: (m["type"], m["brand"].casefold(), m["model"].casefold()))
+        brand, model = _brand_model(i)
+        if not brand and not model:
+            left.append({"name": name, "why": "no_model"})
+            continue
+        if not brand:
+            left.append({"name": name, "why": "no_brand"})
+            continue
+        if not model:
+            left.append({"name": name, "why": "no_model"})
+            continue
+        cb, cm = core.clean_text(brand), core.clean_model(model)
+        if not cb or not cm:
+            left.append({"name": name, "why": "unusable_brand" if not cb else "unusable_model"})
+            continue
+        key = (kind, cb.casefold(), cm.casefold())
+        if key in seen:
+            left.append({"name": name, "why": "same"})
+            continue
+        seen.add(key)
+        out.append({"type": kind, "brand": cb, "model": cm, "source": "user-reported"})
+    return sorted(out, key=lambda m: (m["type"], m["brand"].casefold(), m["model"].casefold())), left
+
+
+def models_of(rt) -> list[dict]:
+    return models_report(rt)[0]
 
 
 def build(items: list[dict], models: list[dict] | None = None) -> dict:
@@ -163,11 +203,11 @@ def share_view(rt, enabled: bool) -> dict:
     """What the switch shares, exactly: the file as it would be sent and what was left out and why. Nothing is sent
     from here; with the switch off the file is still shown so the owner can read it before turning it on."""
     items, left = candidates(rt)
-    models = models_of(rt)
+    models, models_left = models_report(rt)
     data = build(items, models)
     if validate_contribution(data) is None:             # never offer a file the strict check refuses
         data, items, models = build([]), [], []
-    return {"enabled": bool(enabled), "count": len(items), "models": len(models), "left_out": left, "file": data,
+    return {"enabled": bool(enabled), "count": len(items), "models": len(models), "models_left_out": models_left, "left_out": left, "file": data,
             "preview": preview(items, models)}
 
 
