@@ -28,7 +28,7 @@ from . import always_on, day_one, euros, finished, identified as identified_mod,
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
-from . import appliance_list, compressors, kind_idle
+from . import appliance_list, compressors, kind_idle, saved_offer
 from .nilm.categories import guess_category
 from .nilm.engine import BIG_W, Result, far_below
 from .nilm.signatures import Cycle
@@ -278,6 +278,7 @@ class NilmRuntime:
         self.patterns: dict[str, dict] = {}
         self.thermal_note = "not run yet"
         self._floor_est: float | None = None         # the level worked out from the recorded hours, until the meter's own is known
+        self._small_note = ""                         # how the last search for small cycles went (shown in the status)
         self._small_cycles: list[dict] = []           # steady 15-100 W cycles found in the phase power (nilm/smallcycles.py)
         self._ao_rows: list[dict] | None = None      # the always-on rows, made in the background: a state never reads the store
         self.thermal: dict[str, dict] = {}          # appliances seen in their own temperature: name -> state
@@ -302,6 +303,9 @@ class NilmRuntime:
         kept = store.note(NOTE_SMALL_CYCLES) or {}
         self._small_at = float(kept.get("at") or 0.0)
         self._small_cycles = [c for c in kept.get("cycles") or [] if isinstance(c, dict)]
+        if not self._small_cycles:
+            self._small_at = 0.0                      # an empty result is never kept over a start
+        self._small_note = f"kept {len(self._small_cycles)}"
         self.meters.pinned = set(self.notes["pinned"])
         self._stopped: dict[str, tuple] = {}        # sensors stopped since the start, to take back
         self._undo: list = []                       # how to take back what the last tap did
@@ -1132,7 +1136,7 @@ class NilmRuntime:
         except Exception as err:                     # noqa: BLE001 - the guess then simply stays
             _LOGGER.debug("No history of the air units: %s", err)
             return
-        series = {eid: self._points(states.get(eid)) for eid in ids}
+        series = await self.hass.async_add_executor_job(lambda: {eid: self._points(states.get(eid)) for eid in ids})
         if not any(series.values()):
             return
         self.idle_watch.seed(start.timestamp(), end.timestamp(), series)
@@ -1226,6 +1230,7 @@ class NilmRuntime:
                     own.setdefault(kind, sig.name)
         self._alias = {n: own[k] for n, c in names.items()
                        for k in [guess_category(n) if guess_category(n) in SINGLE else c] if k in own and own[k] != n}
+        self._alias.update(saved_offer.saved_alias(appliance_list.described(self.entry.options), self.engine.library.sigs))
         self._auto_names = {n: c for n, c in names.items() if n not in self._alias}
         self.refresh_patterns()
         kinds: dict[str, int] = {}
@@ -1349,6 +1354,9 @@ class NilmRuntime:
             "household": household.summary(self.entry.options),
             "model_loaded": self.engine.model is not None,
             "last_history": self.last_history,
+            "small_cycles": {"at": round(self._small_at), "inputs": len(self.meter.power), "note": self._small_note,
+                             "found": [{k: c.get(k) for k in ("phase", "step_w", "period_min", "on_min")}
+                                       for c in self._small_cycles[:8]]},
             "history_running": self.history_running,
             "charging": self.meters.charging_explained(3),
         }
@@ -2033,7 +2041,9 @@ class NilmRuntime:
             return []
         from .nilm.signatures import find_model
         taken = set(measured) | {sig.name for sig in self.engine.library.sigs if sig.source == "personal"}
-        return compressors.proposals(appliance_list.described(self.entry.options), self._small_cycles, find_model, taken)
+        rhythms = [r for v in self.thermal.values() if (r := compressors.rhythm_of(v.get("runs") or []))]
+        return compressors.proposals(appliance_list.described(self.entry.options), self._small_cycles, find_model, taken,
+                                     rhythms)
 
     async def async_find_small_cycles(self, force: bool = False) -> None:
         """Look for the small steady cycles of cooling appliances in the phase power of the last days (once a day: the
@@ -2050,14 +2060,21 @@ class NilmRuntime:
             states = await self._async_states(end - timedelta(days=SMALL_CYCLES_DAYS), end, ids)
         except Exception as err:                    # noqa: BLE001 - nothing is then proposed
             _LOGGER.debug("No history for the small cycles: %s", err)
+            self._small_note = f"no history: {type(err).__name__}"
+            self._small_at = now - SMALL_CYCLES_EVERY_S + 3600      # try again in an hour
             return
-        series = {f"p{n}": [(ts, to_float(v)) for ts, v in self._points(states.get(eid))] for n, eid in enumerate(ids)}
-
-        def work() -> list[dict]:
+        def work() -> tuple[list[dict], dict]:
+            # the reading of about 60,000 rows and the search both run here, not on the event loop
+            series = {f"p{n}": [(ts, to_float(v)) for ts, v in self._points(states.get(eid))] for n, eid in enumerate(ids)}
             found = smallcycles.detect(series)
-            self.store.set_note(NOTE_SMALL_CYCLES, {"at": now, "cycles": found})
-            return found
-        self._small_cycles = await self.hass.async_add_executor_job(work)
+            rows = {k: len(v) for k, v in series.items()}
+            # nothing found is not kept for a day: the next search comes in an hour
+            self.store.set_note(NOTE_SMALL_CYCLES, {"at": now if found else now - SMALL_CYCLES_EVERY_S + 3600, "cycles": found})
+            return found, rows
+        self._small_cycles, rows = await self.hass.async_add_executor_job(work)
+        self._small_note = f"rows {rows}, found {len(self._small_cycles)}"
+        if not self._small_cycles:
+            self._small_at = now - SMALL_CYCLES_EVERY_S + 3600
         saved = await self.hass.async_add_executor_job(self.store.note, "always_on")
         self._ao_rows = self._make_always_on_rows(saved or {})
 
@@ -4868,7 +4885,8 @@ class NilmRuntime:
                 found[name] = {"entity": eid, "power_w": round(watts), "kwh": kwh, "cost": round(cost, 3) if cost else None,
                                "pattern": series_mod.usage_pattern(runs, self._hour_of, [watts] * len(runs)),
                                "running": bool(runs) and runs[-1][1] >= last and now - last < 900,
-                               "runs_today": sum(1 for s, e in runs if e > midnight), "day": midnight}
+                               "runs_today": sum(1 for s, e in runs if e > midnight), "day": midnight,
+                               "runs": [[s, e] for s, e in runs[-300:]]}
             return found, past, notes
 
         found, past, notes = await self.hass.async_add_executor_job(compute)

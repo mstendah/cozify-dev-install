@@ -47,10 +47,11 @@ async def async_send(hass: HomeAssistant, rt, url: str | None = None, now: float
     if now - float(last.get("at") or 0) < SEND_EVERY_S:
         return {"sent": False, "why": "too_soon", "count": 0}
     items, _left = await hass.async_add_executor_job(contribute.candidates, rt)
-    data = contribute.build(items)
-    if not items or contribute.validate_contribution(data) is None:
+    models = contribute.models_of(rt)
+    data = contribute.build(items, models)
+    if not (items or models) or contribute.validate_contribution(data) is None:
         return {"sent": False, "why": "nothing", "count": 0}
-    fp = _fingerprint(items)
+    fp = _fingerprint([*items, *models])
     if last.get("hash") == fp and last.get("status") == "ok":
         return {"sent": False, "why": "unchanged", "count": len(items)}
     status = "failed"

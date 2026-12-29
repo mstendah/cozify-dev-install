@@ -110,7 +110,8 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     ed_del_q: "Delete {0}? {1}. You can undo it.", ed_ev0: "No events are named so", ed_ev1: "1 event becomes unknown", ed_evn: "{0} events become unknown",
     ed_pat0: "nothing learned goes", ed_pat1: "1 learned pattern goes", ed_patn: "{0} learned patterns go", ed_del_yes: "Delete", ed_cancel: "Cancel",
     ed_renamed: "Renamed {0} to {1}.", ed_deleted: "Deleted {0}.", ed_undo: "Undo", ed_undone: "Put back.",
-    ed_ph_make: "e.g. Miele", ed_ph_model: "e.g. WMH 121 WPS", ed_f_name: "Name", ed_f_type: "Type", ed_f_type_custom: "Other type", ed_f_make: "Make (optional)", ed_f_model: "Model (optional)", ed_title: "Edit", ed_desc: "Name, type, make and model", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
+    cq_title: "A small load in your meter", cq_q: "I think this small load, about {0} W, running about {1} minutes of every {2}, is your {3}. Right?", cq_q_maybe: "Possibly: I think this small load, about {0} W, running about {1} minutes of every {2}, is your {3}. Right?", cq_maker: "The maker's figure for this model is about {0} W.", cq_yes: "Yes", cq_no: "No", cq_unsure: "Not sure", cq_done: "Thank you. It is counted as {0}.", cq_removed: "Understood, it is not counted.",
+    ed_ph_make: "e.g. Miele", ed_ph_model: "e.g. WMH 121 WPS", ed_f_name: "Name", ed_f_type: "Type", ed_f_type_custom: "Other type", ed_f_make: "Make (optional)", ed_f_model: "Model (optional)", ed_title: "Edit", ed_desc: "Name, type, make and model", fq_why_auto: "it was recognised automatically from the device's own figures", fq_recent: "Recent teachings", fq_recent_d: "What was saved, for which times and why. Undo takes back exactly those events.", fq_recent_none: "Nothing taught yet.", fq_undone: "Undone", fq_events: "{0} events", fq_events1: "1 event", fq_title: "What was this?", fq_ph1: "phase {0}", fq_phN: "phases {0}", fq_ph3: "all three phases", fq_small: "Something small", fq_medium: "Something medium-sized", fq_large: "Something large", fq_min: "about {0} minutes", fq_min1: "about a minute", fq_times: "{0} times since {1}", fq_once: "on {0}", fq_dont: "I don't know", fq_dont_d: "Keep watching it", fq_calm: "Nothing to answer right now. New things show up here when something unknown starts.", fq_more: "More ways to teach", fq_more_d: "Switch it on, tell about an appliance, ask the AI, write a name", fq_names: "My best guesses", fq_more_q: "{0} more things to look at", fq_more_q1: "1 more thing to look at", fq_open: "Open the list", d1_title: "What we already know about your home", d1_sub: "From the hours Home Assistant has already recorded.", d1_learning: "Learning your home. Check back tomorrow.",
     d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
     d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
     d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
@@ -222,7 +223,8 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     ed_del_q: "Ta bort {0}? {1}. Du kan ångra det.", ed_ev0: "Inga händelser har det namnet", ed_ev1: "1 händelse blir okänd", ed_evn: "{0} händelser blir okända",
     ed_pat0: "inget inlärt försvinner", ed_pat1: "1 inlärt mönster försvinner", ed_patn: "{0} inlärda mönster försvinner", ed_del_yes: "Ta bort", ed_cancel: "Avbryt",
     ed_renamed: "Bytte namn från {0} till {1}.", ed_deleted: "Tog bort {0}.", ed_undo: "Ångra", ed_undone: "Återställt.",
-    ed_ph_make: "t.ex. Miele", ed_ph_model: "t.ex. WMH 121 WPS", ed_f_name: "Namn", ed_f_type: "Typ", ed_f_type_custom: "Annan typ", ed_f_make: "Märke (valfritt)", ed_f_model: "Modell (valfritt)", ed_title: "Redigera", ed_desc: "Namn, typ, märke och modell", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
+    cq_title: "En liten last i din mätare", cq_q: "Jag tror att den här lilla lasten, cirka {0} W, som går cirka {1} minuter av var {2}, är din {3}. Stämmer det?", cq_q_maybe: "Kanske: jag tror att den här lilla lasten, cirka {0} W, som går cirka {1} minuter av var {2}, är din {3}. Stämmer det?", cq_maker: "Tillverkarens uppgift för modellen är cirka {0} W.", cq_yes: "Ja", cq_no: "Nej", cq_unsure: "Osäker", cq_done: "Tack. Den räknas som {0}.", cq_removed: "Uppfattat, den räknas inte.",
+    ed_ph_make: "t.ex. Miele", ed_ph_model: "t.ex. WMH 121 WPS", ed_f_name: "Namn", ed_f_type: "Typ", ed_f_type_custom: "Annan typ", ed_f_make: "Märke (valfritt)", ed_f_model: "Modell (valfritt)", ed_title: "Redigera", ed_desc: "Namn, typ, märke och modell", fq_why_auto: "den kändes igen automatiskt från enhetens egna värden", fq_recent: "Senaste inlärning", fq_recent_d: "Vad som sparades, för vilka tider och varför. Ångra tar tillbaka precis de händelserna.", fq_recent_none: "Inget har lärts ännu.", fq_undone: "Ångrad", fq_events: "{0} händelser", fq_events1: "1 händelse", fq_title: "Vad var det här?", fq_ph1: "fas {0}", fq_phN: "fas {0}", fq_ph3: "alla tre faser", fq_small: "Något litet", fq_medium: "Något medelstort", fq_large: "Något stort", fq_min: "ungefär {0} minuter", fq_min1: "ungefär en minut", fq_times: "{0} gånger sedan {1}", fq_once: "den {0}", fq_dont: "Jag vet inte", fq_dont_d: "Fortsätt att titta på det", fq_calm: "Inget att svara på just nu. Nya saker visas här när något okänt startar.", fq_more: "Fler sätt att lära", fq_more_d: "Slå på den, berätta om en apparat, fråga AI:n, skriv ett namn", fq_names: "Mina bästa gissningar", fq_more_q: "{0} saker till att titta på", fq_more_q1: "1 sak till att titta på", fq_open: "Öppna listan", d1_title: "Det här vet vi redan om ditt hem", d1_sub: "Från de timmar Home Assistant redan har sparat.", d1_learning: "Lär känna ditt hem. Kom tillbaka i morgon.",
     d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
     d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
     d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
@@ -336,7 +338,8 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     ed_del_q: "Poistetaanko {0}? {1}. Voit perua sen.", ed_ev0: "Mitään tapahtumaa ei ole nimetty niin", ed_ev1: "1 tapahtuma muuttuu tuntemattomaksi", ed_evn: "{0} tapahtumaa muuttuu tuntemattomaksi",
     ed_pat0: "mitään opittua ei poistu", ed_pat1: "1 opittu malli poistuu", ed_patn: "{0} opittua mallia poistuu", ed_del_yes: "Poista", ed_cancel: "Peruuta",
     ed_renamed: "Nimi {0} vaihdettu: {1}.", ed_deleted: "Poistettu: {0}.", ed_undo: "Kumoa", ed_undone: "Palautettu.",
-    ed_ph_make: "esim. Miele", ed_ph_model: "esim. WMH 121 WPS", ed_f_name: "Nimi", ed_f_type: "Tyyppi", ed_f_type_custom: "Muu tyyppi", ed_f_make: "Merkki (valinnainen)", ed_f_model: "Malli (valinnainen)", ed_title: "Muokkaa", ed_desc: "Nimi, tyyppi, merkki ja malli", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
+    cq_title: "Pieni kuorma mittarissasi", cq_q: "Uskon, että tämä pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista, on {3}. Pitääkö paikkansa?", cq_q_maybe: "Mahdollisesti: uskon, että tämä pieni kuorma, noin {0} W, joka käy noin {1} minuuttia {2} minuutista, on {3}. Pitääkö paikkansa?", cq_maker: "Valmistajan ilmoittama arvo tälle mallille on noin {0} W.", cq_yes: "Kyllä", cq_no: "Ei", cq_unsure: "En ole varma", cq_done: "Kiitos. Se lasketaan nimellä {0}.", cq_removed: "Selvä, sitä ei lasketa.",
+    ed_ph_make: "esim. Miele", ed_ph_model: "esim. WMH 121 WPS", ed_f_name: "Nimi", ed_f_type: "Tyyppi", ed_f_type_custom: "Muu tyyppi", ed_f_make: "Merkki (valinnainen)", ed_f_model: "Malli (valinnainen)", ed_title: "Muokkaa", ed_desc: "Nimi, tyyppi, merkki ja malli", fq_why_auto: "se tunnistettiin automaattisesti laitteen omista lukemista", fq_recent: "Viimeisimmät opetukset", fq_recent_d: "Mitä tallennettiin, mille ajoille ja miksi. Kumoa poistaa täsmälleen nuo tapahtumat.", fq_recent_none: "Mitään ei ole vielä opetettu.", fq_undone: "Kumottu", fq_events: "{0} tapahtumaa", fq_events1: "1 tapahtuma", fq_title: "Mikä tämä oli?", fq_ph1: "vaihe {0}", fq_phN: "vaiheet {0}", fq_ph3: "kaikki kolme vaihetta", fq_small: "Jotain pientä", fq_medium: "Jotain keskikokoista", fq_large: "Jotain suurta", fq_min: "noin {0} minuuttia", fq_min1: "noin minuutti", fq_times: "{0} kertaa {1} jälkeen", fq_once: "{0}", fq_dont: "En tiedä", fq_dont_d: "Jatka tarkkailua", fq_calm: "Ei vastattavaa juuri nyt. Uudet asiat näkyvät tässä, kun jokin tuntematon alkaa.", fq_more: "Lisää tapoja opettaa", fq_more_d: "Kytke päälle, kerro laitteesta, kysy tekoälyltä, kirjoita nimi", fq_names: "Parhaat arvaukseni", fq_more_q: "{0} asiaa lisää katsottavana", fq_more_q1: "1 asia lisää katsottavana", fq_open: "Avaa lista", d1_title: "Mitä kodistasi jo tiedetään", d1_sub: "Home Assistantin jo tallentamista tunneista.", d1_learning: "Opetellaan tuntemaan kotisi. Katso uudelleen huomenna.",
     d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
     d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
     d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
@@ -592,6 +595,8 @@ const phaseSplit = (L, total, per, lines, dec) => {
   if (act.every(([w]) => Math.abs(w / sum - 1 / act.length) <= tol)) return L.phEven.replace("{0}", t).replace("{1}", kw(sum / act.length)).replace("{2}", list);
   return L.phUneven.replace("{0}", t).replace("{1}", act.map(([w, n]) => L.phPart.replace("{0}", n).replace("{1}", kw(w))).join(", "));
 };
+// which phase an event is on, in plain words: "phase 2", "phases 1 and 3", "all three phases" (nothing when not known)
+const phaseWords = (L, lines) => { const n = String(lines || "").split("+").map((x) => x.replace(/^L/, "")).filter((x) => /^[123]$/.test(x)); if (!n.length || !L.fqPh1) return ""; return n.length === 3 ? L.fqPh3 : n.length === 1 ? L.fqPh1.replace("{0}", n[0]) : L.fqPhN.replace("{0}", n.join(" " + L.phAnd + " ")); };
 const powerText = (w, dec) => (Math.round(w) < 1000 ? `${Math.round(w)} W` : `${(w / 1000).toFixed(1).replace(".", dec || DEC)} kW`);
 const decimalMark = (hass, l) => {
   const nf = hass && hass.locale && hass.locale.number_format;
@@ -948,13 +953,15 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
   // Teach: the one naming question, or a quiet "all done"
   if (part === "teach") {
     const list = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-teach-card`, noLand: true, lang: l, grid_options: { columns: "full", rows: "auto" }, entities: { unknown: e.nilm_unknown, pick: e.nilm_pick },
-      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), fqMin: T(l, "fq_min"), fqMin1: T(l, "fq_min1"), fqTimes: T(l, "fq_times"), fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
+      cards: naming.slice(1), dec: DEC, undo: e.nilm_undo || null, labels: { ...askLabels(l), fqMin: T(l, "fq_min"), fqMin1: T(l, "fq_min1"), fqTimes: T(l, "fq_times"), fqPh1: T(l, "fq_ph1"), fqPhN: T(l, "fq_phN"), phAnd: T(l, "ph_and"), fqPh3: T(l, "fq_ph3"), fq_small: T(l, "fq_small"), fq_medium: T(l, "fq_medium"), fq_large: T(l, "fq_large"), showAllRows: T(l, "t_all"), showFewerRows: T(l, "q_hide"), header: T(l, "banner_n"), header1: T(l, "banner_n1"), similar: T(l, "similar"), gTitle: T(l, "g_title"), gAbout: T(l, "g_about"), phTotal: T(l, "ph_total"), gFold: T(l, "g_fold"),
         rName: T(l, "r_name"), rName1: T(l, "r_name1"), rIgnore: T(l, "r_ignore"), rIgnore1: T(l, "r_ignore1"), rChanged: T(l, "r_changed"), rWatch: T(l, "r_watch"), rWatch1: T(l, "r_watch1"), watching: T(l, "watching"), watchOnly: T(l, "watch_only") } }] : [];
     const waiting = e.nilm_unknown ? [{ type: "conditional", conditions: [{ condition: "numeric_state", entity: e.nilm_unknown, attribute: "questions", below: 1 }, { condition: "numeric_state", entity: e.nilm_unknown, attribute: "news", below: 1 }], card: { type: "markdown", content: T(l, "teach_done") } }] : [];
     // The page starts with the one question worth most (its best names as buttons); every other way to teach is behind one row.
     const more = naming.length ? [...(list.length ? list : naming), ...waiting] : [];
     if (m.tell && e.nilm_pick) more.unshift({ type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });
     if (m.tell) more.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
+    if (m.tell && m.entry_id) more.unshift({ type: `custom:${TYPE}-cooling-question-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
+      labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^cq_/.test(k)).map((k) => [k, T(l, k)])) });
     if (m.tell) more.unshift({ type: `custom:${TYPE}-turnon-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
       labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^to_/.test(k)).map((k) => [k.replace(/^to_/, ""), T(l, k)])) });
     const first = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-first-card`, grid_options: { columns: "full", rows: "auto" }, lang: l, dec: DEC,
@@ -2575,6 +2582,45 @@ class CozifyTurnOnCard extends HTMLElement {
 }
 if (!customElements.get(`${TYPE}-turnon-card`)) customElements.define(`${TYPE}-turnon-card`, CozifyTurnOnCard);
 
+// --- A small load found in the meter, asked where the user teaches (Yes / No / Not sure) ----------------------------
+// The row lives in the always-on list (that is where it is booked); Yes here is the same as Confirm there.
+class CozifyCoolingQuestionCard extends HTMLElement {
+  setConfig(config) { this._config = config; this._s = this._s || { row: null, msg: "", busy: false, skip: [] }; this._render(); }
+  set hass(hass) { const first = !this._hass; this._hass = hass; if (first) this._load(); }
+  getCardSize() { return 2; }
+  async _load(extra) {
+    const s = this._s;
+    try {
+      const d = await this._hass.callWS({ type: DAYONE_WS, entry_id: this._config.entry_id, op: extra ? "always_on_set" : "state", ...(extra || {}) });
+      const rows = ((d && d.always_on && d.always_on.rows) || []).filter((r) => r.source === "meter" && r.found && r.state === "proposed" && !s.skip.includes(r.key));
+      s.row = rows[0] || null;
+    } catch (err) { /* no question when it cannot be asked */ }
+    s.busy = false; this._render();
+  }
+  _render() {
+    if (!this._config) return;
+    const L = this._config.labels || {}, s = this._s, r = s.row;
+    const f = (k, ...a) => { let t = L[k] || k; a.forEach((x, i) => { t = t.replace(`{${i}}`, x); }); return t; };
+    if (!r && !s.msg) { this.innerHTML = ""; return; }
+    const rgb = "77,182,172", fd = r && r.found;
+    const chip = (attr, label, strong) => `<div role="button" tabindex="0" ${attr} style="display:inline-block;cursor:pointer;padding:10px 16px;border-radius:12px;font-size:15px;min-height:22px;border:1px solid rgba(${rgb},${strong ? 0.95 : 0.3});background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(label)}</div>`;
+    const kind = fd ? (fd.model ? fd.model : "") : "";
+    const text = r ? f(fd.less_sure ? "cq_q_maybe" : "cq_q", fd.avg_w, fd.on_min, fd.period_min, kind ? `${r.name} (${kind})` : r.name) : s.msg;
+    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
+      `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="mdi:fridge-outline" style="color:rgb(${rgb});flex:none"></ha-icon><div style="font-size:17px;font-weight:500">${hhEsc(f("cq_title"))}</div></div>` +
+      `<div style="font-size:15px;line-height:1.4;margin-top:12px">${hhEsc(text)}</div>` +
+      (r && fd.maker_w ? `<div style="font-size:13px;opacity:.75;margin-top:6px">${hhEsc(f("cq_maker", fd.maker_w))}</div>` : "") +
+      (r ? `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${chip("data-yes", f("cq_yes"), true)}${chip("data-no", f("cq_no"), false)}${chip("data-unsure", f("cq_unsure"), false)}</div>` : "") + `</ha-card>`;
+    const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
+    const q = (sel) => this.querySelectorAll(sel);
+    const go = (answer) => { if (!r || s.busy) return; s.busy = true; s.msg = answer === "confirmed" ? f("cq_done", r.name) : f("cq_removed"); this._load({ key: r.key, answer }); };
+    q("[data-yes]").forEach((el) => act(el, () => go("confirmed")));
+    q("[data-no]").forEach((el) => act(el, () => go("removed")));
+    q("[data-unsure]").forEach((el) => act(el, () => { s.skip.push(r.key); s.msg = ""; s.row = null; this._load(); }));
+  }
+}
+if (!customElements.get(`${TYPE}-cooling-question-card`)) customElements.define(`${TYPE}-cooling-question-card`, CozifyCoolingQuestionCard);
+
 
 // --- Your week in money: what it cost, what cost most, and a cheaper time of day ------------------------------------------
 const EUROS_WS = `${DOMAIN}/energy_euros`;
@@ -3279,7 +3325,7 @@ class CozifyTeachCard extends HTMLElement {
       const mins = Math.max(1, Math.round(((ev.end || ev.start) - ev.start) / 60));
       const len = mins <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", mins);
       return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), plain: `${L[sizeKey(ev.power_w)]}, ${len}`,
-        what: `${powerText(ev.power_w, dec)}` + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
+        what: `${powerText(ev.power_w, dec)}` + (phaseWords(L, ev.lines) ? " · " + phaseWords(L, ev.lines) : "") + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
     };
     this._open = this._open || {};
     const rows = [];
@@ -3297,7 +3343,7 @@ class CozifyTeachCard extends HTMLElement {
       // selected while this group is the picked one: by its events, not by the label (its count and newest event change)
       const pg = pick && pick.attributes.group;
       rows.push({ head: true, rk: "h" + g.rep, key: String(g.rep), opt: gopt, sel: (!!gopt && gopt === picked) || (!!pg && g.ids.includes(pick.attributes.cycle_id)), exp, when: `${L[sizeKey(g.power_typ)]}, ${(() => { const mm = Math.max(1, Math.round(((m2 > 10 * m1 && g.dur_typ != null ? g.dur_typ : (g.dur_typ || g.dur_max))) / 60)); return mm <= 1 ? L.fqMin1 : L.fqMin.replace("{0}", mm); })()}, ${L.fqTimes.replace("{0}", g.n).replace("{1}", shortDate(d1, c.lang || "en"))}`,
-        what: `${powerText(g.power_typ, dec)}` + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
+        what: `${powerText(g.power_typ, dec)}` + (phaseWords(L, g.lines) ? " · " + phaseWords(L, g.lines) : "") + (members[0].watching ? " · " + L.watching : ""), watching: members[0].watching });
       if (exp) members.forEach((x) => rows.push({ ...x, rk: "e" + x.id, sub: true, when: `${x.day} ${x.time}`, what: x.what }));
     });
     // the list is short: the first few events (a group with its single events is one), the open one always, the rest behind "Show all"

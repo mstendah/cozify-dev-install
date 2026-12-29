@@ -52,11 +52,45 @@ def _score(kind: str, model: dict | None, cyc: dict) -> float:
     return max(0.0, fit) * (0.8 + 0.2 * min(1.0, cyc.get("regular", 0.5) / 0.6))
 
 
+def rhythm_of(runs: list) -> dict | None:
+    """How a fridge with its own temperature sensor runs: {"period_min", "on_min"} from its compressor runs [(start, end)]
+    over the last days, or None when there are too few to say."""
+    runs = sorted((float(s), float(e)) for s, e in runs if e > s)
+    if len(runs) < 8:
+        return None
+    gaps = sorted((b[0] - a[0]) / 60.0 for a, b in zip(runs, runs[1:]) if 0 < b[0] - a[0] < 4 * 3600)
+    lens = sorted((e - s) / 60.0 for s, e in runs)
+    if len(gaps) < 6:
+        return None
+    return {"period_min": gaps[len(gaps) // 2], "on_min": lens[len(lens) // 2]}
+
+
+def _distance(rhythm: dict, cyc: dict) -> float:
+    return (abs(rhythm["period_min"] - cyc["period_min"]) / cyc["period_min"]
+            + abs(rhythm["on_min"] - cyc["on_min"]) / max(cyc["on_min"], 1))
+
+
+def sensor_cycles(rhythms: list[dict], cycles: list[dict]) -> list[dict]:
+    """The cycle each sensor fridge runs at: the nearest one in period and on time, only when it is near enough and
+    clearly nearer than the next one (two cycles of a home can have about the same period)."""
+    out = []
+    for r in rhythms or []:
+        ranked = sorted(cycles, key=lambda c: _distance(r, c))
+        if not ranked or _distance(r, ranked[0]) > 0.45:
+            continue
+        if len(ranked) > 1 and _distance(r, ranked[1]) - _distance(r, ranked[0]) < 0.15:
+            continue
+        if ranked[0] not in out:
+            out.append(ranked[0])
+    return out
+
+
 def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, str], dict | None],
-              taken: set[str]) -> list[dict]:
+              taken: set[str], rhythms: list[dict] | None = None) -> list[dict]:
     """Rows for the always-on list: {"key", "kind", "name", "label", "watts", "low", "high", "state", "source"}.
     items: the household list; cycles: what smallcycles.detect found; taken: names that already have events or a meter."""
     want = []
+    by_name = {(i.get("name") or "").strip(): i for i in items}
     for i in items:
         name = (i.get("name") or "").strip()
         if not name or name in taken:
@@ -68,7 +102,20 @@ def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, 
             want.append((name, kind, model))
     if not want or not cycles:
         return []
-    cyc = list(cycles)
+    # a fridge with its own temperature sensor is already counted from the sensor: the cycle that runs at the sensor's
+    # rhythm is that fridge, and no other appliance of the list gets it (this is what tells a fridge from a wine cooler)
+    mine = sensor_cycles(rhythms or [], cycles)
+    cyc = [c for c in cycles if c not in mine]
+    skip = len(mine)                    # that many fridges of the list are the sensor's: counted already, not proposed again
+    keep = []
+    for w in want:
+        if w[1] == "fridge" and skip > 0:
+            skip -= 1
+            continue
+        keep.append(w)
+    want = keep
+    if not cyc or not want:
+        return []
     table = [[_score(k, m, c) for c in cyc] for _, k, m in want]
     # each appliance gets its own cycle: the assignment with the highest total (at most 6 appliances are tried)
     best, best_sum = (), -1.0
@@ -77,11 +124,20 @@ def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, 
         total = sum(table[a][c] for a, c in enumerate(pick))
         if total > best_sum:
             best, best_sum = pick, total
+    # two appliances that could swap cycles at almost no loss (a fridge and a wine cooler of about the same average) are
+    # not told apart by this: neither is proposed
+    unsure = set()
+    for a1, a2 in itertools.combinations(range(len(best)), 2):
+        c1, c2 = best[a1], best[a2]
+        if table[a1][c1] + table[a2][c2] - (table[a1][c2] + table[a2][c1]) < AMBIGUOUS:
+            unsure |= {a1, a2}
     rows = []
     for a, c in enumerate(best):
+        if a in unsure:
+            continue
         name, kind, model = want[a]
         score = table[a][c]
-        rivals = [table[a][o] for o in range(n) if o != c]
+        rivals = [table[a][o] for o in range(n) if o != c and o not in best]    # a cycle another appliance got is no rival
         if score < MIN_SCORE or (rivals and max(rivals) >= score - AMBIGUOUS and max(rivals) >= MIN_SCORE):
             continue
         k = cyc[c]
@@ -89,7 +145,15 @@ def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, 
         line = f"{name}: found in your meter, a small load that runs about {k['on_min']} minutes of every {k['period_min']}, about {round(k['avg_w'])} W on average"
         if exp:
             line += f" (the maker's figure for this model is about {round(exp)} W)"
+        less = kind == "wine_cooler" and not exp
         rows.append({"key": f"cycle:{re.sub(r'[^a-z0-9]+', '_', name.casefold()).strip('_')[:40]}", "kind": "fridge_freezer",
-                     "name": name, "label": line + ". Right?", "watts": round(k["avg_w"], 1),
+                     "name": name, "label": ("Possibly: " if less else "") + line + ". Right?",
+                     "found": {"on_min": k["on_min"], "period_min": k["period_min"], "avg_w": round(k["avg_w"]),
+                               "maker_w": round(exp) if exp else None, "model": " ".join(
+                                   x for x in ((model or {}).get("brand"), (model or {}).get("model")) if x) or None,
+                               "less_sure": less, "step_w": k["step_w"], "starts": k.get("starts"),
+                               "brand": by_name.get(name, {}).get("brand") or None,
+                               "model_name": by_name.get(name, {}).get("model") or None,
+                               "type": by_name.get(name, {}).get("type") or None}, "watts": round(k["avg_w"], 1),
                      "low": None, "high": None, "state": "proposed", "source": "meter"})
     return rows

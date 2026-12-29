@@ -88,12 +88,60 @@ def candidates(rt) -> tuple[list[dict], dict[str, int]]:
             left["not_shareable"] += 1
             continue
         out.append(item)
+    out.extend(cycle_entries(rt))
     return out, left
 
 
-def build(items: list[dict]) -> dict:
-    """The file: the entries, the integration version and a random id made for this export alone (no home id)."""
-    return {"schema": core.SCHEMA, "signatures": items, "export_id": secrets.token_hex(8), "version": integration_version()}
+def cycle_entries(rt) -> list[dict]:
+    """A small load the owner confirmed as one of their saved appliances (a freezer found in the meter): the measured step,
+    on time and rhythm with the brand and model of that appliance. Only a confirmed row with a brand and a model of its own."""
+    out = []
+    for row in rt.always_on_rows():
+        fd = row.get("found") or {}
+        if row.get("source") != "meter" or row.get("state") != "confirmed" or not fd.get("brand") or not fd.get("model_name"):
+            continue
+        kind = fd.get("type")
+        if kind not in TYPE_KEY_SET or kind == "other" or not fd.get("starts") or not fd.get("step_w"):
+            continue
+        brand, model = core.clean_text(fd["brand"]), core.clean_model(fd["model_name"])
+        if not brand or not model:
+            continue
+        item = {"type": kind, "brand": brand, "model": model, "phases": 1, "power_w": [fd["step_w"]],
+                "duration_min": [fd["on_min"], fd["on_min"]], "n": int(fd["starts"]), "meter": "total",
+                "rhythm": {"period_s": fd["period_min"] * 60, "duty": round(fd["on_min"] / max(fd["period_min"], 1), 2)},
+                "source": "measured"}
+        clean = core.validate_item(item)
+        if clean:
+            out.append(clean)
+    return out
+
+
+def models_of(rt) -> list[dict]:
+    """Every saved appliance with a type, a brand and a model, as a model the home says it has (no measurement):
+    {"type", "brand", "model", "source": "user-reported"}. The local library record of this home IS the household list
+    (it is updated the moment an appliance is saved); this is its shareable form. Never the name the owner gave, the
+    description or anything else they wrote. A model that is not usable as plain text is left out."""
+    from .appliance_list import items
+
+    seen, out = set(), []
+    for i in items(rt.entry.options):
+        kind = i.get("type")
+        brand, model = core.clean_text(i.get("brand")), core.clean_model(i.get("model"))
+        if kind not in TYPE_KEY_SET or kind == "other" or not brand or not model:
+            continue
+        key = (kind, brand.casefold(), model.casefold())
+        if key not in seen:
+            seen.add(key)
+            out.append({"type": kind, "brand": brand, "model": model, "source": "user-reported"})
+    return sorted(out, key=lambda m: (m["type"], m["brand"].casefold(), m["model"].casefold()))
+
+
+def build(items: list[dict], models: list[dict] | None = None) -> dict:
+    """The file: the entries, the models, the integration version and a random id made for this export alone (no home id)."""
+    data = {"schema": core.SCHEMA, "signatures": items, "export_id": secrets.token_hex(8), "version": integration_version()}
+    if models:
+        data["models"] = models
+    return data
 
 
 def validate_contribution(data) -> list[dict] | None:
@@ -106,6 +154,8 @@ def validate_contribution(data) -> list[dict] | None:
     if any(i.get("homes") or i.get("approved") or i.get("source") == "documentation" for i in items):
         return None
     clean = {"schema": core.SCHEMA, "signatures": items, "export_id": data["export_id"], "version": data["version"]}
+    if "models" in data:
+        clean["models"] = core.validate_models(data["models"])
     return items if json.loads(json.dumps(data)) == clean else None
 
 
@@ -113,14 +163,16 @@ def share_view(rt, enabled: bool) -> dict:
     """What the switch shares, exactly: the file as it would be sent and what was left out and why. Nothing is sent
     from here; with the switch off the file is still shown so the owner can read it before turning it on."""
     items, left = candidates(rt)
-    data = build(items)
+    models = models_of(rt)
+    data = build(items, models)
     if validate_contribution(data) is None:             # never offer a file the strict check refuses
-        data, items = build([]), []
-    return {"enabled": bool(enabled), "count": len(items), "left_out": left, "file": data, "preview": preview(items)}
+        data, items, models = build([]), [], []
+    return {"enabled": bool(enabled), "count": len(items), "models": len(models), "left_out": left, "file": data,
+            "preview": preview(items, models)}
 
 
-def preview(items: list[dict]) -> str:
-    return "\n".join(core.label(i) for i in items)
+def preview(items: list[dict], models: list[dict] | None = None) -> str:
+    return "\n".join([core.label(i) for i in items] + [f"{m['brand']} {m['model']} ({m['type'].replace('_', ' ')})" for m in models or []])
 
 
 async def async_export(hass: HomeAssistant, rt) -> dict:
@@ -129,9 +181,10 @@ async def async_export(hass: HomeAssistant, rt) -> dict:
 
     from ..problem_report import LINK_VALID, ReportView, _serve
     items, left = await hass.async_add_executor_job(candidates, rt)
-    if not items:
+    models = models_of(rt)
+    if not items and not models:
         raise ServiceValidationError(translation_domain=DOMAIN, translation_key="nothing_to_contribute")
-    data = build(items)
+    data = build(items, models)
     name = f"{FILE_PREFIX}{secrets.token_hex(8)}.json"
     reports = hass.data.setdefault(DOMAIN, {}).setdefault("reports", {})
     while len(reports) >= 5:
@@ -139,5 +192,5 @@ async def async_export(hass: HomeAssistant, rt) -> dict:
     token = secrets.token_urlsafe(16)
     reports[token] = (name, json.dumps(data, indent=2, sort_keys=True) + "\n")
     url = async_sign_path(hass, ReportView.url.format(token=token), LINK_VALID) if _serve(hass) else ""
-    return {"count": len(items), "left_out": left, "preview": preview(items), "file_name": name,
+    return {"count": len(items), "models": len(models), "left_out": left, "preview": preview(items, models), "file_name": name,
             "file_url": url, "made": dt_util.utcnow().isoformat(timespec="minutes"), "contribution": data}

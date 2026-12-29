@@ -32,13 +32,15 @@ MIN_RUNS = 5                    # confirmed cycles behind a signature (docs/SHAR
 MAX_BYTES = 1_000_000
 MAX_ENTRIES = 5000
 POWER_STEP = 50                 # W: the power per phase is rounded to this
-POWER_RANGE = (50, 30000)
+POWER_RANGE = (10, 30000)      # a small compressor cycle of a freezer is about 30 W
 MAX_MINUTES = 1440
 METERS = ("phases", "total")
 FIELDS = {"type", "brand", "model", "phases", "power_w", "reactive_ratio", "duration_min", "n", "meter", "approved"}
 FIELDS_V2 = FIELDS | {"split", "rise_s", "rhythm", "elements", "hours", "homes", "source", "confidence", "n_trusted"}
 SOURCES = ("documentation", "measured", "learned")
-TOP_KEYS = {"schema", "signatures", "export_id", "version", "library_version"}
+TOP_KEYS = {"schema", "signatures", "export_id", "version", "library_version", "models"}
+MODEL_KEYS = {"type", "brand", "model", "source"}
+MAX_MODELS = 500
 _ID = re.compile(r"^[0-9a-f]{16}$")
 _VERSION = re.compile(r"^[0-9A-Za-z][0-9A-Za-z.\-+]{0,23}$")
 REQUIRED = {"type", "phases", "power_w", "duration_min", "n", "meter"}
@@ -69,12 +71,26 @@ def clean_text(value: Any, limit: int = 40) -> str | None:
     return text
 
 
+def clean_model(value: Any, limit: int = 40) -> str | None:
+    """A model name for the list of models a home has: like clean_text, but a model number may have five or six digits
+    (FN 28262) when it also has letters; never a long number, a serial, an address or a link."""
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split())
+    if not text or len(text) > limit or not _TEXT.match(text) or "://" in text:
+        return None
+    if re.search(r"\d{7,}", text) or _SERIAL.search(text) or _ADDRESS.search(text) or not re.search(r"[A-Za-z]", text):
+        return None
+    return text
+
+
 def _number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
 def round_power(watts: float) -> int:
-    return int(round(watts / POWER_STEP)) * POWER_STEP
+    step = 5 if watts < 100 else POWER_STEP            # a small load (a freezer, 38 W) is not rounded to 50
+    return int(round(watts / step)) * step
 
 
 def _extras(item: dict, out: dict, approved: bool) -> bool:
@@ -159,7 +175,7 @@ def validate_item(item: Any, approved: bool = False, v2: bool = True) -> dict | 
                  "meter": item["meter"]}
     for key in ("brand", "model"):
         if key in item:
-            text = clean_text(item[key])
+            text = clean_model(item[key]) if key == "model" else clean_text(item[key])
             if text is None:
                 return None
             out[key] = text
@@ -174,6 +190,25 @@ def validate_item(item: Any, approved: bool = False, v2: bool = True) -> dict | 
         out["reactive_ratio"] = round(ratio, 2)
     if not _extras(item, out, approved):
         return None
+    return out
+
+
+def validate_models(models: Any) -> list[dict] | None:
+    """The models a home says it has, with no measurement: {"type", "brand", "model", "source": "user-reported"}. Only a
+    plain type, brand and model; None when anything else is in an entry (no name the owner gave, no text, no number)."""
+    if not isinstance(models, list) or len(models) > MAX_MODELS:
+        return None
+    out = []
+    for m in models:
+        if not isinstance(m, dict) or set(m) != MODEL_KEYS or m["source"] != "user-reported":
+            return None
+        kind = m["type"]
+        if not isinstance(kind, str) or kind not in TYPES or kind == "other":
+            return None
+        brand, model = clean_text(m["brand"]), clean_model(m["model"])
+        if brand is None or model is None:
+            return None
+        out.append({"type": kind, "brand": brand, "model": model, "source": "user-reported"})
     return out
 
 
@@ -192,6 +227,8 @@ def validate(data: Any, approved: bool = False) -> list[dict] | None:
         return None
     items = data.get("signatures")
     if not isinstance(items, list) or len(items) > MAX_ENTRIES:
+        return None
+    if "models" in data and validate_models(data["models"]) is None:
         return None
     out = []
     for item in items:
