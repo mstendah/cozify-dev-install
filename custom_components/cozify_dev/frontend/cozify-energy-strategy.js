@@ -671,6 +671,10 @@ function labelOf(hass, id, max) {
 
 // The name of an appliance as its tile shows it, so that a list of names reads the same as the Appliances page (a
 // device's raw name or a long list of models is not something to pick from).
+// the same two parts as on the tile (name, and the room or charger under it), for the title of the open details
+window.__cozifyDevEnergyTileParts = (hass, name) => {
+  try { const id = Object.keys(hass.states).find((k) => k.startsWith("binary_sensor.") && hass.states[k].attributes.appliance === name); return id ? labelOf(hass, id, 40) : null; } catch (err) { return null; }
+};
 function tileName(hass, name) {
   // a name offered from the library ("EV charging (1-phase)") is shown without its wiring; the lookup keeps the real name
   const id = Object.keys(hass.states).find((k) => k.startsWith("binary_sensor.") && hass.states[k].attributes.appliance === name);
@@ -812,6 +816,7 @@ function detailSection(e, l, inline, entryId) {
     const n = (v, d) => Number(v).toFixed(d).replace('.', '${comma}');
     const safe = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const use = (k, c) => (k == null ? '–' : n(k, k < 10 ? 2 : 1) + ' kWh') + (c >= 0.005 ? ' · ' + n(c, 2) + ' ' + cur : '');
+    const tp = window.__cozifyDevEnergyTileParts ? window.__cozifyDevEnergyTileParts(hass, entity.state) : null;      // the title reads as the tile does
     const nh = a.named_how, dt = nh && nh.at ? new Date(nh.at * 1000).toLocaleDateString('${l === "en" ? "en-GB" : l}', { day: 'numeric', month: 'short' }) : '';
     const how = !dt ? '${T(l, "d_named")}' : nh.source === 'recognised automatically' ? '${T(l, "d_named_auto")}'.replace('{0}', dt) : nh.source === 'rename' ? '${T(l, "d_renamed_on")}'.replace('{0}', dt) : '${T(l, "d_named_on")}'.replace('{0}', dt);
     const src = a.source === 'measured' ? '${T(l, "d_measured")}' : a.source === 'derived' ? '${T(l, "d_derived")}' : a.source === 'named' ? how : '${T(l, "d_guess")}';
@@ -820,8 +825,8 @@ function detailSection(e, l, inline, entryId) {
     let out = '<div style="display:flex;justify-content:space-between;gap:8px;padding-bottom:4px">' +
       '<span style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:rgb(' + BLUE + ')">' + (a.source === 'recognised' ? '${T(l, "k_guess")}' : '${T(l, "k_app")}') + '</span>' +
       '<span style="font-size:12px;color:var(--secondary-text-color)">✕ ${T(l, "k_close")}</span></div>';
-    out += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:18px;overflow-wrap:anywhere">' +
-      safe(loc(entity.state)) + (a.source === 'recognised' ? ' ?' : '') + '</b>' + muted(src) + '</div>';
+    out += '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><span style="min-width:0"><b style="font-size:18px;overflow-wrap:anywhere">' +
+      safe(tp && tp.main ? tp.main : loc(entity.state)) + (a.source === 'recognised' ? ' ?' : '') + '</b>' + (tp && tp.main && tp.sub ? '<br><span style="font-size:13px;color:var(--secondary-text-color)">' + safe(tp.sub) + '</span>' : '') + '</span>' + muted(src) + '</div>';
     // only a measuring device reports what is drawn this second; for anything else the figure is what it draws while it works ("when on"),
     // never presented as the live value of a heater that cycles on and off
     out += line(a.running ? AMBER : GREY, (a.source === 'measured' || a.power_w == null || !(a.power_w >= 1)) ? '${T(l, "d_now")}' : '${T(l, "d_when")}', now);
@@ -1898,9 +1903,9 @@ class CozifyAskCard extends HTMLElement {
     const scope = c.scope && h.states[c.scope.entity] ? h.states[c.scope.entity].state : null;      // an appliance's box
     if (scope) {
       const nm = displayName(((window.__cozifyDevEnergyDevNames || {})[scope] || scope), T(window[LOC_KEY + "Lang"] || "en", "plug"));
-      this._root.querySelector(".who .ev").textContent = `${L.aboutApp}: ${nm}`;
-      this._root.querySelector(".who .ev").hidden = false;
-      this._root.querySelector(".who .sc").textContent = L.scopeApp;
+      // the box sits inside the open appliance's own panel, under its name: saying "about this appliance" again is noise
+      this._root.querySelector(".who .ev").hidden = true;
+      this._root.querySelector(".who .sc").textContent = "";
       this._prefix = L.regarding.replace("{0}", nm) + " ";
     } else if (pa.start != null && !this._c.embedded && !this._c.general) {
       const d = new Date(pa.start * 1000), now = new Date(), p2 = (n) => String(n).padStart(2, "0");
