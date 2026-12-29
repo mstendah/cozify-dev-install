@@ -36,6 +36,10 @@ LOW_S = 90.0                # back down this long during the hold: the boost is 
 SIZE_LO, SIZE_HI = 0.5, 1.8  # the seen step compared with the load's size
 EXPIRE_S = 1800.0           # a test ends by itself this long after the tap
 MIN_PROOF_S = 600.0         # stopped early: at least this long without a pause still proves it
+TAP_GRACE_S = 90.0          # the owner taps after doing it: the step may be a few seconds older than the tap
+STAGE2_K = 1.35             # a second up-step: the phase rises to this many times the first level (a boost's second stage)
+PEAK_HI = 2.5               # the phase never rises beyond this many times the load's own size, else something else came on
+YOUNG = 0.6                 # a pause younger than this part of the usual pause would not have ended by itself yet
 MAX_READINGS = 1500
 
 WAITING, READY, WATCHING, HOLDING = "waiting", "ready", "watching", "holding"
@@ -91,6 +95,12 @@ class Session:
     _run: list = field(default_factory=list)
     _low_since: float | None = None
     _other: list = field(default_factory=list)
+    _ready_base: list = field(default_factory=list)       # the steady level per phase when it was last ready
+    _ready_seen_at: float | None = None
+    _ready_age: float | None = None                       # how long the load had been in its state then
+    _peak_w: float = 0.0
+    _stage2: list = field(default_factory=list)
+    stage2: bool = False
 
     @classmethod
     def start(cls, key: str, name: str, kind: str, phase: int | None, step_w: float, on_min: float, period_min: float,
@@ -163,6 +173,10 @@ class Session:
             if self.state != READY:
                 self.state, self.ready_at = READY, ts
             self.pause_age_s = steady_s if edge else None
+            recent = [p for t, p in self.series if ts - STEADY_S <= t <= ts]
+            n = max((len(p) for p in recent), default=0)
+            self._ready_base = [statistics.median(p[i] if i < len(p) else 0.0 for p in recent) for i in range(n)]
+            self._ready_seen_at, self._ready_age = ts, self.pause_age_s
         else:
             self._set_wait()
 
@@ -175,21 +189,31 @@ class Session:
 
     # ---- the tap ----------------------------------------------------------------------------------------------------
     def tap(self, ts: float) -> bool:
-        """The owner did it. Only when ready (the page only offers the button then)."""
-        if self.state != READY:
+        """The owner did it. Only when ready, or a moment after it was (the owner taps after switching the boost on, so the
+        step can be a few seconds older than the tap: the level before the step is the base, and the readings since are read
+        as if they had come after the tap)."""
+        if self.state == READY:
+            pass
+        elif not (self.state == WAITING and self._ready_seen_at is not None and ts - self._ready_seen_at <= TAP_GRACE_S):
             return False
-        recent = [p for t, p in self.series if ts - BASE_S <= t <= ts]
-        if len(recent) < 3:
+        ref = self._ready_seen_at
+        recent = [p for t, p in self.series if ref - BASE_S <= t <= ref]
+        if len(recent) < 3 or not self._ready_base:
             return False
-        n = max(len(p) for p in recent)
-        self.base = [statistics.median(p[i] if i < len(p) else 0.0 for p in recent) for i in range(n)]
+        self.base = list(self._ready_base)
         own = [self._w(p) for p in recent]
         level = statistics.median(own)
         spread = max(statistics.pstdev(own), 1.4826 * statistics.median(abs(v - level) for v in own))
         self.limit = max(FLOOR_W, SPREAD_K * spread, HALF * self.step_w)
+        self.pause_age_s = self._ready_age
         self.tap_at, self.state = ts, WATCHING
         if self.limit > 1.3 * self.step_w:                  # the noise hides a step of this size
             self._finish(ts, UNCLEAR, "noisy")
+            return True
+        for t, p in [(t, p) for t, p in self.series if t > ref]:     # what came between the last quiet reading and the tap
+            if self.state != WATCHING:
+                break
+            self._watch_one(t, p, ts)
         return True
 
     def _delta(self, p: list[float], i: int | None = None) -> float:
@@ -205,8 +229,9 @@ class Session:
     # ---- watching ---------------------------------------------------------------------------------------------------
     def _watch(self, ts: float) -> None:
         t, p = self.series[-1]
-        if t < self.tap_at:
-            return
+        self._watch_one(t, p, ts)
+
+    def _watch_one(self, t: float, p: list[float], ts: float) -> None:
         d = self._delta(p)
         self._run = self._run + [(t, d)] if d >= self.limit else []
         if len(self._run) >= CONFIRM:
@@ -215,6 +240,7 @@ class Session:
             self.state = HOLDING
             self.hold_until = self.tap_at + self.minutes * 60.0
             self._low_since = None
+            self._peak_w = max(x for _, x in self._run)
             return
         if self.phase is not None:                          # a step on another phase
             for i in range(len(p)):
@@ -230,35 +256,57 @@ class Session:
     def _hold(self, ts: float) -> None:
         t, p = self.series[-1]
         d = self._delta(p)
-        if self.seen_w is not None and d < HALF * self.seen_w:
-            self._low_since = self._low_since if self._low_since is not None else t
-            if t - self._low_since >= LOW_S:
-                self._finish(ts, UNCLEAR, "stopped")
-                return
-        else:
-            self._low_since = None
+        self._peak_w = max(self._peak_w, d)
+        if self.seen_w is not None:
+            # a second stage (the boost goes on to a higher level): up again, and it stays; not "something else"
+            self._stage2 = self._stage2 + [t] if d >= STAGE2_K * self.seen_w else []
+            if len(self._stage2) >= CONFIRM:
+                self.stage2 = True
+            if d < HALF * self.seen_w:
+                self._low_since = self._low_since if self._low_since is not None else t
+                if t - self._low_since >= LOW_S:
+                    self._back_down(ts)
+                    return
+            else:
+                self._low_since = None
         if ts >= (self.hold_until or ts + 1):
             self._conclude(ts)
 
+    def _back_down(self, ts: float) -> None:
+        """The phase fell back: the owner switching the boost off (when it ran long enough to tell), else it stopped on its own."""
+        held = (self._low_since or ts) - (self.tap_at or ts)
+        if self._runs_long_enough(held):
+            self._conclude(ts)
+        else:
+            self._finish(ts, UNCLEAR, "stopped", held=held)
+
+    def _pause_len(self) -> float:
+        """The usual length, in seconds, of the load's state at the start (its pause; for a load that must be on, its run)."""
+        return (max(0.0, self.period_min - self.on_min) if self.start_state == "pause" else self.on_min) * 60.0
+
+    def _runs_long_enough(self, held: float) -> bool:
+        pl = self._pause_len()
+        return held >= MIN_PROOF_S or (pl > 0 and held >= pl)
+
     def _natural_start_unlikely(self) -> bool:
         """The step came while the load's own pause was young: it would not have started by itself yet."""
-        pause_len = max(0.0, self.period_min - self.on_min) * 60.0
-        if self.pause_age_s is None or not pause_len:
+        pl = self._pause_len()
+        if self._ready_age is None or not pl or self._ready_seen_at is None or self.on_at is None:
             return False
-        delay = (self.on_at or 0.0) - (self.tap_at or 0.0)
-        return self.pause_age_s + max(0.0, delay) < 0.6 * pause_len
+        return self._ready_age + max(0.0, self.on_at - self._ready_seen_at) < YOUNG * pl
 
     def _conclude(self, ts: float) -> None:
-        held = ts - (self.tap_at or ts)
-        if self.seen_w is not None and not (SIZE_LO * self.step_w <= self.seen_w <= SIZE_HI * self.step_w):
-            self._finish(ts, UNCLEAR, "size")
+        held = ((self._low_since if self._low_since is not None else ts) - (self.tap_at or ts))
+        if self.seen_w is not None and (not (SIZE_LO * self.step_w <= self.seen_w <= SIZE_HI * self.step_w) or self._peak_w > PEAK_HI * self.step_w):
+            self._finish(ts, UNCLEAR, "size", held=held)
             return
-        pause_len = max(0.0, self.period_min - self.on_min) * 60.0
-        covers = held >= pause_len > 0 or held >= MIN_PROOF_S
-        if self._low_since is None and (covers or self._natural_start_unlikely()):
+        long_enough = self._runs_long_enough(held)
+        unlikely = self._natural_start_unlikely()
+        # a boost is told from a start by itself by a young pause, or by a second stage that a plain start does not have
+        if (long_enough or unlikely) and (unlikely or self.stage2):
             self._finish(ts, PROVEN, None, held=held)
         else:
-            self._finish(ts, UNCLEAR, "maybe_own_start" if not covers else "stopped", held=held)
+            self._finish(ts, UNCLEAR, "maybe_own_start", held=held)
 
     def stop(self, ts: float) -> None:
         """The owner ends the test: in the hold it still counts when the boost ran long enough, else it is dropped."""
@@ -287,7 +335,7 @@ class Session:
 
     def _finish(self, ts: float, verdict: str, reason: str | None, held: float | None = None, other: int | None = None) -> None:
         self.state = DONE
-        delay = None if self.on_at is None or self.tap_at is None else max(0, round(self.on_at - self.tap_at))
+        delay = None if self.on_at is None or self.tap_at is None else round(self.on_at - self.tap_at)        # negative: the step came just before the tap
         self.result = {"verdict": verdict, "reason": reason, "delay_s": delay,
                        "step_w": None if self.seen_w is None else round(self.seen_w),
                        "phase": None if self.phase is None else self.phase + 1, "other_phase": other,

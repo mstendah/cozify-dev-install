@@ -411,6 +411,8 @@ class NilmRuntime:
         self._turnon: turn_on.Session | None = None
         self._boost: boost_test.Session | None = None     # 'Test it': one test at a time, kept in memory (it ends by itself after 30 minutes)
         self._boost_timer = None
+        self._boost_check = None
+        self._boost_hist: deque = deque(maxlen=800)       # about an hour of readings, thinned to one in 5 s, for the test's look back
         self._boost_quiet = False                          # the owner stopped it: no reminder at the end
         self._recent: deque = deque(maxlen=8)       # the last readings, kept with a big event
         self.flow_period = "today"                  # what the dashboard's flow chart shows (not kept over a restart)
@@ -585,7 +587,8 @@ class NilmRuntime:
         card shows: the row's found.* (made once in compressors.evidence) and its state. Memory only; None when there is none."""
         for row in self._ao_rows or []:
             if row.get("source") == "meter" and row.get("name") == name and row.get("found") and row.get("state") != "removed":
-                return {**row["found"], "state": row.get("state"), "tested": row.get("tested")}
+                return {**row["found"], "state": row.get("state"), "tested": row.get("tested"), "key": row["key"],
+                        "test": self.boost_info(row)}
         return None
 
     # --- "Test it": a short test that shows for certain whether a small load is the appliance -----------------------------
@@ -616,9 +619,11 @@ class NilmRuntime:
         return out
 
     def _boost_cancel_timer(self) -> None:
-        if self._boost_timer is not None:
-            self._boost_timer()
-            self._boost_timer = None
+        for name in ("_boost_timer", "_boost_check"):
+            cancel = getattr(self, name)
+            if cancel is not None:
+                cancel()
+                setattr(self, name, None)
 
     async def async_boost(self, op: str, key: str | None = None) -> dict:
         """start (key of a suggested row) / tap (the owner switched the boost on) / stop / cancel / state. One test at a time;
@@ -638,11 +643,13 @@ class NilmRuntime:
             self._boost_quiet = False
             self._boost = boost_test.Session.start(
                 row["key"], row["name"], fd.get("kind"), (int(phase) - 1) if phase else None, float(fd["step_w"]),
-                float(fd.get("on_min") or 0), float(fd.get("period_min") or 0), spec, _now(), list(self._trace))
+                float(fd.get("on_min") or 0), float(fd.get("period_min") or 0), spec, _now(), list(self._boost_hist))
         elif op == "tap" and test is not None:
             if test.tap(_now()) and not test.final:
                 self._boost_cancel_timer()
                 self._boost_timer = async_call_later(self.hass, test.minutes * 60.0 + 3.0, self._async_boost_end)
+                # a verdict that comes early (no change after 2 minutes, a back-down) is kept soon, not only at the end of the time
+                self._boost_check = async_call_later(self.hass, boost_test.WATCH_S + 35.0, self._async_boost_check)
         elif op in ("stop", "cancel") and test is not None:
             self._boost_quiet = True                            # they switch it back themselves: no reminder
             test.stop(_now())
@@ -667,6 +674,12 @@ class NilmRuntime:
         saved[test.key] = row
         await self.hass.async_add_executor_job(self.store.set_note, "always_on", saved)
         self._ao_rows = self._make_always_on_rows(saved)
+
+    async def _async_boost_check(self, _now_dt=None) -> None:
+        self._boost_check = None
+        if self._boost is not None:
+            self._boost.expire(_now())
+            await self._async_boost_save()
 
     async def _async_boost_end(self, _now_dt=None) -> None:
         """The end of the test time: the verdict is made and stored, and a phone the owner set up is told to switch the boost back."""
@@ -993,6 +1006,9 @@ class NilmRuntime:
         sess = self._turnon
         if sess is not None and not sess.final:
             sess.feed(ts, residual, q)
+        hist = self._boost_hist
+        if not hist or ts - hist[-1][0] >= 5.0:
+            hist.append((ts, list(residual), list(q) if q else [0.0, 0.0, 0.0]))
         test = self._boost
         if test is not None and not test.final:
             test.feed(ts, residual)
@@ -1236,6 +1252,8 @@ class NilmRuntime:
 
     COOLING_MIN_S = 120.0       # a compressor of a fridge or a freezer runs for minutes: a run of seconds is not it
     COOLING_MAX_W = 1000.0      # ... and draws tens of watts (a defrost heater a few hundred): a load above this is not it
+    CYCLE_FAR_K = 4.0           # a group this many times the small cycle found for a saved appliance is not that appliance ...
+    CYCLE_FAR_PROVEN_K = 2.5    # ... and the home's own proof makes it stricter (a test proved which cycle is its own)
     BIG_W = 1500.0              # a device that draws this much or more when it works is a large one
     SMALL_SHARE = 0.2           # an event under this share of a large device's power is not that device
 
@@ -1272,31 +1290,79 @@ class NilmRuntime:
                        if self._alias.get(sig.name, sig.name) == name and not sig.changing), default=0.0)
         return biggest >= self.BIG_W and w < self.SMALL_SHARE * biggest
 
-    def _why_numbers(self, name: str, cyc) -> dict | None:
-        """The numbers behind an offered name, from the appliance's own signature that is nearest in power: this event's
-        power and length against what it usually does (power, length, phases, and the part of the day when its signature has
-        one). None when nothing is known about the name; only facts are included, nothing is made up."""
+    def _cycle_claim(self, name: str) -> dict | None:
+        """The row of the small cycle the home's own meter placed for a saved appliance (proposed, counted or proven by a test),
+        or None. It is what the home MEASURED for that appliance, so it outweighs what the library says in general."""
+        for row in self._ao_rows or []:
+            if (row.get("source") == "meter" and row.get("name") == name and row.get("found")
+                    and row.get("state") in (always_on.PROPOSED, always_on.CONFIRMED)):
+                return row
+        return None
+
+    def _cycle_excludes(self, name: str, cyc, group: dict | None = None) -> bool:
+        """A saved appliance whose small cycle is placed in the meter is not offered (nor guessed) for a group on another phase,
+        or far above that cycle's power: the cycle is where the appliance is. A test that proved it makes the power limit stricter."""
+        row = self._cycle_claim(name)
+        if row is None or cyc is None:
+            return False
+        fd = row["found"]
+        phase, lines = fd.get("phase"), getattr(cyc, "lines", None)        # (1-based; only known on a meter with more than one phase)
+        if phase and lines and (int(phase) - 1) not in lines:
+            return True
+        run_w = float(fd.get("step_w") or fd.get("run_w") or 0.0)
+        w = float((group or {}).get("power_typ") or cyc.total_w)
+        k = self.CYCLE_FAR_PROVEN_K if (row.get("tested") or {}).get("verdict") == "proven" else self.CYCLE_FAR_K
+        return run_w > 0 and w > k * run_w and w - run_w > 40.0
+
+    def _why_numbers(self, name: str, cyc, group: dict | None = None) -> dict | None:
+        """The numbers behind an offered name: the load's power and length against what the appliance usually does (power, length,
+        phases, and the part of the day when its signature has one). The load is the GROUP's typical figures when the event is one
+        of a group (the same as the group's header shows), never one event's. For a saved appliance whose small cycle the home
+        measured, the usual power is that cycle's, not the library's. None when nothing is known; nothing is made up."""
         if cyc is None:
             return None
+        many = bool(group) and (group.get("n") or 1) >= 2 and group.get("power_typ")
+        w = float(group["power_typ"]) if many else float(cyc.total_w)
+        dur = (group.get("dur_typ") or group.get("dur_max")) if many else cyc.duration
+        n_ph = group.get("phases") if many and group.get("phases") else cyc.n_phases
+        claim = self._cycle_claim(name)
+        own_w = float((claim["found"].get("step_w") or claim["found"].get("run_w") or 0.0)) if claim else 0.0
         best = None
         for sig in self.engine.library.sigs:
             if self._alias.get(sig.name, sig.name) != name or sig.power_w <= 0:
                 continue
-            gap = abs(sig.power_w - cyc.total_w) / max(sig.power_w, cyc.total_w, 1.0)
+            gap = abs(sig.power_w - w) / max(sig.power_w, w, 1.0)
             if best is None or gap < best[0]:
                 best = (gap, sig)
-        if best is None:
+        if best is None and not own_w:
             return None
-        sig = best[1]
-        out: dict = {"event_w": round(cyc.total_w), "usual_w": round(sig.power_w), "event_s": round(cyc.duration) if cyc.duration is not None else None,
-                     "usual_s": [round(sig.dur_min_s), round(sig.dur_max_s)] if 0 < sig.dur_max_s < 1e6 and sig.dur_max_s > sig.dur_min_s else None,
-                     "phases": sig.phases if sig.phases in (1, 3) else None, "phases_match": bool(sig.phases in (1, 3) and sig.phases == cyc.n_phases),
-                     "part_match": None}
-        hour = datetime.fromtimestamp(cyc.start, dt_util.get_default_time_zone()).hour
-        part = "night" if (hour >= 22 or hour < 6) else "day"
-        if (sig.hours or {}).get(part, 0.0) > 0:
+        sig = best[1] if best else None
+        out: dict = {"event_w": round(w), "usual_w": round(own_w) if own_w else round(sig.power_w), "event_s": round(dur) if dur is not None else None,
+                     "usual_s": None, "phases": None, "phases_match": False, "part_match": None}
+        if claim:                                  # the home's own cycle for this appliance: its phase, nothing from the library's general figures
+            ph = claim["found"].get("phase")
+            if ph:
+                out["phases"] = 1
+                out["phases_match"] = bool(n_ph == 1 and cyc.lines and (int(ph) - 1) in cyc.lines)
+            return out if (out["phases_match"] or (own_w and 0.5 * own_w <= w <= 2.0 * own_w)) else None
+        out.update(usual_s=[round(sig.dur_min_s), round(sig.dur_max_s)] if 0 < sig.dur_max_s < 1e6 and sig.dur_max_s > sig.dur_min_s else None,
+                   phases=sig.phases if sig.phases in (1, 3) else None, phases_match=bool(sig.phases in (1, 3) and sig.phases == n_ph))
+        if many and (group.get("night") is not None or group.get("daytime") is not None):
+            part = "night" if (group.get("night") or 0) >= 0.5 else "day" if (group.get("daytime") or 0) >= 0.5 else None
+        else:
+            hour = datetime.fromtimestamp(cyc.start, dt_util.get_default_time_zone()).hour
+            part = "night" if (hour >= 22 or hour < 6) else "day"
+        if part and (sig.hours or {}).get(part, 0.0) > 0:
             out["part_match"] = part
-        return out
+        # only reasons that SUPPORT the name are shown: a power near the usual one, or its length, its phases, its time of day
+        near = 0.5 * sig.power_w <= w <= 2.0 * sig.power_w
+        long_ok = bool(out["usual_s"] and dur is not None and out["usual_s"][0] <= dur <= out["usual_s"][1])
+        return out if near else None            # a power nowhere near the usual one is no support, whatever else fits
+
+    def _unsupported(self, name: str, cyc, group: dict | None) -> bool:
+        """A name the home knows figures for, none of which this load supports (the power far from every usual one, another phase)."""
+        known = self._cycle_claim(name) is not None or any(self._alias.get(sig.name, sig.name) == name and sig.power_w > 0 for sig in self.engine.library.sigs)
+        return known and cyc is not None and self._why_numbers(name, cyc, group) is None
 
     def _contradicted(self, sig, ev: dict) -> bool:
         """A starter guess of a kind of device the home's own units of that kind were not running for, in that time."""
@@ -1474,7 +1540,8 @@ class NilmRuntime:
             scored = [(sig.name, sc) for sig, sc in (self.engine.library.guess(
                 got[0], ps.get("rhythm"), self._has_charger(), top=6,
                 run={k: ps.get(k) for k in ("run_s", "period_s", "duty")}) if got else [])
-                if sc >= 0.3 and not self._contradicted(sig, e)][:2]
+                if sc >= 0.3 and not self._contradicted(sig, e)
+                and not self._cycle_excludes(self._alias.get(sig.name, sig.name), got[0], ps)][:2]
             guesses = [n for n, _ in scored]
             e["guesses"] = [{"name": n, "score": round(sc, 2)} for n, sc in scored]   # what the AI is shown
             # the appliances you named that are on this event's phases come before the ones that never are
@@ -1487,7 +1554,9 @@ class NilmRuntime:
             # learning decides first; the AI's checked names fill what is left, then the appliances you named
             for n in [e["suggestion"], *guesses, *ai_names, *mine]:
                 n = self._alias.get(n, n) if n else n
-                if n and n not in names and not self._too_big(n, got[0] if got else None):
+                if n and n in guesses and n != e["suggestion"] and self._unsupported(n, got[0] if got else None, ps):
+                    continue            # a guess nothing in this group supports is no guess
+                if n and n not in names and not self._too_big(n, got[0] if got else None) and not self._cycle_excludes(n, got[0] if got else None, ps):
                     names.append(n)
             # Always something to tap: when learning has nothing to say, the home's known appliances, the likeliest first
             cands = self._candidates(got[0] if got else None, rejected)
@@ -1497,7 +1566,8 @@ class NilmRuntime:
                 n = self._alias.get(n, n)
                 # an appliance you named is a button only when it could be this event; with nothing that fits the card has no
                 # buttons, only "Show all names" and the text box
-                if n in names or self._too_big(n, got[0] if got else None) or any(self._same_words(n, x) for x in measured_now):
+                if (n in names or self._too_big(n, got[0] if got else None) or self._cycle_excludes(n, got[0] if got else None, ps)
+                        or any(self._same_words(n, x) for x in measured_now)):
                     continue            # (also a name you gave to what a plug measures, in other words: "TV cabinet, Living room")
                 if got and n in fits:
                     if fits[n] is None:
@@ -1506,7 +1576,7 @@ class NilmRuntime:
                     continue            # a device that measures itself has its own plug or meter: not a button for a leftover event
                 names.append(n)
             e["choices"] = names[:CHOICES]
-            e["choice_why"] = {n: w for n in e["choices"] if (w := self._why_numbers(n, got[0] if got else None))}
+            e["choice_why"] = {n: w for n in e["choices"] if (w := self._why_numbers(n, got[0] if got else None, ps))}
             e["candidates"] = cands
         by_id = {e["id"]: e for e in unknown_events}
         for e in unknown_events:
@@ -5806,6 +5876,9 @@ class NilmRuntime:
             self._tell_timer()
             self._tell_timer = None
         self._boost_cancel_timer()
+        if self._boost is not None:                         # a finished test is kept through a restart; a running one just ends
+            self._boost.expire(_now())
+            await self._async_boost_save()
         await self.hass.async_add_executor_job(self.store.close)
 
 
