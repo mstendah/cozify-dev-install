@@ -1120,6 +1120,22 @@ class NilmRuntime:
             return
         self.hass.async_add_executor_job(self.store.add_context, now, eid, s_new)
 
+    BIG_W = 1500.0              # a device that draws this much or more when it works is a large one
+    SMALL_SHARE = 0.2           # an event under this share of a large device's power is not that device
+
+    def _too_big(self, name: str, cyc) -> bool:
+        """A name that cannot fit this event because the device is far larger than the load: a charger (a wallbox) or any device
+        that works at 1.5 kW or more, for an event of a fifth of that or less. A suggestion must fit the load: nothing is offered
+        rather than nonsense."""
+        if cyc is None or not name:
+            return False
+        w = float(cyc.total_w)
+        if w < 1200 and (self.appliances().get(name) == "ev" or guess_category(name) == "ev"):
+            return True
+        biggest = max((sig.power_w for sig in self.engine.library.sigs
+                       if self._alias.get(sig.name, sig.name) == name and not sig.changing), default=0.0)
+        return biggest >= self.BIG_W and w < self.SMALL_SHARE * biggest
+
     def _contradicted(self, sig, ev: dict) -> bool:
         """A starter guess of a kind of device the home's own units of that kind were not running for, in that time."""
         return (sig.source in BUILT_IN_GUESSES and sig.kind in kind_idle.IDLE_KINDS
@@ -1309,7 +1325,7 @@ class NilmRuntime:
             # learning decides first; the AI's checked names fill what is left, then the appliances you named
             for n in [e["suggestion"], *guesses, *ai_names, *mine]:
                 n = self._alias.get(n, n) if n else n
-                if n and n not in names:
+                if n and n not in names and not self._too_big(n, got[0] if got else None):
                     names.append(n)
             # Always something to tap: when learning has nothing to say, the home's known appliances, the likeliest first
             cands = self._candidates(got[0] if got else None, rejected)
@@ -1319,7 +1335,7 @@ class NilmRuntime:
                 n = self._alias.get(n, n)
                 # an appliance you named is a button only when it could be this event; with nothing that fits the card has no
                 # buttons, only "Show all names" and the text box
-                if n in names or any(self._same_words(n, x) for x in measured_now):
+                if n in names or self._too_big(n, got[0] if got else None) or any(self._same_words(n, x) for x in measured_now):
                     continue            # (also a name you gave to what a plug measures, in other words: "TV cabinet, Living room")
                 if got and n in fits:
                     if fits[n] is None:
