@@ -400,7 +400,7 @@ class Session:
 
     # ---- what the page shows ----------------------------------------------------------------------------------------
     def view(self, ts: float) -> dict:
-        out = {"state": self.state, "key": self.key, "name": self.name, "kind": self.kind, "way": self.way, "minutes": self.minutes,
+        out = {"state": self.state, "key": self.key, "name": self.name, "kind": self.kind, "way": self.way, "start": self.start_state, "minutes": self.minutes,
                "wait_min": round(self.on_min) if self.on_min else None,
                "phase": None if self.phase is None else self.phase + 1}
         if self.state == WATCHING and self.tap_at is not None:
