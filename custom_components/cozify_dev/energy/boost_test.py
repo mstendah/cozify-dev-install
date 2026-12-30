@@ -46,6 +46,39 @@ WAITING, READY, WATCHING, HOLDING = "waiting", "ready", "watching", "holding"
 DONE, CANCELLED = "done", "cancelled"
 FINAL = (DONE, CANCELLED)
 PROVEN, NO_CHANGE, UNCLEAR = "proven", "no_change", "unclear"
+RETURN_GRACE_S = 600.0      # a plug pulled for the test may be put back this long after the hold's time
+UNPLUG_MIN_S = 240.0        # a plug pulled for less than this proves nothing
+GAP_K = 1.2                 # ... and it must stay out longer than this many times the load's own pause
+WAYS = ("unplug",)          # ways to test that the owner can ask for in words instead of the one of the appliance's kind
+
+_SAY = {
+    "en": {"ready": "{0}: it is ready. Now {1}, then tap \u201cI did it\u201d on its card under Appliances. I watch the meter and tell you what I saw.",
+           "waiting": "I started the test of {0}. I wait for the moment it is {2}, then I tell you when to {1}. Up to {3} minutes."},
+    "sv": {"ready": "{0}: den är redo. {1} nu och tryck sedan på \u201cJag gjorde det\u201d på dess kort under Apparater. Jag följer mätaren och säger vad jag såg.",
+           "waiting": "Jag startade testet av {0}. Jag väntar på att den {2}, sedan säger jag när du ska {1}. Upp till {3} minuter."},
+    "fi": {"ready": "{0}: valmis. {1} nyt ja napauta sitten \u201dTein sen\u201d sen kortissa Laitteet-sivulla. Seuraan mittaria ja kerron, mitä näin.",
+           "waiting": "Aloitin laitteen {0} testin. Odotan, että se {2}, sitten kerron, milloin sinun pitää {1}. Enintään {3} minuuttia."},
+}
+_STATE = {"pause": {"en": "is in its pause", "sv": "är i sin paus", "fi": "on tauollaan"},
+          "running": {"en": "is running", "sv": "går", "fi": "käy"}}
+
+
+_BUSY = {"en": "I cannot start that test now: another test is running, or that appliance is no longer a suggestion.",
+         "sv": "Jag kan inte starta det testet nu: ett annat test pågår, eller så är apparaten inte längre ett förslag.",
+         "fi": "En voi aloittaa sitä testiä nyt: toinen testi on käynnissä tai laite ei ole enää ehdotus."}
+
+
+def say_busy(language: str) -> str:
+    return _BUSY.get((language or "en")[:2]) or _BUSY["en"]
+
+
+def say_start(language: str, name: str, state: str, instruction: str, minutes: int, start: str) -> str:
+    """The one line the chat answers after it started a test: what happens now."""
+    lang = (language or "en")[:2] if (language or "en")[:2] in _SAY else "en"
+    text = _SAY[lang]["ready" if state == READY else "waiting"]
+    when = _STATE.get(start, _STATE["pause"])[lang]
+    instruction = (instruction or "")[:1].upper() + (instruction or "")[1:] if state == READY else instruction
+    return text.replace("{0}", name).replace("{1}", instruction).replace("{2}", when).replace("{3}", str(minutes))
 
 
 @lru_cache(maxsize=1)
@@ -101,14 +134,15 @@ class Session:
     _peak_w: float = 0.0
     _stage2: list = field(default_factory=list)
     stage2: bool = False
+    way: str = ""               # the way the owner asked to test it ("unplug", ...): empty = the way of its kind
 
     @classmethod
     def start(cls, key: str, name: str, kind: str, phase: int | None, step_w: float, on_min: float, period_min: float,
-              spec: dict, now: float, history: list) -> "Session":
+              spec: dict, now: float, history: list, way: str = "", minutes: int | None = None) -> "Session":
         """history: the recent (ts, residual per phase, q) readings the runtime keeps."""
         s = cls(key=key, name=name, kind=kind, phase=phase, step_w=float(step_w), on_min=float(on_min or 0),
-                period_min=float(period_min or 0), minutes=int(spec.get("minutes") or 20), effect=spec.get("effect") or "up",
-                start_state=spec.get("start") or "pause", started=now)
+                period_min=float(period_min or 0), minutes=int(minutes or spec.get("minutes") or 20), effect=spec.get("effect") or "up",
+                start_state=spec.get("start") or "pause", started=now, way=way)
         for h in history:
             if h[0] <= now:
                 s.series.append((h[0], list(h[1])))
@@ -269,13 +303,24 @@ class Session:
                     return
             else:
                 self._low_since = None
-        if ts >= (self.hold_until or ts + 1):
+        if self._hold_over(ts):
             self._conclude(ts)
+
+    def _hold_over(self, ts: float) -> bool:
+        """The hold has run its time. A plug pulled for the test gets a little longer to be put back (the return is part of the proof)."""
+        end = self.hold_until
+        if end is None:
+            return False
+        if self.effect == "down" and self.way and self._low_since is None:
+            end += RETURN_GRACE_S
+        return ts >= end
 
     def _back_down(self, ts: float) -> None:
         """The phase fell back: the owner switching the boost off (when it ran long enough to tell), else it stopped on its own."""
         held = (self._low_since or ts) - (self.tap_at or ts)
-        if self._runs_long_enough(held):
+        if self.effect == "down" and self.way:
+            self._conclude(ts)
+        elif self._runs_long_enough(held):
             self._conclude(ts)
         else:
             self._finish(ts, UNCLEAR, "stopped", held=held)
@@ -300,6 +345,18 @@ class Session:
         if self.seen_w is not None and (not (SIZE_LO * self.step_w <= self.seen_w <= SIZE_HI * self.step_w) or self._peak_w > PEAK_HI * self.step_w):
             self._finish(ts, UNCLEAR, "size", held=held)
             return
+        if self.effect == "down" and self.way:
+            # the plug was pulled: proven by the fall, the cycle that did not come (it was gone for longer than its own pause lasts)
+            # and the return when it was plugged back in. No return seen = unclear (it may not have been plugged in again).
+            if self._low_since is None:
+                self._finish(ts, UNCLEAR, "no_return", held=held)
+                return
+            gap = max(0.0, self.period_min - self.on_min) * 60.0
+            if held >= max(UNPLUG_MIN_S, GAP_K * gap):
+                self._finish(ts, PROVEN, None, held=held)
+            else:
+                self._finish(ts, UNCLEAR, "too_short", held=held)
+            return
         long_enough = self._runs_long_enough(held)
         unlikely = self._natural_start_unlikely()
         # a boost is told from a start by itself by a young pause, or by a second stage that a plain start does not have
@@ -323,7 +380,7 @@ class Session:
         """Called from the page's reads and the end timer: the end of the hold, the time limit, a meter that went quiet."""
         if self.final:
             return
-        if self.state == HOLDING and self.hold_until is not None and ts >= self.hold_until:
+        if self.state == HOLDING and self._hold_over(ts):
             self._conclude(ts)
         elif self.state == WATCHING and self.tap_at is not None and ts - self.tap_at >= WATCH_S + 30.0:
             self._finish(ts, NO_CHANGE if self.series and ts - self.series[-1][0] < 60.0 else UNCLEAR,
@@ -343,7 +400,7 @@ class Session:
 
     # ---- what the page shows ----------------------------------------------------------------------------------------
     def view(self, ts: float) -> dict:
-        out = {"state": self.state, "key": self.key, "name": self.name, "kind": self.kind, "minutes": self.minutes,
+        out = {"state": self.state, "key": self.key, "name": self.name, "kind": self.kind, "way": self.way, "minutes": self.minutes,
                "wait_min": round(self.on_min) if self.on_min else None,
                "phase": None if self.phase is None else self.phase + 1}
         if self.state == WATCHING and self.tap_at is not None:

@@ -17,7 +17,7 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from . import announce, fix, tell
+from . import announce, boost_test, fix, tell
 from .ai import PHASE_HINT, short_text
 from .appliance_types import TYPE_KEYS
 
@@ -60,7 +60,7 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
             "What to DO, only when asked to change something. rename, remove or change_type: correct an existing "
             "appliance. name_event: the owner says what the unnamed event on screen was. tell: which appliances ran "
             "and when (in the past). announce: the owner says an appliance WILL run, with a start (and an end or a length) "
-            "ahead of now: give its name, start and end; no remember for it. add_appliance, stop_following or link_charger: about a measured device. remember: only a "
+            "ahead of now: give its name, start and end; no remember for it. Also announce, with value starting 'test': the owner wants to try out one of the suggested appliances now (name; no start). add_appliance, stop_following or link_charger: about a measured device. remember: only a "
             "lasting fact about the home and nothing else to do. several: more than one change is asked for. question: "
             "nothing to change, just the answer (also for statements and questions)."),
             "required": True, "selector": {"select": {"options": list(INTENTS_SMALL)}}},
@@ -80,7 +80,7 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
         "name": {"description": "The appliance, measured device or event name the message is about, as listed.",
                  "required": False, "selector": text},
         "value": {"description": "rename: the new name. change_type: the new type. link_charger: the car's name. "
-                                 "remember: the fact as one short sentence. tell: 'ordered' only when the owner said "
+                                 "remember: the fact as one short sentence. announce for a test: 'test', or 'test unplug 15' when the owner asked to pull its plug for 15 minutes (only when they say so, never propose it for a freezer or fridge yourself). tell: 'ordered' only when the owner said "
                                  "which came first.", "required": False, "selector": text},
         "parts": {"description": "several: each change as a sentence of its own that can be understood alone.",
                   "required": False, "selector": {"text": {"multiple": True}}},
@@ -141,7 +141,7 @@ def _norm(data: dict, appliances: list[str], devices: dict | None) -> dict:
 def _instructions(sentence: str, appliances: list[str], event: dict | None, now, devices: dict,
                   remembered: list[str], last, *, context: dict | None = None, results: dict | None = None,
                   rejected: list[str] | None = None, allowed: list[str] | None = None, can_look: bool = False,
-                  about: dict | None = None) -> str:
+                  about: dict | None = None, testable: list[str] | None = None) -> str:
     look = ("- If you need something that is not given below, you may ask for one or two look-ups (`lookups`) from the "
             "list in that field; you are called again with the results. Otherwise say what you could not check.\n"
             if can_look else
@@ -201,6 +201,7 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         + f"Unnamed event on screen (null if none): {json.dumps(event, ensure_ascii=False)}\n"
         + (f"Around the event: {json.dumps(context, ensure_ascii=False)}\n" if context else "")
         + f"Existing appliances (use these names exactly): {json.dumps(appliances, ensure_ascii=False)}\n"
+        + (f"Suggested appliances that can be tested now (use these names exactly for intent test): {json.dumps(testable, ensure_ascii=False)}\n" if testable else "")
         + (f"Other names you may use in `ruled_out` and `best`: {json.dumps(allowed, ensure_ascii=False)}\n" if allowed else "")
         + f"Appliance types for change_type (use the key exactly): {json.dumps(sorted(TYPE_KEYS))}\n"
         "Measured devices are known without learning (state a reading with its age_s: '1.4 kW 30 s ago'): "
@@ -265,14 +266,14 @@ def parse_lookups(value: Any) -> list[tuple[str, str]]:
 
 
 def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict | None = None,
-          allowed: list[str] | None = None) -> dict | None:
+          allowed: list[str] | None = None, testable: list[str] | None = None) -> dict | None:
     """One checked result {"kind": "fix"|"tell"|"name"|"answer"|"changes"|"lookup", ...}, or None when it is not
     usable. Lasting facts the owner stated come with it as "facts" (a list of short sentences, a period written
     'FROM..TO | sentence'), the names the owner's words rule out or make likeliest as "ruled_out" and "best" and
     the look-ups the AI asked for as "lookups"."""
     if not isinstance(data, dict):
         return None
-    got = _clean_one(data, appliances, has_event, now, devices)
+    got = _clean_one(data, appliances, has_event, now, devices, testable)
     facts = []
     for f in data.get("remember") if isinstance(data.get("remember"), list) else []:
         f = _plain(f, MAX_FACT) if isinstance(f, str) else ""
@@ -288,7 +289,7 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
     names = allowed or appliances
     extras = {"ruled_out": _names(data.get("ruled_out"), names), "best": _names(data.get("best"), names),
               "lookups": parse_lookups(data.get("lookups"))}
-    if got is not None and (got["kind"] in ("fix", "tell", "announce", "name", "several") or (
+    if got is not None and (got["kind"] in ("fix", "tell", "announce", "test", "name", "several") or (
             got["kind"] == "changes" and any(i["do"] != "remember" for i in got["items"]))):
         extras["lookups"] = []          # something is to be changed: the proposal is shown at once, nothing more is looked up
     if got is None and extras["lookups"]:
@@ -315,7 +316,7 @@ def fault_of(data: dict) -> dict | None:
     return {"happened": parts[0], "expected": parts[1], "suggestion": parts[2]}
 
 
-def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices: dict | None) -> dict | None:
+def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices: dict | None, testable: list[str] | None = None) -> dict | None:
     data = _norm(data, appliances, devices)
     if data.get("intent") not in INTENTS:       # it replied, only not in the shape asked for: a reply in words still counts
         answer = _answer(data.get("answer"))
@@ -341,6 +342,16 @@ def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices:
     if intent == "tell":
         req = tell.clean(data, now)
         return {"kind": "tell", "request": req} if req else None
+    if intent == "announce" and str(data.get("value") or "").strip().lower().startswith("test"):
+        known = {t.casefold(): t for t in testable or []}
+        name = known.get(str(data.get("name") or "").strip().casefold())
+        words = str(data.get("value") or "").lower().split()[1:]
+        way = "unplug" if words and words[0] == "unplug" and "unplug" in boost_test.WAYS else ""
+        try:
+            minutes = max(5, min(30, int(float(words[1])))) if way and len(words) > 1 else None
+        except ValueError:
+            minutes = None
+        return {"kind": "test", "name": name, "way": way, **({"minutes": minutes} if minutes else {})} if name else None
     if intent == "announce":
         got = announce.clean(data, appliances, now)
         return {"kind": "announce", "announce": got} if got else None
@@ -367,7 +378,7 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
                       event: dict | None, *, devices: dict | None = None, remembered: list[str] | None = None,
                       last=None, context: dict | None = None, results: dict | None = None,
                       rejected: list[str] | None = None, allowed: list[str] | None = None,
-                      can_look: bool = False, about: dict | None = None) -> dict | None:
+                      can_look: bool = False, about: dict | None = None, testable: list[str] | None = None) -> dict | None:
     """What the AI Task made of the sentence, checked; None when off, failed or not usable. When the service refuses
     the structure (some refuse any they find too complex) the question is asked again in plain words and the
     reply in words is the answer."""
@@ -377,7 +388,7 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
     now = dt_util.now()
     instructions = _instructions(sentence, appliances, event, now, devices or {}, remembered or [], last,
                                  context=context, results=results, rejected=rejected, allowed=allowed, can_look=can_look,
-                                 about=about)
+                                 about=about, testable=testable)
     try:
         data = await _call(hass, entity_id, instructions, _structure(appliances, list(devices or {}), can_look=can_look))
     except Exception as err:        # a missing, slow or wrong service must never break anything
@@ -390,7 +401,7 @@ async def async_parse(hass, entity_id: str | None, sentence: str, appliances: li
             _LOGGER.warning("The AI Task did not answer the box (%s): %s", type(err2).__name__, err2)
             return None
         data = {"intent": "question", "answer": data} if isinstance(data, str) else data
-    got = clean(data, appliances, event is not None, now, devices, allowed)
+    got = clean(data, appliances, event is not None, now, devices, allowed, testable)
     if got is None:
         _LOGGER.warning("The AI Task answered the box, but not with anything that can be used (%s)",
                         sorted(data) if isinstance(data, dict) else type(data).__name__)

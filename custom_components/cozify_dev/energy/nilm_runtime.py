@@ -604,12 +604,13 @@ class NilmRuntime:
                 return row
         return None
 
-    def boost_info(self, row: dict) -> dict | None:
-        """What the test of this row's appliance asks the owner to do, in the home's language (None: it has no test)."""
+    def boost_info(self, row: dict, way: str = "") -> dict | None:
+        """What the test of this row's appliance asks the owner to do, in the home's language (None: it has no test).
+        way: another way the owner asked for (the plug pulled, say) instead of the one of its kind."""
         fd = row.get("found") or {}
         if not fd.get("step_w"):
             return None
-        got = boost_test.info(fd.get("kind"), self.hass.config.language)
+        got = boost_test.info(way or fd.get("kind"), self.hass.config.language)
         return None if got is None else {"minutes": got["minutes"], "instruction": got["instruction"], "off": got["off"]}
 
     def boost_state(self) -> dict:
@@ -619,7 +620,7 @@ class NilmRuntime:
             return {"state": "idle"}
         test.expire(_now())
         out = test.view(_now())
-        got = self.boost_info(self._boost_row(test.key) or {"found": {"step_w": 1, "kind": test.kind}})
+        got = self.boost_info(self._boost_row(test.key) or {"found": {"step_w": 1, "kind": test.kind}}, test.way)
         if got:
             out.update(instruction=got["instruction"], off=got["off"])
         return out
@@ -631,7 +632,28 @@ class NilmRuntime:
                 cancel()
                 setattr(self, name, None)
 
-    async def async_boost(self, op: str, key: str | None = None) -> dict:
+    def testable_names(self) -> list[str]:
+        """The suggested appliances that have a test now (what the owner may ask to test in words)."""
+        return [r["name"] for r in self._ao_rows or []
+                if r.get("source") == "meter" and r.get("found") and r.get("state") == always_on.PROPOSED and self.boost_info(r)]
+
+    async def _async_test_from_words(self, name: str, way: str, minutes: int | None = None) -> str:
+        """Start the test the owner asked for in the box and say in one line what happens now."""
+        row = next((r for r in self._ao_rows or [] if r.get("source") == "meter" and r.get("name") == name and r.get("found")
+                    and r.get("state") == always_on.PROPOSED), None)
+        lang = self.hass.config.language
+        if row is None or (self._boost is not None and not self._boost.final and self._boost.key != row["key"]):
+            return boost_test.say_busy(lang)
+        try:
+            view = await self.async_boost("start", row["key"], way, minutes)
+        except ServiceValidationError:
+            return boost_test.say_busy(lang)
+        got = self.boost_info(row, way) or {}
+        spec = boost_test.info(way or (row["found"].get("kind")), "en") or {}
+        instruction = got.get("instruction", "") + (f" ({view.get('minutes') or 15} min)" if way else "")
+        return boost_test.say_start(lang, name, view.get("state"), instruction, view.get("minutes") or 20, spec.get("start") or "pause")
+
+    async def async_boost(self, op: str, key: str | None = None, way: str = "", minutes: int | None = None) -> dict:
         """start (key of a suggested row) / tap (the owner switched the boost on) / stop / cancel / state. One test at a time;
         the answer is the view for the page. Nothing technical is asked of anyone."""
         test = self._boost
@@ -639,18 +661,19 @@ class NilmRuntime:
             if test is not None and not test.final and test.key != key:
                 return await self.async_boost("state")          # one test at a time: the running one is shown
             row = self._boost_row(str(key or "")[:80])
-            got = self.boost_info(row) if row else None
+            way = way if way in boost_test.WAYS else ""
+            got = self.boost_info(row, way) if row else None
             if row is None or got is None or row.get("state") != always_on.PROPOSED:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
             self._boost_keep = dict(row)
             fd = row["found"]
             phase = fd.get("phase")
-            spec = boost_test.info(fd.get("kind"), "en")
+            spec = boost_test.info(way or fd.get("kind"), "en")
             self._boost_cancel_timer()
             self._boost_quiet = False
             self._boost = boost_test.Session.start(
                 row["key"], row["name"], fd.get("kind"), (int(phase) - 1) if phase else None, float(fd["step_w"]),
-                float(fd.get("on_min") or 0), float(fd.get("period_min") or 0), spec, _now(), list(self._boost_hist))
+                float(fd.get("on_min") or 0), float(fd.get("period_min") or 0), spec, _now(), list(self._boost_hist), way, minutes)
         elif op == "tap" and test is not None:
             if test.tap(_now()) and not test.final:
                 self._boost_cancel_timer()
@@ -3769,7 +3792,7 @@ class NilmRuntime:
                     self.hass, entity, sentence, sorted(self.appliances()), facts,
                     devices=known, remembered=told, last=chat_mod.Chats.shown_to_ai(thread), context=context or None,
                     results=results or None, rejected=list(thread.get("rejected") or []), allowed=allowed, can_look=can_look,
-                    about=about)
+                    about=about, testable=self.testable_names())
                 wanted = (got or {}).get("lookups") or []
                 if got and wanted and can_look:
                     carried += list(got.get("facts") or []) + [i["b"] for i in got.get("items") or [] if i["do"] == "remember"]
@@ -3820,6 +3843,8 @@ class NilmRuntime:
                 got = None
         noted: list[dict] = []
         announced = None
+        if got and got["kind"] == "test":           # the owner asked to test a suggested appliance now (in words, in the box)
+            got = {"kind": "answer", "answer": await self._async_test_from_words(got["name"], got["way"], got.get("minutes"))}
         if got and got["kind"] == "announce":       # an announced run is watched; the sentence is not also kept as a fact (one statement, one thing stored)
             announced = await self._async_announce_set(got["announce"])
             got = {"kind": "answer", "answer": announced["text"]}
