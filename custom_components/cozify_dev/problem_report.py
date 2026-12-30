@@ -186,7 +186,11 @@ def _serve(hass: HomeAssistant) -> bool:
     """Register the file view once the web server is there (it may start after this integration)."""
     data = hass.data.setdefault(DOMAIN, {})
     if not data.get("report_view") and getattr(hass, "http", None) is not None:
-        hass.http.register_view(ReportView())
+        try:
+            hass.http.register_view(ReportView())
+        except RuntimeError as err:        # the web server is already running and no longer takes new views: the report goes without a file link
+            logging.getLogger(__name__).debug("The report file view could not be registered: %s", err)
+            return False
         data["report_view"] = True
     return bool(data.get("report_view"))
 

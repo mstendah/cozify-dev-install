@@ -63,6 +63,7 @@ NOTE_SMALL_CYCLES = "small_cycles"
 NOTE_ANNOUNCED = "announced"      # the runs the owner announced and how each turned out (announce.py)
 SMALL_CYCLES_DAYS = 3
 SMALL_CYCLES_EVERY_S = 20 * 3600
+SMALL_CYCLES_KEEP_S = 7 * 86400      # cycles found before are kept this long when a newer search finds none
 IDLE_HISTORY_DAYS = 10
 # words of a charger's or a car's name that say nothing about which car it is
 CHARGE_STOP_WORDS = frozenset({"charger", "chargers", "charging", "charge", "wallbox", "box", "left", "right", "car", "cars",
@@ -281,6 +282,8 @@ class NilmRuntime:
         self.thermal_note = "not run yet"
         self._floor_est: float | None = None         # the level worked out from the recorded hours, until the meter's own is known
         self._small_note = ""                         # how the last search for small cycles went (shown in the status)
+        self._small_found_at = 0.0
+        self._boost_keep: dict | None = None            # the row of the test that is going on, kept until it ends
         self._small_cycles: list[dict] = []           # steady 15-100 W cycles found in the phase power (nilm/smallcycles.py)
         self._ao_rows: list[dict] | None = None      # the always-on rows, made in the background: a state never reads the store
         self.thermal: dict[str, dict] = {}          # appliances seen in their own temperature: name -> state
@@ -304,6 +307,7 @@ class NilmRuntime:
         self.idle_watch.load(store.note(NOTE_IDLE_WATCH))
         kept = store.note(NOTE_SMALL_CYCLES) or {}
         self._small_at = float(kept.get("at") or 0.0)
+        self._small_found_at = float(kept.get("found_at") or kept.get("at") or 0.0)     # when a search last found something
         self._small_cycles = [c for c in kept.get("cycles") or [] if isinstance(c, dict)]
         if kept.get("v") != smallcycles.DETECTOR_VERSION:      # found by an older detector: search again at the start
             self._small_cycles, self._small_at = [], 0.0
@@ -638,6 +642,7 @@ class NilmRuntime:
             got = self.boost_info(row) if row else None
             if row is None or got is None or row.get("state") != always_on.PROPOSED:
                 raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_appliance")
+            self._boost_keep = dict(row)
             fd = row["found"]
             phase = fd.get("phase")
             spec = boost_test.info(fd.get("kind"), "en")
@@ -2311,7 +2316,12 @@ class NilmRuntime:
         proposed = always_on.proposal(self.always_on_devices(), measured, cycling=bool(self.thermal),
                                       home_name=self.hass.config.location_name or "", meter_area=self._meter_area())
         proposed += self._cooling_rows(measured)
-        return always_on.merge(proposed, saved or {})
+        rows = always_on.merge(proposed, saved or {})
+        # the row of a test that is going on stays, whatever a search finds: its tile and panel are not taken away under the owner
+        test, keep = self._boost, self._boost_keep
+        if test is not None and not test.final and keep and keep.get("key") == test.key and not any(r.get("key") == test.key for r in rows):
+            rows.append(keep)
+        return rows
 
     def _cooling_rows(self, measured: set[str]) -> list[dict]:
         """Rows for the household's fridge, freezer and wine cooler that have no events or meter of their own: the small
@@ -2347,9 +2357,14 @@ class NilmRuntime:
             series = {f"p{n}": [(ts, to_float(v)) for ts, v in self._points(states.get(eid))] for n, eid in enumerate(ids)}
             found = smallcycles.detect(series)
             rows = {k: len(v) for k, v in series.items()}
-            # nothing found is not kept for a day: the next search comes in an hour
+            # A search that finds nothing does not throw away what an earlier one found (the suggestions would vanish in the
+            # middle of a test): the old cycles stay for SMALL_CYCLES_KEEP_S, then they are dropped. The next search comes in an hour.
+            found_at = now if found else self._small_found_at
+            if not found and self._small_cycles and now - found_at < SMALL_CYCLES_KEEP_S:
+                found = self._small_cycles
+            self._small_found_at = found_at
             self.store.set_note(NOTE_SMALL_CYCLES, {"at": now if found else now - SMALL_CYCLES_EVERY_S + 3600, "cycles": found,
-                                                    "v": smallcycles.DETECTOR_VERSION})
+                                                    "found_at": found_at, "v": smallcycles.DETECTOR_VERSION})
             return found, rows
         self._small_cycles, rows = await self.hass.async_add_executor_job(work)
         self._small_note = f"rows {rows}, found {len(self._small_cycles)}"
@@ -2369,6 +2384,7 @@ class NilmRuntime:
         ai.model_hints()
         signatures.starter_block_max()
         signatures.load_models()
+        boost_test.info("generic")                           # reads the data file of the tests once, here and not in the loop
 
     async def async_refresh_always_on(self) -> None:
         """Make the rows again: the owner's answers are read in the executor, the registry in the loop."""
