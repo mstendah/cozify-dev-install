@@ -39,15 +39,18 @@ def devices(rt) -> dict[str, dict]:
     """The measured devices by a name of their own each: what they are, what they draw now and whether they are
     followed and shown as an appliance."""
     shown = set(rt.appliances())
-    rows = [(eid, m.name, m.role or "plug or meter", round(m.watts), True) for eid, m in rt.meters.meters.items()]
-    rows += [(eid, name, "plug or meter", 0, False) for eid, name in rt.notes["ignored"].items()]
+    now = dt_util.utcnow().timestamp()
+    # what a device draws now: while a run is going on, its working power (a pause between bursts reads a few watts), and how old the reading is
+    rows = [(eid, m.name, m.role or "plug or meter", round(rt.meters.working_w(m)), True, round(now - m.last_ts) if m.last_ts else None)
+            for eid, m in rt.meters.meters.items()]
+    rows += [(eid, name, "plug or meter", 0, False, None) for eid, name in rt.notes["ignored"].items()]
     out: dict[str, dict] = {}
-    for eid, name, kind, watts, followed in sorted(rows, key=lambda r: (r[1], r[0])):
+    for eid, name, kind, watts, followed, age in sorted(rows, key=lambda r: (r[1], r[0])):
         label, n = name, 2
         while label in out:
             label, n = f"{name} ({n})", n + 1
         out[label] = {"entity": eid, "name": name, "kind": kind, "watts": watts, "followed": followed,
-                      "appliance": followed and name in shown}
+                      "appliance": followed and name in shown, "age_s": age}
     return out
 
 

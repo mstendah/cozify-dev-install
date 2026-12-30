@@ -97,6 +97,7 @@ class Meter:
     role: str = ""              # "charger" (fixed EV charger), "vehicle" (a car's own sensor) or ""
     origin: tuple[str, str] = ("", "")   # the integration and the device it comes from
     last_on: float = 0.0        # when it last drew real power (a pulsing load reads 5 W between pulses)
+    work: deque = field(default_factory=lambda: deque(maxlen=40))   # (ts, W) of its latest readings at work: its working power between pulses
     up_ts: float = 0.0          # its last rise ...
     short: int = 0              # ... and how many times it fell back within a minute of one
     wh: float = 0.0             # energy today
@@ -236,6 +237,7 @@ class Meters:
             self._note_session(m, ts, watts)
         if watts >= max(RUNNING_W, RUNNING_SHARE * m.peak):
             m.last_on = ts
+            m.work.append((ts, watts))
         m.peak = max(m.peak, watts)
         if self._born is None:
             self._born = ts
@@ -669,6 +671,15 @@ class Meters:
         # a small load that has not changed for half an hour is standby, not something running
         steady = (self._last_ts or 0.0) - m.ref_ts
         return not (m.watts < STANDBY_MAX_W and steady > STANDBY_AFTER_S)
+
+    def working_w(self, m: Meter) -> float:
+        """What the device draws while it works. At work it is the reading itself. In a pause of a run that is still going on (a machine
+        that heats in bursts reads 5 W between them) it is the highest reading of the last PULSE_HOLD_S: the pause is not the
+        power of the run. Once the run has ended (running() is False) it is the reading, the standby figure."""
+        if m.watts >= max(RUNNING_W, RUNNING_SHARE * m.peak) or not self.running(m):
+            return m.watts
+        last = self._last_ts or 0.0
+        return max((w for t, w in m.work if last - t < PULSE_HOLD_S), default=m.watts)
 
     def match(self, ts: float, total_w: float, window: float = MATCH_WINDOW_S) -> str | None:
         """Name of a device whose own power rose by about this much when the cycle started."""

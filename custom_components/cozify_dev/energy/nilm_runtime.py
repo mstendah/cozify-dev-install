@@ -1732,7 +1732,7 @@ class NilmRuntime:
         if name in self.thermal:
             return self.thermal[name]["power_w"]
         m = self.metered_appliances().get(name)
-        return round(m.watts * m.scale()) if m is not None else None
+        return round(self.meters.working_w(m) * m.scale()) if m is not None else None     # in a pause of a run: the run's working power
 
     STANDBY_MIN_W = 5.0
 

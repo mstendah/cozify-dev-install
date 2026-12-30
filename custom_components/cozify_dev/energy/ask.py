@@ -203,7 +203,7 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         + f"Existing appliances (use these names exactly): {json.dumps(appliances, ensure_ascii=False)}\n"
         + (f"Other names you may use in `ruled_out` and `best`: {json.dumps(allowed, ensure_ascii=False)}\n" if allowed else "")
         + f"Appliance types for change_type (use the key exactly): {json.dumps(sorted(TYPE_KEYS))}\n"
-        "Measured devices have a power sensor of their own, so they are known without learning: "
+        "Measured devices are known without learning (state a reading with its age_s: '1.4 kW 30 s ago'): "
         f"{json.dumps(_brief(devices), ensure_ascii=False)}\n"
         f"Facts the owner has told you that apply here: {json.dumps(remembered, ensure_ascii=False)}\n"
         + (f"Ruled out earlier for this question: {json.dumps(rejected, ensure_ascii=False)}\n" if rejected else "")
@@ -238,7 +238,7 @@ def history(last) -> dict:
 
 def _brief(devices: dict) -> list[dict]:
     """What of the measured devices leaves Home Assistant: names and numbers, no entity ids."""
-    return [{"name": label, **{k: d[k] for k in ("kind", "watts", "followed", "appliance")}}
+    return [{"name": label, **{k: d[k] for k in ("kind", "watts", "age_s", "followed", "appliance") if k in d}}
             for label, d in devices.items()]
 
 
