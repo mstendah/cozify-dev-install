@@ -199,7 +199,7 @@ TEACH_LOG = "teach_log"  # the note with the last teachings: when, what, which e
 TEACH_KEEP = 50
 GUEST_CAR = {"en": "Guest car", "sv": "Gästbil", "fi": "Vieras auto"}      # a charging session of a car that is not ours
 EDIT_OPEN_S = 1800      # the details of a picked appliance close after this long (longer than writing a question takes)
-ASK_ABOUT = re.compile(r"^(?:About|Om|Laitteesta) [^\n]{1,120}?: ")      # how the box of an appliance begins its messages
+ASK_ABOUT = re.compile(r"^(?:About|Om|Laitteesta) ([^\n]{1,120}?): ")      # how the box of an appliance begins its messages
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
 THERMAL_EVERY_S = 600   # how often the temperature series of fridges and freezers are read again
 CHOICES = 3             # one-tap names offered for an unknown event
@@ -3797,11 +3797,13 @@ class NilmRuntime:
         self.ask = {"state": "reading", "kind": None, "answer": "", "name": ""}
         self._report_offer = None
         self._ask_pending = text
-        app = self.editing.get("name") if ASK_ABOUT.match(text) else None        # the box in an appliance's details
+        asked = ASK_ABOUT.match(text)
+        sug = asked.group(1) if asked and asked.group(1) in self.testable_names() else None      # the box of a suggested tile: it is about that one
+        app = sug or (self.editing.get("name") if asked else None)        # the box in an appliance's details
         self._ask_for = f"app:{app}" if app else self.subject_key()
         self._write_naming()
-        about = await self.hass.async_add_executor_job(self.appliance_facts, app) if app else None
-        if app:
+        about = await self.hass.async_add_executor_job(self.appliance_facts, app) if app and not sug else None
+        if app and not sug:
             self.async_edit()           # its details stay open while they are talked about
         ev = None if app else self.unknown_event(self.naming.get("cycle_id"))
         facts = None
@@ -3836,7 +3838,7 @@ class NilmRuntime:
                     self.hass, entity, sentence, sorted(self.appliances()), facts,
                     devices=known, remembered=told, last=chat_mod.Chats.shown_to_ai(thread), context=context or None,
                     results=results or None, rejected=list(thread.get("rejected") or []), allowed=allowed, can_look=can_look,
-                    about=about, testable=self.testable_names())
+                    about=about, testable=[sug] if sug else self.testable_names())
                 wanted = (got or {}).get("lookups") or []
                 if got and wanted and can_look:
                     carried += list(got.get("facts") or []) + [i["b"] for i in got.get("items") or [] if i["do"] == "remember"]
@@ -4098,8 +4100,9 @@ class NilmRuntime:
 
     async def async_ask_new(self) -> None:
         """A new question: forget the conversation so far and empty the box."""
-        app = self.editing.get("name")
-        if app and ASK_ABOUT.match(self.ask_text.strip() + " "):       # the box in an appliance's details says so first
+        asked = ASK_ABOUT.match(self.ask_text.strip() + " ")
+        app = asked.group(1) if asked and asked.group(1) in self.testable_names() else self.editing.get("name")
+        if app and asked:       # the box in an appliance's (or a suggestion's) details says so first
             self.chats.clear(self.chats.about(app, _now()))
             await self._save_chats()
         elif self.naming.get("cycle_id") is not None:
