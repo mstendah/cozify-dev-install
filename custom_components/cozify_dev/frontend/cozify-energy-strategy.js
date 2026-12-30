@@ -115,7 +115,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     d1_always: "Always on", d1_always_w: "{0} W", d1_always_year: "about {0} kWh a year", d1_always_cost: "about {0} kWh and {1} a year",
     d1_car: "Car charging", d1_car_pct: "{0} % of your energy", d1_car_atleast: "at least {0} % of your energy", d1_car_none: "none seen",
     d1_heavy: "Days with heavy heating", d1_heavy_val: "{0} of {1} days", d1_ident: "Identified so far", d1_ident_val: "{0} %", d1_est: "estimated",
-    d1_next: "Next best step", d1_step_always_on: "Confirm what is always on", d1_step_teach: "Name what the learning asks about",
+    d1_next: "Next best step", d1_step_always_on: "Confirm what is always on", d1_step_check: "Check a suggestion: {0}, probably your {1}", d1_step_check_more: "and {0} more", d1_step_test: "Test running: {0}", d1_step_teach: "Name what the learning asks about",
     d1_step_plug: "Add a smart plug to your biggest appliance", d1_step_wait: "Keep going: it gets better every day", d1_step_done: "Nothing needed. You are all set.", d1_step_turnon: "Teach an appliance by turning it on", pg_title: "{0} % of your energy identified", pg_measured: "Measured", pg_recognised: "Recognised", pg_always: "Always on, confirmed", pg_learning: "Still learning", pg_learning_sub: "A figure shows here once there is enough to be sure.", pg_gain: "about {0} kWh a day", pg_go: "Go",
     ao_title: "Always on", ao_sub: "Things that use electricity all the time. Confirm, correct or remove each one.", ao_sub_short: "Things that use electricity all the time. Confirm all, or open the details to correct or remove one.", ao_confirm: "Confirm", ao_remove: "Remove",
     ao_add: "Add something that is always on", ao_name: "What is it?", ao_watts: "Watts (optional)", ao_save: "Add", ao_cancel: "Cancel",
@@ -228,7 +228,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     d1_always: "Alltid på", d1_always_w: "{0} W", d1_always_year: "ca {0} kWh per år", d1_always_cost: "ca {0} kWh och {1} per år",
     d1_car: "Billaddning", d1_car_pct: "{0} % av din energi", d1_car_atleast: "minst {0} % av din energi", d1_car_none: "ingen sedd",
     d1_heavy: "Dagar med kraftig uppvärmning", d1_heavy_val: "{0} av {1} dagar", d1_ident: "Identifierat hittills", d1_ident_val: "{0} %", d1_est: "uppskattat",
-    d1_next: "Nästa bästa steg", d1_step_always_on: "Bekräfta vad som alltid är på", d1_step_teach: "Namnge det inlärningen frågar om",
+    d1_next: "Nästa bästa steg", d1_step_always_on: "Bekräfta vad som alltid är på", d1_step_check: "Kontrollera ett förslag: {0}, troligen din {1}", d1_step_check_more: "och {0} till", d1_step_test: "Test pågår: {0}", d1_step_teach: "Namnge det inlärningen frågar om",
     d1_step_plug: "Lägg till ett smart uttag på din största apparat", d1_step_wait: "Fortsätt: det blir bättre varje dag", d1_step_done: "Inget behövs. Allt är klart.", d1_step_turnon: "Lär en apparat genom att slå på den", pg_title: "{0} % av din energi identifierad", pg_measured: "Mätt", pg_recognised: "Igenkänd", pg_always: "Alltid på, bekräftad", pg_learning: "Lär sig fortfarande", pg_learning_sub: "Siffran visas här när det finns nog för att vara säker.", pg_gain: "ungefär {0} kWh per dag", pg_go: "Gå dit",
     ao_title: "Alltid på", ao_sub: "Saker som använder el hela tiden. Bekräfta, ändra eller ta bort var och en.", ao_sub_short: "Saker som använder el hela tiden. Bekräfta alla, eller öppna detaljerna för att ändra eller ta bort en.", ao_confirm: "Bekräfta", ao_remove: "Ta bort",
     ao_add: "Lägg till något som alltid är på", ao_name: "Vad är det?", ao_watts: "Watt (valfritt)", ao_save: "Lägg till", ao_cancel: "Avbryt",
@@ -343,7 +343,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     d1_always: "Aina päällä", d1_always_w: "{0} W", d1_always_year: "noin {0} kWh vuodessa", d1_always_cost: "noin {0} kWh ja {1} vuodessa",
     d1_car: "Auton lataus", d1_car_pct: "{0} % energiastasi", d1_car_atleast: "vähintään {0} % energiastasi", d1_car_none: "ei havaittu",
     d1_heavy: "Voimakkaan lämmityksen päivät", d1_heavy_val: "{0} / {1} päivää", d1_ident: "Tunnistettu toistaiseksi", d1_ident_val: "{0} %", d1_est: "arvio",
-    d1_next: "Paras seuraava askel", d1_step_always_on: "Vahvista, mikä on aina päällä", d1_step_teach: "Nimeä se, mitä oppiminen kysyy",
+    d1_next: "Paras seuraava askel", d1_step_always_on: "Vahvista, mikä on aina päällä", d1_step_check: "Tarkista ehdotus: {0}, luultavasti {1}", d1_step_check_more: "ja {0} muuta", d1_step_test: "Testi käynnissä: {0}", d1_step_teach: "Nimeä se, mitä oppiminen kysyy",
     d1_step_plug: "Lisää älypistorasia suurimpaan laitteeseesi", d1_step_wait: "Jatka: paranee joka päivä", d1_step_done: "Mitään ei tarvita. Kaikki valmista.", d1_step_turnon: "Opeta laite käynnistämällä se", pg_title: "{0} % energiastasi tunnistettu", pg_measured: "Mitattu", pg_recognised: "Tunnistettu", pg_always: "Aina päällä, vahvistettu", pg_learning: "Oppii vielä", pg_learning_sub: "Luku näkyy tässä, kun tietoa on riittävästi.", pg_gain: "noin {0} kWh päivässä", pg_go: "Siirry",
     ao_title: "Aina päällä", ao_sub: "Asiat, jotka käyttävät sähköä koko ajan. Vahvista, korjaa tai poista kukin.", ao_sub_short: "Asiat, jotka käyttävät sähköä koko ajan. Vahvista kaikki tai avaa tiedot korjataksesi tai poistaaksesi yhden.", ao_confirm: "Vahvista", ao_remove: "Poista",
     ao_add: "Lisää jotain, mikä on aina päällä", ao_name: "Mikä se on?", ao_watts: "Watteja (valinnainen)", ao_save: "Lisää", ao_cancel: "Peruuta",
@@ -924,7 +924,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     : [{ type: "markdown", content: T(l, "none_named") }];
   const dayone = m.entry_id ? [{ type: `custom:${TYPE}-dayone-card`, entry_id: m.entry_id, comma, grid_options: { columns: "full", rows: "auto" },
     labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^(d1_|ao_|sh_|cq_maybe$|pg_gain$)/.test(k)).map((k) => [k.replace(/^d1_|^pg_/, ""), T(l, k)])) }] : [];
-  const progressLabels = Object.fromEntries(Object.keys(STR.en).filter((k) => /^(pg_|d1_step_|d1_next$)/.test(k)).map((k) => [k.replace(/^pg_/, "").replace(/^d1_/, ""), T(l, k)]));
+  const progressLabels = Object.fromEntries(Object.keys(STR.en).filter((k) => /^(pg_|d1_step_|d1_next$|cq_kt_)/.test(k)).map((k) => [k.replace(/^pg_/, "").replace(/^d1_/, ""), T(l, k)]));
   const progress = (compact) => m.entry_id ? [{ type: `custom:${TYPE}-progress-card`, entry_id: m.entry_id, comma, compact, grid_options: { columns: "full", rows: "auto" }, labels: progressLabels }] : [];
   const eurosCard = m.entry_id ? [{ type: `custom:${TYPE}-euros-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
     labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^eu_/.test(k)).map((k) => [k.replace(/^eu_/, ""), T(l, k)])) }] : [];
@@ -993,9 +993,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     const unnamed = list;
     if (m.tell && e.nilm_pick) more.unshift({ type: `custom:${TYPE}-report-card`, entry_id: m.entry_id, entities: { pick: e.nilm_pick }, grid_options: { columns: "full", rows: "auto" } });
     if (m.tell) more.unshift({ type: `custom:${TYPE}-tell-card`, entry_id: m.entry_id, dec: DEC, grid_options: { columns: "full", rows: "auto" } });
-    // the saved-appliance question ("I think this small load is your Freezer. Right?") is a card of its own right under the question
-    const cooling = m.tell && m.entry_id ? [{ type: `custom:${TYPE}-cooling-question-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" }, dec: DEC, loc: l === "sv" ? "sv-SE" : l === "fi" ? "fi-FI" : "en-GB",
-      labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^cq_/.test(k)).map((k) => [k, T(l, k)])) }] : [];
+    // the saved-appliance question lives in one place: under the suggested tile on Appliances; Teach only points to it (the next step in the progress card)
     if (m.tell) more.unshift({ type: `custom:${TYPE}-turnon-card`, entry_id: m.entry_id, grid_options: { columns: "full", rows: "auto" },
       labels: Object.fromEntries(Object.keys(STR.en).filter((k) => /^to_/.test(k)).map((k) => [k.replace(/^to_/, ""), T(l, k)])) });
     const first = e.nilm_unknown && e.nilm_pick ? [{ type: `custom:${TYPE}-first-card`, grid_options: { columns: "full", rows: "auto" }, lang: l, dec: DEC,
@@ -1009,7 +1007,7 @@ function luxAppliancesView(m, e, l, hass, sankey, part) {
     const recent = e.nilm_pick && m.entry_id ? [{ type: `custom:${TYPE}-fold-card`, grid_options: { columns: "full", rows: "auto" }, label: T(l, "fq_recent"), desc: T(l, "fq_recent_d"), icon: "mdi:history",
       cards: [{ type: `custom:${TYPE}-teachings-card`, entry_id: m.entry_id, lang: l, entities: { pick: e.nilm_pick }, labels: teachLabels(l), inFold: true, grid_options: { columns: "full", rows: "auto" } }] }] : [];
     if (unnamed.length && first[0] && first[0].type) first[0].listBelow = true;
-    const cards = [...(m.tell ? progress(false) : []), ...cooling, ...unnamed, ...first, ...recent,
+    const cards = [...(m.tell ? progress(false) : []), ...unnamed, ...first, ...recent,
       ...(more.length ? [{ type: `custom:${TYPE}-fold-card`, grid_options: { columns: "full", rows: "auto" }, label: T(l, "fq_more"), icon: "mdi:school-outline", desc: T(l, "fq_more_d"), cards: more }] : [])];
     return { title: T(l, "teach"), path: "teach", type: "sections", max_columns: 2, sections: [{ type: "grid", column_span: 2, cards }] };
   }
@@ -3009,6 +3007,9 @@ if (!customElements.get(`${TYPE}-pairing-card`)) customElements.define(`${TYPE}-
 // --- What we already know about your home, and the always-on list (one card on Appliances) --------------------------
 const DAYONE_WS = `${DOMAIN}/energy_dayone`;
 const AO_KEY = "cozify_open_always_on";
+const SUG_KEY = "cozify_open_suggestion";
+const SUG_FLAG_SET = (key) => { try { sessionStorage.setItem(SUG_KEY, JSON.stringify({ key, at: Date.now() })); } catch (err) { /* private mode */ } };
+const SUG_FLAG_GET = () => { try { const v = JSON.parse(sessionStorage.getItem(SUG_KEY) || "null"); sessionStorage.removeItem(SUG_KEY); return v && Date.now() - v.at < 60000 ? v.key : null; } catch (err) { return null; } };
 const AO_FLAG_SET = () => { try { sessionStorage.setItem(AO_KEY, String(Date.now())); } catch (err) { /* private mode */ } };
 const AO_FLAG_GET = () => { try { const v = Number(sessionStorage.getItem(AO_KEY)); if (v) sessionStorage.removeItem(AO_KEY); return v > 0 && Date.now() - v < 60000; } catch (err) { return false; } };
 const SHARE_WS = `${DOMAIN}/energy_share`;
@@ -3160,6 +3161,8 @@ class CozifyProgressCard extends HTMLElement {
   async _load() {
     try { this._s.data = await this._hass.callWS({ type: DAYONE_WS, entry_id: this._config.entry_id, op: "state" }); this._s.err = false; }
     catch (err) { this._s.err = true; }
+    try { const t = await this._hass.callWS({ type: BOOST_WS, entry_id: this._config.entry_id, op: "state" }); this._s.test = t && ["waiting", "ready", "watching", "holding"].includes(t.state) ? t : null; }
+    catch (err) { this._s.test = null; }
     this._render();
   }
   _go(path) {
@@ -3188,16 +3191,26 @@ class CozifyProgressCard extends HTMLElement {
     const legend = pg && !this._config.compact ? `<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:12px;opacity:.8">` +
       [["measured", "measured"], ["recognised", "recognised"], ["always_on", "always"]].map(([k, lk]) =>
         `<span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:rgb(${COL[k]});margin-right:5px"></span>${hhEsc(f(lk))} ${pct[k]} %</span>`).join("") + `</div>` : "";
-    const step = pic && pic.ready && pic.next;
-    const goes = step === "always_on" ? "appliances" : step === "teach" || step === "turnon" ? "teach" : "";
+    let step = pic && pic.ready && pic.next;
+    // a small load the meter shows that may be a fridge or a freezer is a suggestion: its card is under its tile on Appliances. Here it is only the next step
+    // (when it is worth more than the step that would be shown, by gain as always), or one line while its test runs.
+    const rows = ((d.always_on && d.always_on.rows) || []).filter((r) => r.source === "meter" && r.found && r.state === "proposed");
+    const sug = rows[0], test = this._s.test, gainS = sug && sug.watts ? sug.watts * 24 / 1000 : 0;
+    let line = null, flag = null;
+    if (test && test.name) { line = f("step_test", test.name); flag = test.key; }
+    else if (sug && (pic && pic.next_gain != null ? pic.next_gain <= gainS : step !== "always_on")) {
+      line = f("step_check", sug.name, f("cq_kt_" + sug.found.kind) === "cq_kt_" + sug.found.kind ? "" : f("cq_kt_" + sug.found.kind)) + (rows.length > 1 ? " " + f("step_check_more", rows.length - 1) : ""); flag = sug.key;
+    }
+    if (line) step = "suggestion";
+    const goes = step === "always_on" || step === "suggestion" ? "appliances" : step === "teach" || step === "turnon" ? "teach" : "";
     const next = step && !this._config.compact ? `<div style="margin-top:12px;font-size:12px;opacity:.7">${hhEsc(f("next"))}</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">` +
-      `<div style="font-size:14px;flex:1;min-width:160px">${hhEsc(f("step_" + step))}${pic.next_gain != null ? ` <span style="opacity:.7">· ${hhEsc(f("gain", num(pic.next_gain)))}</span>` : ""}</div>` +
+      `<div style="font-size:14px;flex:1;min-width:160px">${hhEsc(line || f("step_" + step))}${!line && pic.next_gain != null ? ` <span style="opacity:.7">· ${hhEsc(f("gain", num(pic.next_gain)))}</span>` : ""}</div>` +
       (goes ? `<div role="button" tabindex="0" data-go="${goes}" style="cursor:pointer;padding:9px 16px;border-radius:12px;font-size:14px;min-height:22px;border:1px solid rgba(100,181,246,0.95);background:rgba(255,255,255,0.04);color:var(--primary-text-color)">${hhEsc(f("go"))}</div>` : "") + `</div>` : "";
     this.innerHTML = `<ha-card style="padding:14px 16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
       `<div style="display:flex;align-items:center;gap:10px"><ha-icon icon="mdi:progress-check" style="color:rgb(129,199,132);flex:none"></ha-icon>` +
       `<div style="flex:1;min-width:0"><div style="font-size:${this._config.compact ? 15 : 17}px;font-weight:500">${hhEsc(head)}</div>` +
       (pg ? "" : `<div style="font-size:12px;opacity:.7">${hhEsc(f("learning_sub"))}</div>`) + `</div></div>` + bar + legend + next + `</ha-card>`;
-    this.querySelectorAll("[data-go]").forEach((el) => { const go = () => { if (step === "always_on") AO_FLAG_SET(); this._go(el.getAttribute("data-go")); }; el.addEventListener("click", go); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }); });
+    this.querySelectorAll("[data-go]").forEach((el) => { const go = () => { if (step === "always_on") AO_FLAG_SET(); if (step === "suggestion") SUG_FLAG_SET(flag); this._go(el.getAttribute("data-go")); }; el.addEventListener("click", go); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); go(); } }); });
   }
 }
 if (!customElements.get(`${TYPE}-progress-card`)) customElements.define(`${TYPE}-progress-card`, CozifyProgressCard);
@@ -3272,7 +3285,9 @@ class CozifyFirstQuestionCard extends HTMLElement {
       this._ai.mode = home ? "home" : "question";
       this._ai.hass = h;
     }
-    this._frame.alone.hidden = !c.ai || !!best;
+    // one AI box on the page: while a group's panel is open (it has its own box, saying what it is about) the general one is not drawn
+    const panelOpen = !!(c.listBelow && pick && pick.state && !["–", "unavailable", "unknown"].includes(pick.state));
+    this._frame.alone.hidden = !c.ai || !!best || panelOpen;
     this.querySelector("ha-card").style.display = html ? "" : "none";      // not the hidden attribute: ha-card sets its own display and would stay drawn as an empty bar
     const key = (html + "|" + bottom).replace(/\s+/g, " ");
     if (key === this._last) return;
@@ -3547,6 +3562,8 @@ class CozifyTilesCard extends HTMLElement {
       const rows = ((d && d.always_on && d.always_on.rows) || []).filter((r) => r.source === "meter" && r.found && r.state === "proposed");
       this._sug = rows.map((r) => ({ key: r.key, name: r.name, kind: r.found.kind }));
       if (this._sugKey && !this._sug.some((x) => x.key === this._sugKey)) this._sugKey = null;
+      const want = SUG_FLAG_GET();        // sent here from the Teach next step: the tile's panel opens
+      if (want && this._sug.some((x) => x.key === want)) { this._sugKey = want; this._reveal(); }
     } catch (err) { /* no suggestion tiles when they cannot be read */ }
     this._paint();
     clearTimeout(this._sugT); this._sugT = setTimeout(() => this._loadSug(), 60000);
