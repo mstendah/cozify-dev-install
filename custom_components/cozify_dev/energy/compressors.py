@@ -116,10 +116,25 @@ def evidence(kind: str, model: dict | None, k: dict, score: float, less: bool, p
     return out
 
 
+def matches_anchor(anchor: dict, cyc: dict, phases: int) -> bool:
+    """The same cycle as one shown before: the same phase and about the same step and rhythm."""
+    if not anchor:
+        return False
+    ph = _phase_number(cyc.get("phase")) if phases > 1 else None
+    close = lambda a, b, tol: bool(a) and bool(b) and abs(float(a) - float(b)) <= tol * max(float(a), float(b))     # noqa: E731
+    return (anchor.get("phase") == ph and close(anchor.get("step_w"), cyc.get("step_w"), 0.2)
+            and close(anchor.get("period_min"), cyc.get("period_min"), 0.15) and close(anchor.get("on_min"), cyc.get("on_min"), 0.25))
+
+
 def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, str], dict | None],
-              taken: set[str], rhythms: list[dict] | None = None, phases: int = 1) -> list[dict]:
+              taken: set[str], rhythms: list[dict] | None = None, phases: int = 1, anchors: dict | None = None,
+              diag: dict | None = None) -> list[dict]:
     """Rows for the always-on list: {"key", "kind", "name", "label", "watts", "low", "high", "state", "source"}.
-    items: the household list; cycles: what smallcycles.detect found; taken: names that already have events or a meter."""
+    items: the household list; cycles: what smallcycles.detect found; taken: names that already have events or a meter.
+    anchors: {name: the cycle shown for it before}: it keeps that cycle while it is still found. diag (filled in): per item of the
+    list, why it has a row or not, and its best scores, so that a missing suggestion is never silent."""
+    diag = diag if diag is not None else {}
+    diag.clear()
     want = []
     by_name = {(i.get("name") or "").strip(): i for i in items}
     for i in items:
@@ -132,21 +147,38 @@ def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, 
         if kind:
             want.append((name, kind, model))
     if not want or not cycles:
+        for name, kind, _m in want:
+            diag[name] = {"kind": kind, "why": "no small cycle found yet", "scores": []}
         return []
     # a fridge with its own temperature sensor is already counted from the sensor: the cycle that runs at the sensor's
     # rhythm is that fridge, and no other appliance of the list gets it (this is what tells a fridge from a wine cooler)
     mine = sensor_cycles(rhythms or [], cycles)
     cyc = [c for c in cycles if c not in mine]
+    # An appliance that was proposed before keeps its cycle while that same cycle is still found: a cycle found later (a rival
+    # or a new one on another phase) neither takes it nor blocks it. Only what has no such history is chosen below.
+    held: list[tuple[tuple, dict]] = []
+    for w in list(want):
+        a = (anchors or {}).get(w[0])
+        found = next((c for c in cyc if matches_anchor(a, c, phases)), None) if a and w[1] != "fridge" else None
+        if found is not None:
+            held.append((w, found))
+            want.remove(w)
+            cyc = [c for c in cyc if c is not found]
+            diag[w[0]] = {"kind": w[1], "why": "kept: the cycle shown before is still found", "scores": [round(_score(w[1], w[2], found), 2)]}
     skip = len(mine)                    # that many fridges of the list are the sensor's: counted already, not proposed again
     keep = []
     for w in want:
         if w[1] == "fridge" and skip > 0:
             skip -= 1
+            diag[w[0]] = {"kind": w[1], "why": "counted from its own temperature sensor", "scores": []}
             continue
         keep.append(w)
     want = keep
+    rows = [_row(w, k, by_name, phases, score=_score(w[1], w[2], k)) for w, k in held]
     if not cyc or not want:
-        return []
+        for name, kind, _m in want:
+            diag[name] = {"kind": kind, "why": "no cycle left for it", "scores": []}
+        return rows
     table = [[_score(k, m, c) for c in cyc] for _, k, m in want]
     # each appliance gets its own cycle: the assignment with the highest total (at most 6 appliances are tried)
     best, best_sum = (), -1.0
@@ -162,31 +194,46 @@ def proposals(items: list[dict], cycles: list[dict], find_model: Callable[[str, 
         c1, c2 = best[a1], best[a2]
         if table[a1][c1] + table[a2][c2] - (table[a1][c2] + table[a2][c1]) < AMBIGUOUS:
             unsure |= {a1, a2}
-    rows = []
+    for a, (name, kind, _m) in enumerate(want):
+        top = sorted(table[a], reverse=True)[:2]
+        diag[name] = {"kind": kind, "scores": [round(x, 2) for x in top], "why": ""}
     for a, c in enumerate(best):
-        if a in unsure:
-            continue
         name, kind, model = want[a]
         score = table[a][c]
-        rivals = [table[a][o] for o in range(n) if o != c and o not in best]    # a cycle another appliance got is no rival
-        if score < MIN_SCORE or (rivals and max(rivals) >= score - AMBIGUOUS and max(rivals) >= MIN_SCORE):
+        if a in unsure:
+            diag[name]["why"] = "another appliance of the list fits its cycle about as well (swap)"
             continue
+        if score < MIN_SCORE:
+            diag[name]["why"] = "its best cycle is outside the usual range"
+            continue
+        rivals = [table[a][o] for o in range(n) if o != c and o not in best]    # a cycle another appliance got is no rival
+        close = bool(rivals) and max(rivals) >= score - AMBIGUOUS and max(rivals) >= MIN_SCORE
         k = cyc[c]
-        exp = expected_w(kind, model)
         similar = [want[o][0] for o in range(len(want)) if o != a and table[o][c] >= MIN_SCORE]      # fits this cycle too
-        line = f"{name}: found in your meter, a small load that runs about {k['on_min']} minutes of every {k['period_min']}, about {round(k['avg_w'])} W on average"
-        if exp:
-            line += f" (the maker's figure for this model is about {round(exp)} W)"
-        less = kind == "wine_cooler" and not exp
-        rows.append({"key": f"cycle:{re.sub(r'[^a-z0-9]+', '_', name.casefold()).strip('_')[:40]}", "kind": "fridge_freezer",
-                     "name": name, "label": ("Possibly: " if less else "Probably: ") + line + ".",
-                     "found": {"on_min": k["on_min"], "period_min": k["period_min"], "avg_w": round(k["avg_w"]),
-                               "maker_w": round(exp) if exp else None, "model": " ".join(
-                                   x for x in ((model or {}).get("brand"), (model or {}).get("model")) if x) or None,
-                               "less_sure": less, "step_w": k["step_w"], "starts": k.get("starts"),
-                               "brand": by_name.get(name, {}).get("brand") or None,
-                               "model_name": by_name.get(name, {}).get("model") or None,
-                               "type": by_name.get(name, {}).get("type") or None,
-                               **evidence(kind, model, k, score, less, phases, similar)}, "watts": round(k["avg_w"], 1),
-                     "low": None, "high": None, "state": "proposed", "source": "meter"})
+        # two cycles fit about equally: the better fit is proposed, honestly as "possibly" (the owner's yes decides), not dropped
+        rows.append(_row(want[a], k, by_name, phases, similar=similar, score=score, tie=close))
+        diag[name]["why"] = "proposed as possibly: two cycles fit about equally" if close else "proposed"
     return rows
+
+
+def _row(w: tuple, k: dict, by_name: dict, phases: int, similar=None, score: float | None = None, tie: bool = False) -> dict:
+    """The proposed row of an appliance of the list for the cycle k."""
+    name, kind, model = w
+    similar = similar or []
+    exp = expected_w(kind, model)
+    line = (f"{name}: found in your meter, a small load that runs about {k['on_min']} minutes of every {k['period_min']}, "
+            f"about {round(k['avg_w'])} W on average")
+    if exp:
+        line += f" (the maker's figure for this model is about {round(exp)} W)"
+    less = (kind == "wine_cooler" and not exp) or tie
+    return {"key": f"cycle:{re.sub(r'[^a-z0-9]+', '_', name.casefold()).strip('_')[:40]}", "kind": "fridge_freezer",
+            "name": name, "label": ("Possibly: " if less else "Probably: ") + line + ".",
+            "found": {"on_min": k["on_min"], "period_min": k["period_min"], "avg_w": round(k["avg_w"]),
+                      "maker_w": round(exp) if exp else None, "model": " ".join(
+                          x for x in ((model or {}).get("brand"), (model or {}).get("model")) if x) or None,
+                      "less_sure": less, "step_w": k["step_w"], "starts": k.get("starts"),
+                      "brand": by_name.get(name, {}).get("brand") or None,
+                      "model_name": by_name.get(name, {}).get("model") or None,
+                      "type": by_name.get(name, {}).get("type") or None,
+                      **evidence(kind, model, k, score, less, phases, similar)}, "watts": round(k["avg_w"], 1),
+            "low": None, "high": None, "state": "proposed", "source": "meter"}

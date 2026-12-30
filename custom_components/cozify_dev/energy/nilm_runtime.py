@@ -63,6 +63,8 @@ NOTE_SMALL_CYCLES = "small_cycles"
 NOTE_ANNOUNCED = "announced"      # the runs the owner announced and how each turned out (announce.py)
 SMALL_CYCLES_DAYS = 3
 SMALL_CYCLES_EVERY_S = 20 * 3600
+COOLING_SEEN_KEEP_S = 7 * 86400     # a suggestion shown for a cycle is kept this long while that cycle is found, whatever else is found
+NOTE_COOLING_SEEN = "cooling_seen"
 SMALL_CYCLES_KEEP_S = 7 * 86400      # cycles found before are kept this long when a newer search finds none
 IDLE_HISTORY_DAYS = 10
 # words of a charger's or a car's name that say nothing about which car it is
@@ -283,6 +285,11 @@ class NilmRuntime:
         self._floor_est: float | None = None         # the level worked out from the recorded hours, until the meter's own is known
         self._small_note = ""                         # how the last search for small cycles went (shown in the status)
         self._small_found_at = 0.0
+        self._searched_at = 0.0                         # when a search for small cycles last RAN (the "at" of the status is shifted to retry soon)
+        self._cooling_seen: dict[str, dict] = {}        # name -> {"anchor": the cycle shown for it, "at": when it was last found}
+        self._cooling_seen_saved: dict = {}
+        self._cooling_diag: dict = {}                   # per cooling item of the household list: why it has a row or not
+        self._ao_saved: dict = {}                       # the saved always-on answers as last read (status only)
         self._boost_keep: dict | None = None            # the row of the test that is going on, kept until it ends
         self._small_cycles: list[dict] = []           # steady 15-100 W cycles found in the phase power (nilm/smallcycles.py)
         self._ao_rows: list[dict] | None = None      # the always-on rows, made in the background: a state never reads the store
@@ -307,7 +314,10 @@ class NilmRuntime:
         self.idle_watch.load(store.note(NOTE_IDLE_WATCH))
         kept = store.note(NOTE_SMALL_CYCLES) or {}
         self._small_at = float(kept.get("at") or 0.0)
-        self._small_found_at = float(kept.get("found_at") or kept.get("at") or 0.0)     # when a search last found something
+        self._small_found_at = float(kept.get("found_at") or kept.get("at") or 0.0)
+        seen = store.note(NOTE_COOLING_SEEN) or {}
+        self._cooling_seen = {n: v for n, v in seen.items() if isinstance(v, dict) and isinstance(v.get("anchor"), dict)} if isinstance(seen, dict) else {}
+        self._cooling_seen_saved = {n: dict(v) for n, v in self._cooling_seen.items()}     # when a search last found something
         self._small_cycles = [c for c in kept.get("cycles") or [] if isinstance(c, dict)]
         if kept.get("v") != smallcycles.DETECTOR_VERSION:      # found by an older detector: search again at the start
             self._small_cycles, self._small_at = [], 0.0
@@ -1661,9 +1671,15 @@ class NilmRuntime:
             "household": household.summary(self.entry.options),
             "model_loaded": self.engine.model is not None,
             "last_history": self.last_history,
-            "small_cycles": {"at": round(self._small_at), "inputs": len(self.meter.power), "note": self._small_note,
-                             "found": [{k: c.get(k) for k in ("phase", "step_w", "period_min", "on_min")}
-                                       for c in self._small_cycles[:8]]},
+            "small_cycles": {"at": round(self._small_at), "searched_at": round(self._searched_at), "found_at": round(self._small_found_at),
+                             "inputs": len(self.meter.power), "note": self._small_note,
+                             "found": [{k: (round(c[k], 2) if isinstance(c.get(k), float) else c.get(k))
+                                        for k in ("phase", "step_w", "period_min", "on_min", "avg_w", "regular", "seen") if k in c}
+                                       for c in self._small_cycles[:8]],
+                             "rhythms": getattr(self, "_rhythms", []),
+                             "cooling": {n: {**d, "saved": (self._ao_saved.get(self._cooling_key(n)) or {}).get("state"),
+                                             "shown_before": n in self._cooling_seen}
+                                         for n, d in self._cooling_diag.items()}},
             "history_running": self.history_running,
             "charging": self.meters.charging_explained(3),
         }
@@ -2346,6 +2362,10 @@ class NilmRuntime:
             rows.append(keep)
         return rows
 
+    @staticmethod
+    def _cooling_key(name: str) -> str:
+        return f"cycle:{re.sub(r'[^a-z0-9]+', '_', name.casefold()).strip('_')[:40]}"
+
     def _cooling_rows(self, measured: set[str]) -> list[dict]:
         """Rows for the household's fridge, freezer and wine cooler that have no events or meter of their own: the small
         cycle in the meter that fits each (memory only)."""
@@ -2354,8 +2374,27 @@ class NilmRuntime:
         from .nilm.signatures import find_model
         taken = set(measured) | {sig.name for sig in self.engine.library.sigs if sig.source == "personal"}
         rhythms = [r for v in self.thermal.values() if (r := compressors.rhythm_of(v.get("runs") or []))]
-        return compressors.proposals(appliance_list.described(self.entry.options), self._small_cycles, find_model, taken,
-                                     rhythms, phases=len(self.meter.power or []))
+        self._rhythms = rhythms
+        now = _now()
+        anchors = {n: v["anchor"] for n, v in self._cooling_seen.items() if now - float(v.get("at") or 0) < COOLING_SEEN_KEEP_S}
+        diag: dict = {}
+        rows = compressors.proposals(appliance_list.described(self.entry.options), self._small_cycles, find_model, taken,
+                                     rhythms, phases=len(self.meter.power or []), anchors=anchors, diag=diag)
+        self._cooling_diag = diag
+        for r in rows:                                  # what is shown now is remembered: its cycle is its own while it is found
+            f = r["found"]
+            self._cooling_seen[r["name"]] = {"anchor": {"phase": f.get("phase"), "step_w": f.get("step_w"), "period_min": f["period_min"],
+                                                        "on_min": f["on_min"]}, "at": now}
+        for n in [n for n, v in self._cooling_seen.items() if now - float(v.get("at") or 0) >= COOLING_SEEN_KEEP_S]:
+            del self._cooling_seen[n]
+        return rows
+
+    async def _async_save_cooling_seen(self) -> None:
+        """What was shown is kept over a restart (written only when it changed: the time moves, so only a new or gone name counts)."""
+        if {n: v["anchor"] for n, v in self._cooling_seen.items()} == {n: v["anchor"] for n, v in self._cooling_seen_saved.items()}:
+            return
+        self._cooling_seen_saved = {n: dict(v) for n, v in self._cooling_seen.items()}
+        await self.hass.async_add_executor_job(self.store.set_note, NOTE_COOLING_SEEN, dict(self._cooling_seen))
 
     async def async_find_small_cycles(self, force: bool = False) -> None:
         """Look for the small steady cycles of cooling appliances in the phase power of the last days (once a day: the
@@ -2367,6 +2406,7 @@ class NilmRuntime:
         if not ids or "recorder" not in self.hass.config.components:
             return
         self._small_at = now
+        self._searched_at = now
         end = dt_util.utcnow()
         try:
             states = await self._async_states(end - timedelta(days=SMALL_CYCLES_DAYS), end, ids)
@@ -2394,7 +2434,9 @@ class NilmRuntime:
         if not self._small_cycles:
             self._small_at = now - SMALL_CYCLES_EVERY_S + 3600
         saved = await self.hass.async_add_executor_job(self.store.note, "always_on")
+        self._ao_saved = dict(saved or {})
         self._ao_rows = self._make_always_on_rows(saved or {})
+        await self._async_save_cooling_seen()
 
     @staticmethod
     def _preload_files() -> None:
@@ -2415,7 +2457,9 @@ class NilmRuntime:
         saved = await self.hass.async_add_executor_job(self.store.note, "always_on")
         kept = await self.hass.async_add_executor_job(self.store.note, "day_one")
         self._floor_est = (((kept or {}).get("picture") or {}).get("always_on") or {}).get("watts")
+        self._ao_saved = dict(saved or {})
         self._ao_rows = self._make_always_on_rows(saved or {})
+        await self._async_save_cooling_seen()
 
     def always_on_floor(self) -> float | None:
         """The one always-on level: the measured floor, or (only until it is known) the estimate from the recorded hours."""
