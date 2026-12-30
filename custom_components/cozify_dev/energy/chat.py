@@ -233,27 +233,6 @@ def _plain_fact(text: str) -> str:
     return re.sub(r"[^\w]+", " ", text.casefold()).strip()          # punctuation and spacing do not make a different fact
 
 
-def _fact_words(text: str) -> set[str]:
-    """The words of a fact that carry meaning for comparing two wordings: numbers and words longer than two letters."""
-    return {w for w in _plain_fact(text).split() if len(w) > 2 or w.isdigit()}
-
-
-def one_per_statement(facts: list[str], now: float | None = None, tz=None) -> list[str]:
-    """The facts of one message with a repeated statement left out. The AI can hand the same sentence back twice, once
-    plain and once with its time; the owner said it once, so one fact is kept: the one with the time. Only a plain fact
-    whose words are nearly all in a timed fact of the same message is dropped; anything else is kept as it is."""
-    parsed = [parse_fact(f, now, tz) for f in facts]
-    timed = [_fact_words(p["text"]) for p in parsed if p and (p["from"] is not None or p["to"] is not None)]
-    out: list[str] = []
-    for raw, p in zip(facts, parsed):
-        if p and p["from"] is None and p["to"] is None and not p.get("unclear"):
-            mine = _fact_words(p["text"])
-            if mine and any(other and len(mine & other) / min(len(mine), len(other)) >= 0.75 for other in timed):
-                continue
-        out.append(raw)
-    return out
-
-
 class Memory:
     """The facts the owner has told the chat."""
 
