@@ -44,6 +44,7 @@ from .nilm.signatures import BUILT_IN_GUESSES, active_lines, bucket_of, even_spl
 from .nilm.store import NAMED_LIVE_S, signature_id
 from . import ask as ask_mod
 from . import fix as fix_mod
+from . import announce as announce_mod
 from . import statement, tell
 from ..common import device_entry_ids, registry_devices
 from .ai import AI_ASK, AI_CHAT, AI_ENTITY, AI_QUICK, async_explain, async_suggest, event_facts, when_text
@@ -59,6 +60,7 @@ EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
 NOTE_IDLE_WATCH = "idle_watch"
 NOTE_SMALL_CYCLES = "small_cycles"
+NOTE_ANNOUNCED = "announced"      # the runs the owner announced and how each turned out (announce.py)
 SMALL_CYCLES_DAYS = 3
 SMALL_CYCLES_EVERY_S = 20 * 3600
 IDLE_HISTORY_DAYS = 10
@@ -3801,6 +3803,10 @@ class NilmRuntime:
             else:
                 got = None
         noted: list[dict] = []
+        announced = None
+        if got and got["kind"] == "announce":       # an announced run is watched; the sentence is not also kept as a fact (one statement, one thing stored)
+            announced = await self._async_announce_set(got["announce"])
+            got = {"kind": "answer", "answer": announced["text"]}
         if got:
             # what the owner told us is kept at once and can be undone with one tap; only changes to names and appliances wait
             told_now = list(got.get("facts") or [])
@@ -3810,6 +3816,7 @@ class NilmRuntime:
                 if not got["items"]:
                     got = {**{k: v for k, v in got.items() if k not in ("items", "skipped")}, "kind": "answer",
                            "answer": got.get("answer") or ""}
+            told_now = chat_mod.merge_facts(told_now, _now(), dt_util.DEFAULT_TIME_ZONE)     # one statement is one fact, never two lines
             asked_units: list[str] = []
             for fact in told_now:
                 conflict = await self.hass.async_add_executor_job(
@@ -3849,7 +3856,8 @@ class NilmRuntime:
             self.ask_text = text                # keep the sentence so that it can be sent again
             self.ask = {"state": "failed", "kind": None, "answer": "", "name": ""}
         elif got["kind"] == "answer":
-            self.ask = {"state": "answer", "kind": "answer", "answer": got["answer"], "name": "", "noted": noted}
+            self.ask = {"state": "answer", "kind": "answer", "answer": got["answer"], "name": "", "noted": noted,
+                        **({"announced": announced["id"]} if announced else {})}
         elif got["kind"] == "changes":
             for item in got["items"]:
                 item["merge"] = item["do"] == "rename" and item["b"] in self.appliances()
@@ -3867,6 +3875,73 @@ class NilmRuntime:
             self._set_tell("reading")
             await self._tell_begin(got["request"])
         self._write_naming()
+
+    # --- an announced run is a test ("it will run today 22:00 to 23:45") -------------------------------------------------
+    def _clock(self, ts: float) -> str:
+        d = dt_util.as_local(dt_util.utc_from_timestamp(ts))
+        return d.strftime("%H:%M") if d.date() == dt_util.now().date() else d.strftime("%d.%m. %H:%M")
+
+    async def _async_announce_set(self, req: dict) -> dict:
+        """Keep the announced run (one record) and say in one line what will happen. Undo takes it away again."""
+        note = await self.hass.async_add_executor_job(self.store.note, NOTE_ANNOUNCED) or {"items": [], "n": 0}
+        note["n"] = int(note.get("n", 0)) + 1
+        item = {"id": note["n"], "name": req["name"], "from": req["from"], "to": req["to"], "at": _now(), "state": announce_mod.WAITING}
+        note["items"] = (note.get("items") or [])[-19:] + [item]
+        await self.hass.async_add_executor_job(self.store.set_note, NOTE_ANNOUNCED, note)
+        async def undo(i=item["id"]) -> None:
+            cur = await self.hass.async_add_executor_job(self.store.note, NOTE_ANNOUNCED) or {}
+            cur["items"] = [x for x in cur.get("items") or [] if x["id"] != i or x.get("state") != announce_mod.WAITING]
+            await self.hass.async_add_executor_job(self.store.set_note, NOTE_ANNOUNCED, cur)
+        self._undo = [undo]
+        text = announce_mod.say(self.hass.config.language, "watch", item["name"], self._clock(item["from"]), self._clock(item["to"]))
+        return {"id": item["id"], "text": text}
+
+    def _announce_events(self, item: dict) -> list[dict]:
+        """Executor: the unnamed events of the window, each with whether it could be the appliance (its own phases and power, when the
+        home has seen it before)."""
+        rows = self.store.unknown_since(item["from"] - announce_mod.SLACK_S)
+        mine = any(sig.source == "personal" and sig.name == item["name"] for sig in self.engine.library.sigs)
+        out = []
+        for r in rows:
+            if r["start"] > item["to"]:
+                continue
+            got = self.store.get_cycle(r["id"])
+            fits = None if not mine or not got else self._own_fit(item["name"], got[0]) is not None
+            out.append({"id": r["id"], "start": r["start"], "end": r["end"], "fits": fits,
+                        "power_w": r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])})
+        return out
+
+    async def _async_announce_tick(self, _now_dt=None) -> None:
+        """Every minute: a window that is over (and its events stored) is judged once. One run that fits is named (and can be undone in
+        Recent teachings); nothing or several: nothing is named. The owner is told in one line on the phone they chose."""
+        note = await self.hass.async_add_executor_job(self.store.note, NOTE_ANNOUNCED)
+        todo = [i for i in (note or {}).get("items") or [] if i.get("state") == announce_mod.WAITING and _now() > i["to"] + announce_mod.GRACE_S]
+        for item in todo:
+            events = await self.hass.async_add_executor_job(self._announce_events, item)
+            verdict = announce_mod.judge(item, events)
+            item.update(state=verdict["state"], judged=_now(), ids=verdict["ids"])
+            lang, a, b = self.hass.config.language, self._clock(item["from"]), self._clock(item["to"])
+            if verdict["state"] == announce_mod.SEEN:
+                category = self.appliances().get(item["name"]) or guess_category(item["name"])
+                await self.hass.async_add_executor_job(self.store.allow, item["name"])
+                for cid in await self.hass.async_add_executor_job(self.store.still_new, verdict["ids"]):
+                    await self.hass.async_add_executor_job(self.engine.label, cid, item["name"], category)
+                logged = await self.hass.async_add_executor_job(self._log_teaching, "announced", item["name"], verdict["ids"])
+                item["teach"] = logged["id"] if logged else None
+                await self.async_appliances_changed()
+                text = announce_mod.say(lang, "seen", item["name"], self._clock(verdict["start"]))
+            else:
+                text = announce_mod.say(lang, verdict["state"], item["name"], a, b, verdict["count"])
+            item["text"] = text
+            await self.hass.async_add_executor_job(self.store.set_note, NOTE_ANNOUNCED, note)
+            from .questions import phone_service
+            service = phone_service(self.entry.options)
+            if service:
+                try:
+                    await self.hass.services.async_call("notify", service, {"title": item["name"], "message": text,
+                                                                            "data": {"tag": "cozify_announced"}}, blocking=False)
+                except Exception as err:  # noqa: BLE001 - a phone that is away must not matter
+                    _LOGGER.debug("The announced-run result could not be sent: %s", err)
 
     async def _async_finished(self, text: str, req: dict) -> None:
         """"The washing machine just finished": match it to the unnamed run that ended then and name it while it is fresh (a
@@ -4002,6 +4077,8 @@ class NilmRuntime:
             view["checking"] = self.ask["checking"]
         if self.ask.get("noted"):               # facts kept from this message: shown with an Undo
             view["noted"], view["undo"] = self.ask["noted"], bool(self._undo)
+        if self.ask.get("announced"):           # a run to watch: the same Undo
+            view["announced"], view["undo"] = self.ask["announced"], bool(self._undo)
         if self.ask.get("items"):       # lasting facts that come with the proposal, kept when it is confirmed
             view["items"] = [{k: v for k, v in i.items() if k != "eid"} for i in self.ask["items"]]
         return view
@@ -4010,7 +4087,7 @@ class NilmRuntime:
         """One tap: do what the proposal says, with the same code as the buttons."""
         kind = self.ask.get("kind")
         state = self.ask_view()["state"]
-        if state == "answer" and self._undo and self.ask.get("noted"):        # "Undo" under a fact that was noted at once
+        if state == "answer" and self._undo and (self.ask.get("noted") or self.ask.get("announced")):        # "Undo" under a fact that was noted at once
             todo, self._undo = self._undo, []
             for undo in reversed(todo):
                 await undo()
@@ -5074,6 +5151,7 @@ class NilmRuntime:
             await self.async_refresh_always_on()
             self._unsub.append(async_track_time_interval(self.hass, self._async_ao_tick, timedelta(hours=1)))
             self._unsub.append(async_track_time_interval(self.hass, self._async_warn_tick, timedelta(minutes=5)))
+            self._unsub.append(async_track_time_interval(self.hass, self._async_announce_tick, timedelta(minutes=1)))
             self._unsub.append(async_track_time_interval(self.hass, self._async_relay_tick, timedelta(hours=24)))
             if stallwatch.wanted(self.hass):
                 self._stall = stallwatch.StallWatch(self.hass)

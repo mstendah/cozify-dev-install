@@ -17,7 +17,7 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from . import fix, tell
+from . import announce, fix, tell
 from .ai import PHASE_HINT, short_text
 from .appliance_types import TYPE_KEYS
 
@@ -30,9 +30,9 @@ MAX_ANSWER = 900            # an answer may run to a few sentences
 MAX_FACT = 400
 FIX_INTENTS = fix.ACTIONS
 DEVICE_INTENTS = {"add_appliance": "add", "stop_following": "stop", "link_charger": "link"}
-INTENTS = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "question", "other")
+INTENTS = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "announce", "question", "other")
 MAX_PARTS = 4
-INTENTS_SMALL = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "question")
+INTENTS_SMALL = (*FIX_INTENTS, *DEVICE_INTENTS, "remember", "several", "name_event", "tell", "announce", "question")
 SAYS = ("question", "statement", "correction", "request")      # what the owner's message is, by its meaning
 LOOKUPS = ("device_history", "presence", "events", "profile")   # the look-ups the AI may ask for (homecontext.py runs them)
 MAX_LOOKUPS = 2
@@ -59,7 +59,8 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
         "intent": {"description": (
             "What to DO, only when asked to change something. rename, remove or change_type: correct an existing "
             "appliance. name_event: the owner says what the unnamed event on screen was. tell: which appliances ran "
-            "and when. add_appliance, stop_following or link_charger: about a measured device. remember: only a "
+            "and when (in the past). announce: the owner says an appliance WILL run, with a start (and an end or a length) "
+            "ahead of now: give its name, start and end; no remember for it. add_appliance, stop_following or link_charger: about a measured device. remember: only a "
             "lasting fact about the home and nothing else to do. several: more than one change is asked for. question: "
             "nothing to change, just the answer (also for statements and questions)."),
             "required": True, "selector": {"select": {"options": list(INTENTS_SMALL)}}},
@@ -70,7 +71,8 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
                  "required": False, "selector": {"text": {"multiple": True}}},
         "remember": {"description": (
             "Each lasting or time-limited fact the owner states about the home, an appliance, a charger or a period, as one "
-            "short sentence of its own that makes sense alone (for example 'The dehumidifier is in the cellar.'). A fact "
+            "short sentence of its own that makes sense alone (for example 'The dehumidifier is in the cellar.'). One "
+            "sentence per statement: a time window is part of that sentence ('FROM..TO | sentence'), never a second sentence without it. A fact "
             "about a period is written 'FROM..TO | sentence', with FROM and TO either as a time before now (-36h, -2d, "
             "-90min) or as a local time (2026-12-24T20:50) or the word now; never do the sums yourself (for example "
             "'nobody home for the last 36 hours' is '-36h..now | Nobody was home.'; 'away since Monday 18:00' is "
@@ -84,9 +86,9 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
                   "required": False, "selector": {"text": {"multiple": True}}},
         "appliances": {"description": "tell: the appliances named, in the order they came.",
                        "required": False, "selector": {"text": {"multiple": True}}},
-        "start": {"description": "tell: local start as YYYY-MM-DDTHH:MM ('now' = the current time).",
+        "start": {"description": "tell or announce: local start as YYYY-MM-DDTHH:MM ('now' = the current time).",
                   "required": False, "selector": text},
-        "end": {"description": "tell: local end as YYYY-MM-DDTHH:MM; leave out when not said.", "required": False,
+        "end": {"description": "tell or announce: local end as YYYY-MM-DDTHH:MM (a length said, like 1h 45min, is added to the start); leave out when not said.", "required": False,
                 "selector": text},
         "fault": {"description": (
             "Only when the owner describes a clear fault of this app itself (a number that is plainly wrong, something that "
@@ -286,7 +288,7 @@ def clean(data: Any, appliances: list[str], has_event: bool, now, devices: dict 
     names = allowed or appliances
     extras = {"ruled_out": _names(data.get("ruled_out"), names), "best": _names(data.get("best"), names),
               "lookups": parse_lookups(data.get("lookups"))}
-    if got is not None and (got["kind"] in ("fix", "tell", "name", "several") or (
+    if got is not None and (got["kind"] in ("fix", "tell", "announce", "name", "several") or (
             got["kind"] == "changes" and any(i["do"] != "remember" for i in got["items"]))):
         extras["lookups"] = []          # something is to be changed: the proposal is shown at once, nothing more is looked up
     if got is None and extras["lookups"]:
@@ -339,6 +341,9 @@ def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices:
     if intent == "tell":
         req = tell.clean(data, now)
         return {"kind": "tell", "request": req} if req else None
+    if intent == "announce":
+        got = announce.clean(data, appliances, now)
+        return {"kind": "announce", "announce": got} if got else None
     if intent == "name_event":
         name = re.sub(r"[<>`]", "", str(data.get("event_name") or "")).strip()[:40]
         if name and has_event and name.lower() not in {k.lower() for k in (devices or {})}:

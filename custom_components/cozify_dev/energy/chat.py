@@ -233,6 +233,33 @@ def _plain_fact(text: str) -> str:
     return re.sub(r"[^\w]+", " ", text.casefold()).strip()          # punctuation and spacing do not make a different fact
 
 
+def _words(text: str) -> set[str]:
+    return {w for w in _plain_fact(text).split() if len(w) > 2}
+
+
+def merge_facts(facts: list[str], now: float, tz) -> list[str]:
+    """One statement is one fact. The AI sometimes writes the same statement twice (once as a general sentence, once with its time window
+    and the appliance's name): of two facts that share most of their words, the one with a window is kept (the longer, when both or neither have
+    one) and the other is dropped. Facts that say different things stay."""
+    items = []
+    for f in facts:
+        p = parse_fact(f, now, tz)
+        items.append({"fact": f, "words": _words(p["text"] if p else f), "timed": bool(p and (p["from"] is not None or p["to"] is not None) and not p.get("unclear"))})
+    keep = [True] * len(items)
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            a, b = items[i], items[j]
+            small = min(len(a["words"]), len(b["words"]))
+            if not (keep[i] and keep[j]) or not small or len(a["words"] & b["words"]) / small < SAME_STATEMENT:
+                continue
+            worse = j if (a["timed"], len(a["fact"])) >= (b["timed"], len(b["fact"])) else i
+            keep[worse] = False
+    return [it["fact"] for it, k in zip(items, keep) if k]
+
+
+SAME_STATEMENT = 0.6        # the share of the shorter fact's words that the other has too: the same statement
+
+
 class Memory:
     """The facts the owner has told the chat."""
 

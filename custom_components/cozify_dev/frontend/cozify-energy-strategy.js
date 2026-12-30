@@ -105,7 +105,7 @@ ai_title: "AI Assistant (Beta)", ai_sub: "Helps to name unknown events and to un
     followed_more: "{0} more devices followed, not yet used",
     strategy_desc: "The appliances recognised from your electricity meter and where the electricity went. Switch on Advanced to see how the learning is doing.",
     meter_h: "House meter", no_hints: "No hints yet.",
-    fq_saved: "Saved {0} events as {1}, {2}, because {3}.", fq_saved1: "Saved 1 event as {1}, {2}, because {3}.", fq_undo: "Undo", fq_why_tap: "you tapped a name", fq_why_chat: "you answered in the chat", fq_why_statement: "you told it what was on", fq_why_notification: "you answered a notification", fq_why_service: "you ran an action", fq_why_rename: "you renamed it", fq_why_delete: "you deleted it",
+    fq_saved: "Saved {0} events as {1}, {2}, because {3}.", fq_saved1: "Saved 1 event as {1}, {2}, because {3}.", fq_undo: "Undo", fq_why_announced: "you told it beforehand", d_announced_on: "Tested on {0}: it ran when you said it would.", fq_why_tap: "you tapped a name", fq_why_chat: "you answered in the chat", fq_why_statement: "you told it what was on", fq_why_notification: "you answered a notification", fq_why_service: "you ran an action", fq_why_rename: "you renamed it", fq_why_delete: "you deleted it",
     ed_save: "Save", ed_saved: "Saved.", ed_delete: "Delete {0}", ed_same_q: "“{0}” is already an appliance. Is it the same appliance?", ed_same_yes: "Yes, the same appliance", ed_no: "No",
     ed_del_q: "Delete {0}? {1}. You can undo it.", ed_ev0: "No events are named so", ed_ev1: "1 event becomes unknown", ed_evn: "{0} events become unknown",
     ed_pat0: "nothing learned goes", ed_pat1: "1 learned pattern goes", ed_patn: "{0} learned patterns go", ed_del_yes: "Delete", ed_cancel: "Cancel",
@@ -218,7 +218,7 @@ ai_title: "AI-assistent (beta)", ai_sub: "Hjälper till att namnge okända händ
     followed_more: "{0} enheter till följs, används inte än",
     strategy_desc: "Apparaterna som känns igen i din elmätare och vart elen gick. Slå på Avancerat för att se hur inlärningen går.",
     meter_h: "Husets mätare", no_hints: "Inga ledtrådar ännu.",
-    fq_saved: "Sparade {0} händelser som {1}, {2}, eftersom {3}.", fq_saved1: "Sparade 1 händelse som {1}, {2}, eftersom {3}.", fq_undo: "Ångra", fq_why_tap: "du tryckte på ett namn", fq_why_chat: "du svarade i chatten", fq_why_statement: "du berättade vad som var på", fq_why_notification: "du svarade på en avisering", fq_why_service: "du körde en åtgärd", fq_why_rename: "du bytte namn", fq_why_delete: "du tog bort den",
+    fq_saved: "Sparade {0} händelser som {1}, {2}, eftersom {3}.", fq_saved1: "Sparade 1 händelse som {1}, {2}, eftersom {3}.", fq_undo: "Ångra", fq_why_announced: "du sa det i förväg", d_announced_on: "Testad {0}: den gick när du sa att den skulle göra det.", fq_why_tap: "du tryckte på ett namn", fq_why_chat: "du svarade i chatten", fq_why_statement: "du berättade vad som var på", fq_why_notification: "du svarade på en avisering", fq_why_service: "du körde en åtgärd", fq_why_rename: "du bytte namn", fq_why_delete: "du tog bort den",
     ed_save: "Spara", ed_saved: "Sparat.", ed_delete: "Ta bort {0}", ed_same_q: "”{0}” är redan en apparat. Är det samma apparat?", ed_same_yes: "Ja, samma apparat", ed_no: "Nej",
     ed_del_q: "Ta bort {0}? {1}. Du kan ångra det.", ed_ev0: "Inga händelser har det namnet", ed_ev1: "1 händelse blir okänd", ed_evn: "{0} händelser blir okända",
     ed_pat0: "inget inlärt försvinner", ed_pat1: "1 inlärt mönster försvinner", ed_patn: "{0} inlärda mönster försvinner", ed_del_yes: "Ta bort", ed_cancel: "Avbryt",
@@ -333,7 +333,7 @@ ai_title: "Tekoälyavustaja (beta)", ai_sub: "Auttaa nimeämään tuntemattomia 
     followed_more: "{0} muuta laitetta seurataan, ei vielä käytössä",
     strategy_desc: "Sähkömittarista tunnistetut laitteet ja mihin sähkö meni. Valitse Edistynyt nähdäksesi, miten oppiminen etenee.",
     meter_h: "Talon mittari", no_hints: "Ei vielä vihjeitä.",
-    fq_saved: "Tallennettu {0} tapahtumaa nimellä {1}, {2}, koska {3}.", fq_saved1: "Tallennettu 1 tapahtuma nimellä {1}, {2}, koska {3}.", fq_undo: "Kumoa", fq_why_tap: "napautit nimeä", fq_why_chat: "vastasit chatissa", fq_why_statement: "kerroit mikä oli päällä", fq_why_notification: "vastasit ilmoitukseen", fq_why_service: "ajoit toiminnon", fq_why_rename: "nimesit sen uudelleen", fq_why_delete: "poistit sen",
+    fq_saved: "Tallennettu {0} tapahtumaa nimellä {1}, {2}, koska {3}.", fq_saved1: "Tallennettu 1 tapahtuma nimellä {1}, {2}, koska {3}.", fq_undo: "Kumoa", fq_why_announced: "kerroit sen etukäteen", d_announced_on: "Testattu {0}: se kävi silloin kuin sanoit.", fq_why_tap: "napautit nimeä", fq_why_chat: "vastasit chatissa", fq_why_statement: "kerroit mikä oli päällä", fq_why_notification: "vastasit ilmoitukseen", fq_why_service: "ajoit toiminnon", fq_why_rename: "nimesit sen uudelleen", fq_why_delete: "poistit sen",
     ed_save: "Tallenna", ed_saved: "Tallennettu.", ed_delete: "Poista {0}", ed_same_q: "”{0}” on jo laite. Onko se sama laite?", ed_same_yes: "Kyllä, sama laite", ed_no: "Ei",
     ed_del_q: "Poistetaanko {0}? {1}. Voit perua sen.", ed_ev0: "Mitään tapahtumaa ei ole nimetty niin", ed_ev1: "1 tapahtuma muuttuu tuntemattomaksi", ed_evn: "{0} tapahtumaa muuttuu tuntemattomaksi",
     ed_pat0: "mitään opittua ei poistu", ed_pat1: "1 opittu malli poistuu", ed_patn: "{0} opittua mallia poistuu", ed_del_yes: "Poista", ed_cancel: "Peruuta",
@@ -421,7 +421,7 @@ function teachLine(L, lang, t) {
   const why = L["why_" + (t.source === "recognised automatically" ? "auto" : t.source)] || L.why_tap || "";
   return (t.n === 1 ? L.saved1 : L.saved).split("{0}").join(String(t.n)).split("{1}").join(t.name).split("{2}").join(teachTimes(t, lang)).split("{3}").join(why);
 }
-function teachLabels(l) { return Object.fromEntries(["saved", "saved1", "undo", "why_tap", "why_chat", "why_statement", "why_notification", "why_service", "why_auto", "why_rename", "why_delete", "recent", "recent_d", "recent_none", "undone", "events", "events1"].map((k) => [k, T(l, "fq_" + k)])); }
+function teachLabels(l) { return Object.fromEntries(["saved", "saved1", "undo", "why_tap", "why_chat", "why_statement", "why_announced", "why_notification", "why_service", "why_auto", "why_rename", "why_delete", "recent", "recent_d", "recent_none", "undone", "events", "events1"].map((k) => [k, T(l, "fq_" + k)])); }
 function sizeKey(w) { return w < 300 ? "fq_small" : w > 2000 ? "fq_large" : "fq_medium"; }
 
 // --- luxury building blocks (custom:button-card, styles inline) ----------------
@@ -823,10 +823,10 @@ function detailSection(e, l, inline, entryId) {
     const use = (k, c) => (k == null ? '–' : n(k, k < 10 ? 2 : 1) + ' kWh') + (c >= 0.005 ? ' · ' + n(c, 2) + ' ' + cur : '');
     const tp = window.__cozifyDevEnergyTileParts ? window.__cozifyDevEnergyTileParts(hass, entity.state) : null;      // the title reads as the tile does
     const nh = a.named_how, dt = nh && nh.at ? new Date(nh.at * 1000).toLocaleDateString('${l === "en" ? "en-GB" : l}', { day: 'numeric', month: 'short' }) : '';
-    const how = !dt ? '${T(l, "d_named")}' : nh.source === 'recognised automatically' ? '${T(l, "d_named_auto")}'.replace('{0}', dt) : nh.source === 'rename' ? '${T(l, "d_renamed_on")}'.replace('{0}', dt) : '${T(l, "d_named_on")}'.replace('{0}', dt);
+    const how = !dt ? '${T(l, "d_named")}' : nh.source === 'recognised automatically' ? '${T(l, "d_named_auto")}'.replace('{0}', dt) : nh.source === 'rename' ? '${T(l, "d_renamed_on")}'.replace('{0}', dt) : nh.source === 'announced' ? '${T(l, "d_announced_on")}'.replace('{0}', dt) : '${T(l, "d_named_on")}'.replace('{0}', dt);
     const src = a.source === 'measured' ? '${T(l, "d_measured")}' : a.source === 'derived' ? '${T(l, "d_derived")}' : a.source === 'named' ? how : '${T(l, "d_guess")}';
     // and why: what the person did (or the device measured) that gave the name, in the words Recent teachings uses
-    const whyOf = { tap: ${JSON.stringify(T(l, "fq_why_tap"))}, chat: ${JSON.stringify(T(l, "fq_why_chat"))}, statement: ${JSON.stringify(T(l, "fq_why_statement"))}, notification: ${JSON.stringify(T(l, "fq_why_notification"))},
+    const whyOf = { tap: ${JSON.stringify(T(l, "fq_why_tap"))}, chat: ${JSON.stringify(T(l, "fq_why_chat"))}, statement: ${JSON.stringify(T(l, "fq_why_statement"))}, announced: ${JSON.stringify(T(l, "fq_why_announced"))}, notification: ${JSON.stringify(T(l, "fq_why_notification"))},
       service: ${JSON.stringify(T(l, "fq_why_service"))}, rename: ${JSON.stringify(T(l, "fq_why_rename"))}, 'recognised automatically': ${JSON.stringify(T(l, "fq_why_auto"))} };
     // any appliance with a saved teaching says why (a measured device renamed today too); an old name with none says so
     const because = nh && whyOf[nh.source] ? ${JSON.stringify(T(l, "d_because"))}.replace('{0}', whyOf[nh.source]) : (a.source === 'named' ? ${JSON.stringify(T(l, "d_because_old"))} : '');
@@ -2118,7 +2118,7 @@ class CozifyAskCard extends HTMLElement {
       // no bulk button ("Do it for all 3"): what a tap does is said in the sentence of the answer above it, with Yes and No beside it
       const yesName = state === "proposal" && (x.kind === "tell" || (x.kind === "name" && x.group)) ? (x.kind === "tell" && Number(x.count) === 1 ? L.tell_yes1 : L.tell_yes).split("{1}").join((x.kind === "tell" ? x.a : x.b) || "") : "";
       const tellYes = yesName;
-      const tap = tellYes || (state === "proposal" ? L.do : (state === "done" || (state === "answer" && x.noted)) && x.undo ? L.undo : "");
+      const tap = tellYes || (state === "proposal" ? L.do : (state === "done" || (state === "answer" && (x.noted || x.announced))) && x.undo ? L.undo : "");
       const noBtn = state === "proposal";
       if (tap && conf && conf.state !== "unavailable") html = `<button class="do" type="button">${esc(tap)}</button>` + (noBtn ? `<button class="no" type="button">${esc(L.tell_no)}</button>` : "");
     }
