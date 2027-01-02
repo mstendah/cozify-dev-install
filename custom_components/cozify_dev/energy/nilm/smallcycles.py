@@ -18,7 +18,8 @@ MIN_HOURS = 30.0            # less than this is too little to see a rhythm of an
 PERIOD_BIN_MIN = 4.0
 ON_BIN_MIN = 3.0
 MAX_PERIOD_MIN = 240.0
-DETECTOR_VERSION = 2        # kept results of an older version are searched again at the start (nilm_runtime)
+SAVED_STARTS = 400          # the times of the last starts and stops stay with the cycle: a linked sensor is compared with them
+DETECTOR_VERSION = 3        # kept results of an older version are searched again at the start (nilm_runtime)
 HALF_SHARE = 0.3            # a cycle must show with at least this share of its expected starts in each half of the days
 
 
@@ -104,7 +105,8 @@ def _band_cycle(ups: list[float], downs: list[float], mags: list[float], hours: 
     avg_w = step_w * duty
     return {"step_w": round(step_w, 1), "period_min": round(period), "on_min": round(on), "off_min": round(period - on),
             "duty": round(duty, 2), "avg_w": round(avg_w, 1), "kwh_per_day": round(avg_w * 24 / 1000.0, 2),
-            "starts": len(ups), "seen": round(min(seen, 1.0), 2), "regular": round(min(1.0, multiples / max(len(ups), 1)), 2)}
+            "starts": len(ups), "seen": round(min(seen, 1.0), 2), "regular": round(min(1.0, multiples / max(len(ups), 1)), 2),
+            "up_at": [round(t) for t in sorted(ups)][-SAVED_STARTS:], "down_at": [round(t) for t in sorted(downs)][-SAVED_STARTS:]}
 
 
 def _without_harmonics(cycles: list[dict]) -> list[dict]:

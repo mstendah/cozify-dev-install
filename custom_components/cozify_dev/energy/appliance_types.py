@@ -19,3 +19,18 @@ KIND_TYPE = {       # the catalogue's kind -> type
     "water_heater": "water_heater", "floor_heating": "floor_heating",
 }
 TYPE_KIND = {t: k for k, t in KIND_TYPE.items()}
+
+
+# How a sensor placed in or next to an appliance shows when it runs (data, not code: new kinds are added here, for every home).
+# "cooling": the temperature falls while it runs (fridge, freezer, wine cooler); "heating": it rises (heaters, ovens, sauna,
+# heat pumps, water heaters); "power": a plug or charger that measures the appliance itself (on while it draws power).
+# lag_s: how long after the power a temperature answers. Keys are types of TYPES, or the catalogue kinds of compressors.py.
+SENSOR_RULES = {
+    "refrigerator": {"direction": "cooling", "lag_s": 300}, "freezer": {"direction": "cooling", "lag_s": 300},
+    "wine_cooler": {"direction": "cooling", "lag_s": 300}, "fridge": {"direction": "cooling", "lag_s": 300},
+    "sauna_heater": {"direction": "heating", "lag_s": 600}, "oven": {"direction": "heating", "lag_s": 300},
+    "electric_heater": {"direction": "heating", "lag_s": 600}, "floor_heating": {"direction": "heating", "lag_s": 1200},
+    "air_heat_pump": {"direction": "heating", "lag_s": 600}, "water_heater": {"direction": "heating", "lag_s": 600},
+    "hob": {"direction": "heating", "lag_s": 120}, "coffee_machine": {"direction": "heating", "lag_s": 120},
+    "kettle": {"direction": "heating", "lag_s": 60},
+}

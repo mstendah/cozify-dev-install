@@ -397,7 +397,9 @@ async def ws_report(hass, connection, msg) -> None:
 @websocket_api.websocket_command({
     vol.Required("type"): WS_DAYONE,
     vol.Required("entry_id"): str,
-    vol.Optional("op", default="state"): vol.In(["state", "refresh", "always_on_set"]),
+    vol.Optional("op", default="state"): vol.In(["state", "refresh", "always_on_set", "sensor_link"]),
+    vol.Optional("sensor"): vol.All(str, vol.Length(max=120)),
+    vol.Optional("appliance"): vol.Any(None, vol.All(str, vol.Length(max=60))),
     vol.Optional("key"): vol.All(str, vol.Length(max=80)),
     vol.Optional("answer"): vol.In(["confirmed", "removed", "proposed"]),
     vol.Optional("watts"): vol.Any(None, vol.Coerce(float)),
@@ -418,11 +420,14 @@ async def ws_dayone(hass, connection, msg) -> None:
             await rt.async_always_on_confirm_many(msg["keys"])
         elif msg["op"] == "always_on_set" and msg.get("key"):
             await rt.async_always_on_set(msg["key"], msg.get("answer"), msg.get("watts"), msg.get("name"), bool(msg.get("own")))
-        picture = await rt.async_day_one(force=msg["op"] != "state")
+        if msg["op"] == "sensor_link" and msg.get("sensor"):
+            await rt.async_link_sensor(msg["sensor"], msg.get("appliance") or None)
+        picture = await rt.async_day_one(force=msg["op"] not in ("state", "sensor_link"))
     except HomeAssistantError as err:
         connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, str(err))
         return
-    connection.send_result(msg["id"], {"picture": picture, "always_on": await rt.async_always_on_view()})
+    connection.send_result(msg["id"], {"picture": picture, "always_on": await rt.async_always_on_view(),
+                                       "sensors": rt.sensor_choices(), "sensor_links": rt.sensor_links_view()})
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_SHARE, vol.Required("entry_id"): str})

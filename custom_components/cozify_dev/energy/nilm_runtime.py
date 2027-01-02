@@ -24,7 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
-from . import always_on, boost_test, day_one, euros, finished, marks as marks_mod, identified as identified_mod, justnow, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
+from . import sensor_link, always_on, boost_test, day_one, euros, finished, marks as marks_mod, identified as identified_mod, justnow, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
@@ -202,6 +202,7 @@ GUEST_CAR = {"en": "Guest car", "sv": "Gästbil", "fi": "Vieras auto"}      # a 
 EDIT_OPEN_S = 1800      # the details of a picked appliance close after this long (longer than writing a question takes)
 ASK_ABOUT = re.compile(r"^(?:About|Om|Laitteesta) ([^\n]{1,120}?): ")      # how the box of an appliance begins its messages
 COOL_WORDS = re.compile(r"fridge|freezer|kylskåp|kyl/frys|\bkyl(en)?\b|\bfrys(en)?\b|frysbox|jääkaappi|jaakaappi|pakastin", re.I)
+NOTE_SENSOR_LINKS = "sensor_links"     # which sensor sits in or next to which appliance, from when to when
 THERMAL_EVERY_S = 600   # how often the temperature series of fridges and freezers are read again
 CHOICES = 3             # one-tap names offered for an unknown event
 RHYTHM_WORDS = {"steady": "one steady block per run", "cycling": "regular pulses, like a thermostat",
@@ -317,6 +318,8 @@ class NilmRuntime:
         kept = store.note(NOTE_SMALL_CYCLES) or {}
         self._small_at = float(kept.get("at") or 0.0)
         self._small_found_at = float(kept.get("found_at") or kept.get("at") or 0.0)
+        self._links: list[dict] = [k for k in (store.note(NOTE_SENSOR_LINKS) or []) if isinstance(k, dict) and k.get("sensor") and k.get("appliance")]
+        self._link_evidence: dict[str, dict] = {}         # appliance -> what its linked sensor shows about the load behind its suggestion
         seen = store.note(NOTE_COOLING_SEEN) or {}
         self._cooling_seen = {n: v for n, v in seen.items() if isinstance(v, dict) and isinstance(v.get("anchor"), dict)} if isinstance(seen, dict) else {}
         self._cooling_seen_saved = {n: dict(v) for n, v in self._cooling_seen.items()}     # when a search last found something
@@ -2480,7 +2483,8 @@ class NilmRuntime:
     def always_on_view(self) -> dict:
         """What the page shows: the rows (proposed, confirmed, added) and the booking of the confirmed ones."""
         rows = sorted(self.always_on_rows(), key=lambda r: not (r.get("state") == always_on.CONFIRMED or r.get("source") == "owner"))
-        rows = [{**r, "test": self.boost_info(r)} if r.get("source") == "meter" and r.get("found") else r for r in rows]
+        rows = [{**r, "test": self.boost_info(r), **({"sensor": self._sensor_for_row(r)} if r.get("name") in self._link_evidence else {})}
+                if r.get("source") == "meter" and r.get("found") else r for r in rows]
         floor = self.always_on_floor()
         return {"rows": rows, "booking": always_on.booking(rows, floor), "shown": always_on.shown_count(rows, floor),
                 "floor_w": None if floor is None else round(floor)}
@@ -3805,6 +3809,12 @@ class NilmRuntime:
             if said:
                 await self._async_mark(text, said)
                 return
+        if text and self.ask["state"] != "reading" and self.sensor_choices():
+            tile = ASK_ABOUT.match(text)
+            where = sensor_link.parse_words(text[tile.end():] if tile else text, self.sensor_choices(), list(self.appliances()), tile.group(1) if tile else None)
+            if where:                                  # "the Ruuvi tag is in the freezer now": a link the owner can see and change, no AI
+                await self._async_words_link(text, where, tile.group(1) if tile else None)
+                return
         if not self.ai_ask_on or not text:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
         if self.ask["state"] == "reading":
@@ -4126,6 +4136,23 @@ class NilmRuntime:
         if elsewhere:
             out["said_elsewhere_about_the_same_appliances"] = [{**e, "at": self._clock(e["at"])} for e in elsewhere]
         return out
+
+    async def _async_words_link(self, text: str, where: dict, tile: str | None) -> None:
+        """The owner said where a sensor is: it is linked (the same link the tile's picker makes) and the answer says so in one line."""
+        now = _now()
+        await self.async_link_sensor(where["sensor"], where["appliance"])
+        name = next((c["name"] for c in self.sensor_choices() if c["id"] == where["sensor"]), where["sensor"])
+        reply = {"sv": f"Klart: {name} sitter nu i {where['appliance']}. Jag jämför den med lasterna i cirka ett dygn och säger till när den tydligt följer en.",
+                 "fi": f"Selvä: {name} on nyt kohteessa {where['appliance']}. Vertaan sitä kuormiin noin vuorokauden ja kerron, kun se selvästi seuraa yhtä."}.get(
+            (self.hass.config.language or "en")[:2],
+            f"Done: {name} is now in {where['appliance']}. I compare it with the loads for about a day and tell you when it clearly follows one.")
+        thread = self.chats.about(tile, now) if tile else self._thread()
+        self.chats.add(thread, text, reply, now)
+        await self._save_chats()
+        self.ask_text = ""
+        self._ask_for = f"app:{tile}" if tile else self.subject_key()
+        self.ask = {"state": "answer", "kind": "answer", "answer": reply, "name": "", "noted": []}
+        self._write_naming()
 
     async def _async_mark(self, text: str, said: dict) -> None:
         """What the owner says about the test that is running ("I pulled the plug at 12:10", "I put it back in 10 s", "I heard the compressor
@@ -5378,6 +5405,7 @@ class NilmRuntime:
             await self.async_refresh_thermal()
             self._unsub.append(async_track_time_interval(
                 self.hass, self.async_refresh_thermal, timedelta(seconds=THERMAL_EVERY_S)))
+            self._unsub.append(async_track_time_interval(self.hass, self.async_sensor_evidence, timedelta(minutes=30)))
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Fridges and freezers could not be read from their temperatures: %s", err)
         try:
@@ -5403,6 +5431,101 @@ class NilmRuntime:
             self.on_new_appliance()
         for ent in self.listeners:
             ent.async_write_ha_state()
+
+    # ---- a sensor in or next to an appliance (temperature tag, measuring plug, charger) ----------------------------------------
+    def sensor_choices(self) -> list[dict]:
+        """The sensors of the home that can be linked to an appliance, by their friendly names: temperatures and the power of plugs."""
+        out = []
+        for eid, kind in self._kind.items():
+            if kind not in ("temperature", "power") or eid in (self.meter.total, *(self.meter.power or [])):
+                continue
+            name = self._meter_names.get(eid) or self._names.get(eid) or eid
+            out.append({"id": eid, "name": name, "short": _clean_sensor_name(name), "kind": "temperature" if kind == "temperature" else "power"})
+        return sorted(out, key=lambda x: x["name"].lower())
+
+    def _sensor_for_row(self, row: dict) -> dict:
+        """What the linked sensor says, for a suggested row: its line, and whether the load it follows is the one the row shows."""
+        ev = self._link_evidence[row["name"]]
+        cyc = ev.get("cycle")
+        agrees = None if not cyc else compressors.matches_anchor({**row["found"], "phase": row["found"].get("phase")}, cyc, len(self.meter.power or []))
+        out = {"line": ev["line"], "verdict": ev["verdict"], "kind": ev.get("kind"), "agrees": agrees}
+        if cyc and agrees is False:
+            out["other"] = {"step_w": round(cyc.get("step_w") or 0), "phase": compressors._phase_number(cyc.get("phase")) if len(self.meter.power or []) > 1 else None}
+        return out
+
+    def sensor_links_view(self) -> list[dict]:
+        """The links in force, for the page: which sensor, which appliance, since when (by the sensor's friendly name)."""
+        names = {c["id"]: c["name"] for c in self.sensor_choices()}
+        return [{"sensor": k["sensor"], "name": names.get(k["sensor"], k["sensor"]), "appliance": k["appliance"], "kind": k.get("kind"), "from": k["from"]}
+                for k in self._links if k.get("to") is None]
+
+    async def async_link_sensor(self, sensor: str, appliance: str | None) -> dict:
+        """The owner puts a sensor in or next to an appliance (appliance None: takes it out). The sensor's earlier link ends now and stays as
+        history, so what it showed before still counts for the appliance it was in."""
+        now = _now()
+        kind = next((c["kind"] for c in self.sensor_choices() if c["id"] == sensor), "temperature")
+        self._links = sensor_link.end_link(self._links, sensor, now) if not appliance else sensor_link.set_link(self._links, sensor, appliance, now, kind)
+        await self.hass.async_add_executor_job(self.store.set_note, NOTE_SENSOR_LINKS, self._links)
+        if not appliance:
+            self._link_evidence = {a: v for a, v in self._link_evidence.items() if v.get("sensor_id") != sensor}
+        await self.async_sensor_evidence()
+        self._ao_rows = self._make_always_on_rows(dict(await self.hass.async_add_executor_job(self.store.note, "always_on") or {}))
+        return {"links": self.sensor_links_view()}
+
+    async def async_sensor_evidence(self, _now=None) -> None:
+        """Compare each linked sensor's on periods (its falling or rising temperature, or its plug's power) with the small cycles of every
+        phase, and keep one plain line per appliance whose sensor clearly follows one of them. Needs about a day of both."""
+        active = [k for k in self._links if k.get("to") is None]
+        if not active or "recorder" not in self.hass.config.components:
+            return
+        cycles = [c for c in self._small_cycles if c.get("up_at") and c.get("down_at")]
+        if not cycles:
+            return
+        from homeassistant.components.recorder import get_instance
+        from homeassistant.components.recorder.statistics import statistics_during_period
+
+        since = dt_util.utcnow() - timedelta(days=4)
+        try:
+            got = await get_instance(self.hass).async_add_executor_job(partial(
+                statistics_during_period, self.hass, since, None, {k["sensor"] for k in active}, "5minute", None, {"mean"}))
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.debug("A linked sensor could not be read: %s", err)
+            return
+        def work() -> dict:
+            out = {}
+            loads = [{"id": f"{c.get('phase')}:{c.get('step_w')}:{c.get('period_min')}", "label": f"{round(c['step_w'])} W", "cycle": c,
+                      "runs": sensor_link.runs_from_edges(c["up_at"], c["down_at"])} for c in cycles]
+            for k in active:
+                rows = [(float(r["start"]), float(r["mean"])) for r in (got or {}).get(k["sensor"], []) if r.get("mean") is not None]
+                if not rows:
+                    continue
+                how = sensor_link.rule(self._kind_of_appliance(k["appliance"])) or {"direction": "cooling", "lag_s": 300}
+                if k.get("kind") == "power":
+                    runs, lag, direction = sensor_link.runs_from_power(rows), 0.0, "power"
+                else:
+                    runs, lag, direction = sensor_link.runs_from_temperature(rows, how["direction"]), float(how["lag_s"]), how["direction"]
+                out[k["appliance"]] = (k, sensor_link.fit(runs, loads, lag), direction)
+            return out
+
+        fitted = await self.hass.async_add_executor_job(work)
+        lang, ev = self.hass.config.language, {}
+        for appliance, (link, verdict, direction) in fitted.items():
+            best = verdict.get("best")
+            when = "" if not verdict.get("since") else when_text(dt_util.as_local(dt_util.utc_from_timestamp(verdict["since"])), dt_util.now())
+            ev[appliance] = {"sensor_id": link["sensor"], "kind": link.get("kind"), "verdict": verdict["verdict"], "cycle": best["cycle"] if best else None,
+                             "line": sensor_link.say(lang, verdict, link.get("kind") or "temperature", direction, when)}
+        self._link_evidence = ev
+        for ent in self.listeners:
+            ent.async_write_ha_state()
+
+    def _kind_of_appliance(self, name: str) -> str | None:
+        """The type or kind of an appliance of the household list (for how it shows on a sensor), else from its name."""
+        low = name.lower()
+        for a in appliance_list.described(self.entry.options):
+            if a.get("name") == name and a.get("type") and a["type"] != "other":
+                return "wine_cooler" if re.search(r"wine|vin|viini", low) and a["type"] == "refrigerator" else a["type"]
+        return "freezer" if re.search(r"freez|frys|pakast", low) else "wine_cooler" if re.search(r"wine|vin|viini", low) else \
+            "refrigerator" if COOL_WORDS.search(low) else "sauna_heater" if SAUNA_WORDS.search(low) else None
 
     async def async_refresh_thermal(self, _now=None) -> None:
         """Fridges and freezers from their own temperature: when they run, and what they draw.
