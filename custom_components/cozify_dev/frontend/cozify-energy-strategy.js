@@ -581,6 +581,56 @@ let DEC = ".";
 // Power as people read it: whole watts below 1 kW, kW with one decimal above
 // Bring what was just opened into view: on a phone its top under the header (what follows is still loading, so its height
 // says nothing yet), on a wide screen only as far as needed
+// What the user has open or typed lives here, not in the card elements: Home Assistant builds a strategy dashboard again, with all new card
+// elements, when a device or entity registry changes (a phone moving between two mesh nodes is enough). A new element reads this on connect.
+const UI = (window.__cozifyDevUi = window.__cozifyDevUi || { v: {}, focus: null, scroll: null, alive: null, userAt: 0 });
+const uiGet = (scope, id, def) => { const k = scope + "|" + id; return k in UI.v ? UI.v[k] : def; };
+const uiSet = (scope, id, val) => { UI.v[scope + "|" + id] = val; return val; };
+const uiPage = (c) => ((c && c.entry_id) || "") + "|" + location.pathname;
+// the element that scrolls the page above this one (Home Assistant's own scroller, else the document)
+const uiScroller = (el) => {
+  for (let n = el; n; n = n.parentNode || n.host) {
+    if (n instanceof Element && n.scrollHeight > n.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+  }
+  return document.scrollingElement || document.documentElement;
+};
+if (!UI.bound && typeof window.addEventListener === "function") {
+  UI.bound = true;
+  ["wheel", "touchstart", "keydown", "pointerdown"].forEach((ev) => window.addEventListener(ev, () => { UI.userAt = Date.now(); }, { capture: true, passive: true }));
+  // a tap anywhere but in one of our fields takes the focus memory away: focus is given back only to a field the user was still typing in
+  window.addEventListener("pointerdown", (e) => {
+    if (!UI.focus) return;
+    const p = e.composedPath ? e.composedPath() : [];
+    if (!p.some((n) => n && n.hasAttribute && n.hasAttribute("data-cozify-field"))) UI.focus = null;
+  }, true);
+}
+// every live card calls this now and then: where the page is, and that a page is alive here (so that a new set of cards knows it is a rebuild)
+const uiBeat = (el) => {
+  if (!el.isConnected || UI.restoring) return;
+  const now = Date.now();
+  if (UI.beatAt && now - UI.beatAt < 1000) return;
+  UI.beatAt = now;
+  const sc = uiScroller(el);
+  UI.alive = { path: location.pathname, at: now };
+  UI.scroll = { path: location.pathname, top: sc.scrollTop, at: now };
+};
+// a page built again: put the scroll position back once the cards have made the page tall enough, unless the user scrolls meanwhile
+const uiRestoreScroll = (el) => {
+  const a = UI.alive, s0 = UI.scroll, now = Date.now();
+  if (UI.restoring || !a || !s0 || a.path !== location.pathname || s0.path !== location.pathname || now - a.at > 20000 || s0.top < 40) return;
+  const top = s0.top, began = now;
+  UI.restoring = true;
+  let frames = 0, stable = 0;
+  const tick = () => {
+    const sc = uiScroller(el);
+    if (UI.userAt > began || !el.isConnected || now + 3000 < Date.now()) { UI.restoring = false; return; }
+    if (sc.scrollTop < top - 40) { sc.scrollTo({ top, behavior: "instant" }); stable = 0; } else stable += 1;
+    frames += 1;
+    if (stable >= 20) { UI.restoring = false; UI.scroll = { path: location.pathname, top: sc.scrollTop, at: Date.now() }; return; }
+    setTimeout(tick, 40);          // a timer, not a frame: a page in a background tab draws no frames
+  };
+  tick();
+};
 const reveal = (el) => { const wide = window.innerWidth >= 900; el.style.scrollMarginTop = "72px"; el.scrollIntoView({ behavior: "smooth", block: wide ? "nearest" : "start" }); };
 // The power of an event on more than one phase is the total: "2,7 kW in total, about 0,9 kW on each of L1, L2 and L3", or when uneven
 // "5,2 kW in total: 2,9 kW on L1, 2,3 kW on L3". Nothing for one phase (or when the shares are not known).
@@ -1907,7 +1957,13 @@ class CozifyAskCard extends HTMLElement {
     this._btn = this._root.querySelector("button.send");
     this._ta.placeholder = this._c.labels.hint;
     // the draft is kept per subject, so no redraw, reattach or other event can lose what is being typed
-    this._ta.addEventListener("input", () => { this._log().draft = this._ta.value; this._grow(); this._btn.disabled = !this._ta.value.trim(); });
+    this._ta.setAttribute("data-cozify-field", "");
+    this._born = Date.now();
+    // where the cursor is and that the user is typing here: kept in the store, so that a page built again puts the user back in the field
+    const mark = () => { this._log().sel = [this._ta.selectionStart, this._ta.selectionEnd]; if (this._root.activeElement === this._ta) UI.focus = { subject: this._subject(), at: Date.now() }; };
+    this._ta.addEventListener("focus", () => { UI.focus = { subject: this._subject(), at: Date.now() }; mark(); });
+    ["keyup", "select", "click"].forEach((ev) => this._ta.addEventListener(ev, mark));
+    this._ta.addEventListener("input", () => { this._log().draft = this._ta.value; mark(); this._grow(); this._btn.disabled = !this._ta.value.trim(); });
     this._ta.addEventListener("keydown", (ev) => {
       if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); this._send(); }
     });
@@ -2015,11 +2071,18 @@ class CozifyAskCard extends HTMLElement {
     } else if (x.state === "failed" && !this._ta.value && typedShown && typedShown !== "unknown" && !this._sending) {
       this._ta.value = typedShown; mine.draft = typedShown; this._grow();
     }
-    if (c.prefill && !this._prefilled && !this._ta.value && !mine.items.length && !mine.draft) {      // only in an empty conversation with nothing typed: never over a draft      // a ready-made sentence to edit: in the field with the cursor in it, nothing is sent
-      this._prefilled = true; this._ta.value = c.prefill; mine.draft = c.prefill; this._grow();
+    if (c.prefill && !this._prefilled && !mine.prefilled && !this._ta.value && !mine.items.length && !mine.draft) {      // only in an empty conversation with nothing typed: never over a draft      // a ready-made sentence to edit: in the field with the cursor in it, nothing is sent
+      this._prefilled = mine.prefilled = true; this._ta.value = c.prefill; mine.draft = c.prefill; this._grow();
       try { this._ta.focus(); this._ta.setSelectionRange(c.prefill.length, c.prefill.length); } catch (err) { /* no focus */ }
     }
     this._btn.disabled = !this._ta.value.trim();
+    // a page that was built again: back into the field the user was typing in, with the cursor where it was (never when they have tapped elsewhere since)
+    const uf = UI.focus;
+    if (uf && uf.subject === subj && this._root.activeElement !== this._ta && Date.now() - uf.at < 120000 && Date.now() - this._born < 5000
+        && (!document.activeElement || document.activeElement === document.body)) {
+      this._ta.focus({ preventScroll: true });
+      const sel = mine.sel; if (sel && this._root.activeElement === this._ta) { try { this._ta.setSelectionRange(sel[0], sel[1]); } catch (err) { /* no selection */ } }
+    }
     const uses = this._root.querySelector(".uses");
     uses.innerHTML = aiName ? `<ha-icon icon="mdi:creation"></ha-icon>` : "";
     if (aiName) uses.append(aiName);
@@ -2814,9 +2877,16 @@ const BOOST_WS = `${DOMAIN}/energy_boosttest`;
 // made once there. The row lives in the always-on list (that is where it is booked): "Count it as" is the same as Confirm.
 const SUG_GRACE_MS = 5 * 60 * 1000;      // a suggestion missing from a read is kept this long (the backend draws them again now and then)
 class CozifyCoolingQuestionCard extends HTMLElement {
+  // what is open on this card (the AI box, "More"): in the store under the suggestion or the appliance it is about, so that a page built again has it back
+  _uk() { const c = this._config || {}; return uiPage(c) + "|" + (c.row_key || "e:" + (this._picked || "")); }
+  get _askOpen() { return !!uiGet("cq", "ask|" + this._uk(), false); }
+  set _askOpen(v) { uiSet("cq", "ask|" + this._uk(), !!v); }
+  get _moreOpen() { return !!uiGet("cq", "more|" + this._uk(), false); }
+  set _moreOpen(v) { uiSet("cq", "more|" + this._uk(), !!v); }
   setConfig(config) { this._config = config; this._s = this._s || { row: null, msg: "", busy: false, done: null, t: null, more: false }; this._render(); }
   set hass(hass) {
     const first = !this._hass; this._hass = hass;
+    uiBeat(this);
     if (this._askEl) this._askEl.hass = hass;
     // on Appliances the card follows the appliance picked in the panel (the same card, the same words, a test started on Teach shows here)
     const c = this._config || {}, st = c.entity && hass.states ? hass.states[c.entity] : null, name = st && st.state && st.state !== "–" ? st.state : null;
@@ -2973,7 +3043,7 @@ class CozifyCoolingQuestionCard extends HTMLElement {
           (busyT ? `<div data-busy style="font-size:14px;line-height:1.4;margin-top:12px">${hhEsc(f("cq_busy", busyT.name || ""))}</div>` : "") +
           `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">${testable ? (busyT ? "" : chip("data-test", f("cq_test"), true)) : chip("data-yes", f("cq_count", r.name), true)}${chip("data-no", f("cq_not"), false)}</div>` +
           (testable && !busyT && this._config.ask && !this._askOpen ? `<div style="margin-top:2px">${link("data-other", f("cq_other"))}</div>` : "") +
-          `<details data-more style="margin-top:6px"><summary style="cursor:pointer;font-size:14px;opacity:.8;padding:6px 0;min-height:22px">${hhEsc(f("cq_more"))}</summary><ul style="margin:2px 0 0;padding-left:20px;font-size:14px;line-height:1.5">${more}</ul></details>`;
+          `<details data-more${this._moreOpen ? " open" : ""} style="margin-top:6px"><summary style="cursor:pointer;font-size:14px;opacity:.8;padding:6px 0;min-height:22px">${hhEsc(f("cq_more"))}</summary><ul style="margin:2px 0 0;padding-left:20px;font-size:14px;line-height:1.5">${more}</ul></details>`;
       }
     }
     // the frame is made once and only its inner part is drawn again: the AI box under it is never taken out of the page, so its focus (and the
@@ -2990,6 +3060,7 @@ class CozifyCoolingQuestionCard extends HTMLElement {
       s.done = { key: r.key, name: r.name, text: answer === "confirmed" ? f("cq_counted", r.name, r.found.avg_w) : f("cq_not_done", r.name) };
       this._load({ key: r.key, answer });
     };
+    q("details[data-more]").forEach((el) => el.addEventListener("toggle", () => { this._moreOpen = el.open; }));
     q("[data-other]").forEach((el) => act(el, () => { this._askOpen = true; (window.__cozifyDevAskOpen = window.__cozifyDevAskOpen || {})[r.key] = true; this._render(); }));
     this._mountAsk(r);
     q("[data-close]").forEach((el) => act(el, () => { try { window.dispatchEvent(new CustomEvent("cozify-sug-close")); } catch (err) { /* no events */ } }));
@@ -3595,9 +3666,16 @@ if (!customElements.get(`${TYPE}-costgauge-card`)) customElements.define(`${TYPE
 
 // --- the appliance tiles: equal height, the period picked here and on Now, filters, a share bar on each tile ---------
 class CozifyTilesCard extends HTMLElement {
+  // the open panel, the filter, the folded rows: in the store, so that a page built again has them back
+  _ui() { return uiGet("tiles", uiPage(this._c), null) || uiSet("tiles", uiPage(this._c), { sug: null, filter: "all", unused: false, open: {} }); }
+  get _sugKey() { return this._ui().sug; }
+  set _sugKey(v) { this._ui().sug = v; }
+  get _filter() { return this._ui().filter; }
+  set _filter(v) { this._ui().filter = v; }
+  get _unused() { return this._ui().unused; }
+  set _unused(v) { this._ui().unused = v; }
   setConfig(config) {
     this._c = config;
-    this._filter = this._filter || "all";
     if (this._root) return;
     this._root = this.attachShadow({ mode: "open" });
     this._root.innerHTML = `<style>${FRAME_CSS}
@@ -3631,11 +3709,12 @@ class CozifyTilesCard extends HTMLElement {
   getCardSize() { return 4; }
   set hass(hass) {
     const first = !this._hass; this._hass = hass;
+    uiBeat(this);
     if (first && this._c && this._c.entry_id) { this._onRows = () => { this._loadSug(); }; window.addEventListener("cozify-rows-changed", this._onRows); this._onClose = () => { this._sugKey = null; this._paint(); }; window.addEventListener("cozify-sug-close", this._onClose); this._loadSug(); }
     if (this._root) this._paint(); if (this._st) this._st.hass = hass; if (this._sugSt) this._sugSt.hass = hass;
   }
   disconnectedCallback() { if (this._onClose) { window.removeEventListener("cozify-sug-close", this._onClose); this._onClose = null; } if (this._onRows) { window.removeEventListener("cozify-rows-changed", this._onRows); this._onRows = null; } clearTimeout(this._sugT); }
-  connectedCallback() { if (this._c && this._c.entry_id && !this._onRows) { this._onRows = () => { this._loadSug(); }; window.addEventListener("cozify-rows-changed", this._onRows); this._onClose = () => { this._sugKey = null; this._paint(); }; window.addEventListener("cozify-sug-close", this._onClose); } }
+  connectedCallback() { uiRestoreScroll(this); if (this._c && this._c.entry_id && !this._onRows) { this._onRows = () => { this._loadSug(); }; window.addEventListener("cozify-rows-changed", this._onRows); this._onClose = () => { this._sugKey = null; this._paint(); }; window.addEventListener("cozify-sug-close", this._onClose); } }
   // Small loads the meter shows that look like a fridge, a freezer or a wine cooler are suggestions: one tile each, marked as one, with the same card
   // under it as on Teach (title, one evidence line, the test). They have no entity yet, so they come from the backend, not from the states.
   async _loadSug() {
@@ -3801,6 +3880,12 @@ const RESULT = { name: "rName", ignore: "rIgnore", watch: "rWatch" };      // wh
 
 // --- the Teach list: every unknown event as one row; tapping a row opens it (the cards under the list) ---------
 class CozifyTeachCard extends HTMLElement {
+  // which groups show all their single times: in the store (the open group itself is the picked entity of Home Assistant, which stays)
+  get _open() { return uiGet("teach", uiPage(this._c), null) || uiSet("teach", uiPage(this._c), {}); }
+  set _open(v) { /* kept in the store */ }
+  // "landed on the first question" happens once per visit: a page built again (the same visit) must not open one again after the user closed it
+  get _landed() { return this._landedHere || (!!uiGet("teach", uiPage(this._c) + "|landed", false) && !!UI.alive && UI.alive.path === location.pathname && Date.now() - UI.alive.at < 20000); }
+  set _landed(v) { this._landedHere = v; uiSet("teach", uiPage(this._c) + "|landed", !!v); }
   setConfig(config) { this._c = config; if (!this._root) { this._root = this.attachShadow({ mode: "open" }); this._root.innerHTML = `<style>${FRAME_CSS}
     .rows { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
     /* what was just saved, and the one way to take it back: in the same blue frame as the panel */
@@ -3849,7 +3934,6 @@ class CozifyTeachCard extends HTMLElement {
       return { id: ev.id, opt, sel: !!opt && opt === picked, day: dayOf(d), time: clock(d), plain: `${L[sizeKey(ev.power_w)]}, ${len}`,
         what: `${powerText(ev.power_w, dec)}` + (phaseWords(L, ev.lines) ? " · " + phaseWords(L, ev.lines) : "") + (ev.changing ? " · " + L.changing : "") + (ev.watching ? " · " + L.watching : ""), watching: !!ev.watching };
     };
-    this._open = this._open || {};
     const rows = [];
     groups.forEach((g) => {
       const members = g.ids.map((id) => byId.get(id)).filter(Boolean).map(view);
