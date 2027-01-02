@@ -2015,7 +2015,7 @@ class CozifyAskCard extends HTMLElement {
     } else if (x.state === "failed" && !this._ta.value && typedShown && typedShown !== "unknown" && !this._sending) {
       this._ta.value = typedShown; mine.draft = typedShown; this._grow();
     }
-    if (c.prefill && !this._prefilled && !this._ta.value) {      // a ready-made sentence to edit: in the field with the cursor in it, nothing is sent
+    if (c.prefill && !this._prefilled && !this._ta.value && !mine.items.length && !mine.draft) {      // only in an empty conversation with nothing typed: never over a draft      // a ready-made sentence to edit: in the field with the cursor in it, nothing is sent
       this._prefilled = true; this._ta.value = c.prefill; mine.draft = c.prefill; this._grow();
       try { this._ta.focus(); this._ta.setSelectionRange(c.prefill.length, c.prefill.length); } catch (err) { /* no focus */ }
     }
@@ -2812,6 +2812,7 @@ const BOOST_WS = `${DOMAIN}/energy_boosttest`;
 // It says "Probably your <type> <name>", lists what the meter shows against what the maker says (or the usual range of the
 // kind when no model is known), what else fits, and how sure this is. The figures come from the backend row (found.*),
 // made once there. The row lives in the always-on list (that is where it is booked): "Count it as" is the same as Confirm.
+const SUG_GRACE_MS = 5 * 60 * 1000;      // a suggestion missing from a read is kept this long (the backend draws them again now and then)
 class CozifyCoolingQuestionCard extends HTMLElement {
   setConfig(config) { this._config = config; this._s = this._s || { row: null, msg: "", busy: false, done: null, t: null, more: false }; this._render(); }
   set hass(hass) {
@@ -2834,15 +2835,20 @@ class CozifyCoolingQuestionCard extends HTMLElement {
                      prefill: L.cq_other_ex || "", inPanel: true, quiet: true });
       this._askEl = el; this._askFor = r.name;
     }
-    const host = document.createElement("div");
-    host.setAttribute("data-askhost", ""); host.style.cssText = "margin-top:12px";
-    const card = this.querySelector("ha-card");
-    if (card) { card.append(host); host.append(this._askEl); }
+    if (!this._askHost) { this._askHost = document.createElement("div"); this._askHost.setAttribute("data-askhost", ""); this._askHost.style.cssText = "margin-top:12px"; }
+    const host = this._askHost, card = this.querySelector(":scope > ha-card");
+    if (card && (host.parentNode !== card || card.lastElementChild !== host)) card.append(host);
+    if (host.firstChild !== this._askEl) host.append(this._askEl);
     if (this._hass) this._askEl.hass = this._hass;
   }
   _pick() {
     const s = this._s, c = this._config || {}, t = s.t, rows = (s.rows || []).filter((r) => r.source === "meter" && r.found);
-    if (c.row_key) s.row = rows.find((r) => r.key === c.row_key && (r.state === "proposed" || (t && t.key === r.key))) || null;
+    if (c.row_key) {
+      s.row = rows.find((r) => r.key === c.row_key && (r.state === "proposed" || (t && t.key === r.key))) || null;
+      // a read that lacks the row once (the backend draws its suggestions again) does not take the open card away: the last one stays for a while
+      if (s.row) { this._lastRow = s.row; this._lastRowAt = Date.now(); }
+      else if (this._lastRow && this._lastRow.key === c.row_key && Date.now() - this._lastRowAt < SUG_GRACE_MS && s.rows && !s.rows.some((r) => r.key === c.row_key && r.state !== "proposed")) s.row = this._lastRow;
+    }
     else if (c.entity) s.row = this._picked ? rows.find((r) => r.name === this._picked && (r.state === "proposed" || (t && t.key === r.key))) || null : null;
     else { const mine = rows.filter((r) => r.state === "proposed"); s.row = (t && mine.find((r) => r.key === t.key)) || mine[0] || null; }
   }
@@ -2918,6 +2924,12 @@ class CozifyCoolingQuestionCard extends HTMLElement {
     const f = (k, ...a) => { let x = L[k] || k; a.forEach((v, i) => { x = x.split(`{${i}}`).join(v); }); return x; };
     this.style.display = !r && !dn ? "none" : "";
     if (!r && !dn) { this.innerHTML = ""; return; }
+    // the AI box of this suggestion is open from the start when it has a conversation or a draft (or was open): nothing to tap again
+    if (r && !this._askSeen) {
+      this._askSeen = true;
+      const chat = (window.__cozifyDevAskChats || {})["app:" + r.name], was = (window.__cozifyDevAskOpen || {})[r.key];
+      if (was || (chat && ((chat.items && chat.items.length) || (chat.draft && chat.draft.trim())))) this._askOpen = true;
+    }
     const rgb = "77,182,172", fd = r && { ...r.found, tested: r.tested };
     const chip = (attr, label, strong) => `<div role="button" data-chip tabindex="0" ${attr} style="display:inline-block;cursor:pointer;padding:10px 16px;border-radius:12px;font-size:15px;min-height:22px;border:1px solid rgba(${rgb},${strong ? 0.95 : 0.3});background:rgba(${rgb},${strong ? 0.18 : 0.06});color:var(--primary-text-color)">${hhEsc(label)}</div>`;
     const link = (attr, label) => `<div role="button" tabindex="0" ${attr} style="display:inline-block;cursor:pointer;padding:10px 4px;font-size:14px;min-height:22px;opacity:.8;text-decoration:underline;color:var(--primary-text-color)">${hhEsc(label)}</div>`;
@@ -2962,9 +2974,12 @@ class CozifyCoolingQuestionCard extends HTMLElement {
           `<details data-more style="margin-top:6px"><summary style="cursor:pointer;font-size:14px;opacity:.8;padding:6px 0;min-height:22px">${hhEsc(f("cq_more"))}</summary><ul style="margin:2px 0 0;padding-left:20px;font-size:14px;line-height:1.5">${more}</ul></details>`;
       }
     }
-    this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));">` +
-      (dn ? doneHtml : "") + (r && compact ? body : r ? `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="${r.found && r.found.kind === "new" ? "mdi:flash-outline" : "mdi:fridge-outline"}" style="color:rgb(${rgb});flex:none"></ha-icon><div style="min-width:0;flex:1"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7">${hhEsc(f("cq_title"))}</div>` +
-      `<div data-title style="font-size:17px;font-weight:500;line-height:1.3">${hhEsc(s.title)}</div></div>${this._config.closable ? `<div role="button" tabindex="0" data-close style="flex:none;align-self:flex-start;cursor:pointer;font-size:13px;min-height:22px;padding:6px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.2)">${hhEsc(f("cq_close"))}</div>` : ""}</div>` + body : "") + `</ha-card>`;
+    // the frame is made once and only its inner part is drawn again: the AI box under it is never taken out of the page, so its focus (and the
+    // keyboard of a phone) and its text stay through every redraw
+    let frame = this.querySelector(":scope > ha-card");
+    if (!frame) { this.innerHTML = `<ha-card style="padding:16px;border-radius:18px;border:1px solid rgba(255,255,255,0.12);background:var(--ha-card-background, var(--card-background-color));"><div data-main></div></ha-card>`; frame = this.querySelector(":scope > ha-card"); }
+    frame.querySelector("[data-main]").innerHTML = (dn ? doneHtml : "") + (r && compact ? body : r ? `<div style="display:flex;align-items:center;gap:12px"><ha-icon icon="${r.found && r.found.kind === "new" ? "mdi:flash-outline" : "mdi:fridge-outline"}" style="color:rgb(${rgb});flex:none"></ha-icon><div style="min-width:0;flex:1"><div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7">${hhEsc(f("cq_title"))}</div>` +
+      `<div data-title style="font-size:17px;font-weight:500;line-height:1.3">${hhEsc(s.title)}</div></div>${this._config.closable ? `<div role="button" tabindex="0" data-close style="flex:none;align-self:flex-start;cursor:pointer;font-size:13px;min-height:22px;padding:6px 14px;border-radius:12px;border:1px solid rgba(255,255,255,0.2)">${hhEsc(f("cq_close"))}</div>` : ""}</div>` + body : "");
     const act = (el, fn) => { el.addEventListener("click", fn); el.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }); };
     const q = (sel) => this.querySelectorAll(sel);
     const go = (answer) => {
@@ -2973,7 +2988,7 @@ class CozifyCoolingQuestionCard extends HTMLElement {
       s.done = { key: r.key, name: r.name, text: answer === "confirmed" ? f("cq_counted", r.name, r.found.avg_w) : f("cq_not_done", r.name) };
       this._load({ key: r.key, answer });
     };
-    q("[data-other]").forEach((el) => act(el, () => { this._askOpen = true; this._render(); }));
+    q("[data-other]").forEach((el) => act(el, () => { this._askOpen = true; (window.__cozifyDevAskOpen = window.__cozifyDevAskOpen || {})[r.key] = true; this._render(); }));
     this._mountAsk(r);
     q("[data-close]").forEach((el) => act(el, () => { try { window.dispatchEvent(new CustomEvent("cozify-sug-close")); } catch (err) { /* no events */ } }));
     q("[data-yes]").forEach((el) => act(el, () => go("confirmed")));
@@ -3627,7 +3642,11 @@ class CozifyTilesCard extends HTMLElement {
     try {
       const d = await this._hass.callWS({ type: DAYONE_WS, entry_id: c.entry_id, op: "state" });
       const rows = ((d && d.always_on && d.always_on.rows) || []).filter((r) => r.source === "meter" && r.found && r.state === "proposed");
-      this._sug = rows.map((r) => ({ key: r.key, name: r.name, kind: r.found.kind }));
+      const now = Date.now(), seen = (this._sugSeen = this._sugSeen || {}), fresh = rows.map((r) => ({ key: r.key, name: r.name, kind: r.found.kind }));
+      fresh.forEach((x) => { seen[x.key] = { x, at: now }; });
+      // a suggestion that is missing from one read (the backend draws them again) keeps its tile for a while, and always while its panel is open
+      const gone = (this._sug || []).filter((x) => !fresh.some((y) => y.key === x.key) && seen[x.key] && now - seen[x.key].at < SUG_GRACE_MS && !((d && d.always_on && d.always_on.rows) || []).some((r) => r.key === x.key));      // gone from the read altogether, not answered
+      this._sug = fresh.concat(gone);
       if (this._sugKey && !this._sug.some((x) => x.key === this._sugKey)) this._sugKey = null;
       const want = SUG_FLAG_GET();        // sent here from the Teach next step: the tile's panel opens
       if (want && this._sug.some((x) => x.key === want)) { this._sugKey = want; this._reveal(); }
