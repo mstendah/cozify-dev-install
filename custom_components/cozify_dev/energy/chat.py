@@ -131,6 +131,23 @@ class Chats:
             t["summary"] = _tail(f"{t.get('summary', '')} {fold}".strip(), SUMMARY_CHARS)
         self._prune(now)
 
+    def others(self, mine: dict | None, names: list[str], limit: int = 6, chars: int = 200) -> list[dict]:
+        """What was said in the other conversations about the same appliances (one memory of the home, not one per box): the newest turns
+        of the other threads that are about one of these names or mention one, as {"about", "at", "owner", "you"}. Bounded."""
+        want = [n.lower() for n in names if n]
+        if not want:
+            return []
+        found = []
+        for t in self.threads:
+            if t is mine:
+                continue
+            app = str(t.get("app") or "")
+            for at, q, a in (t.get("turns") or [])[-4:]:
+                low = f"{q} {a}".lower()
+                if app.lower() in want or any(n in low for n in want):
+                    found.append({"about": app or ("a group of events" if t.get("group") else "an event"), "at": at, "owner": clip(q, chars), "you": clip(a, chars)})
+        return sorted(found, key=lambda x: -x["at"])[:limit]
+
     def rule_out(self, t: dict, names: list[str]) -> None:
         for n in names:
             if n and n.lower() not in {x.lower() for x in t["rejected"]}:

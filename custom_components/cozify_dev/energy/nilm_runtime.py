@@ -24,7 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event, async_track_time_interval
 from homeassistant.util import dt as dt_util, slugify
 
-from . import always_on, boost_test, day_one, euros, finished, identified as identified_mod, justnow, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
+from . import always_on, boost_test, day_one, euros, finished, marks as marks_mod, identified as identified_mod, justnow, pairing, turn_on, long_on as warn_mod, fuse as fuse_mod
 from .const import DEFAULT_HISTORY_STEP, DOMAIN, HISTORY_STEP, KIND, KIND_HUB
 from .nilm import Library, Model, NilmEngine, Store
 from .naming import KIND_TYPE, TYPE_KIND, TYPES, category_of_type, guess_type
@@ -3800,6 +3800,11 @@ class NilmRuntime:
             if done:
                 await self._async_finished(text, done)
                 return
+        if text and self._boost is not None and not self._boost.final and self.ask["state"] != "reading":
+            said = marks_mod.parse(text, _now(), dt_util.DEFAULT_TIME_ZONE)      # "I pulled the plug at 12:10": a time mark for the running test, no AI
+            if said:
+                await self._async_mark(text, said)
+                return
         if not self.ai_ask_on or not text:
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="pick_event")
         if self.ask["state"] == "reading":
@@ -3829,6 +3834,7 @@ class NilmRuntime:
         ctx = HomeContext(self)
         allow_home = self.ai_home_on
         context = await ctx.basics(ids)
+        context.update(await self.ask_knowledge(thread))          # one knowledge for every box: the tests and what was said about the same appliance elsewhere
         if allow_home:
             context["home"] = await ctx.home(ids)
         times = ctx.event_times(ids) or ([ev["start"]] if ev else [])
@@ -4087,6 +4093,69 @@ class NilmRuntime:
         else:
             return
         await self.hass.async_add_executor_job(self.store.set_note, NOTE_ANNOUNCED, note)
+
+    async def ask_knowledge(self, thread: dict | None) -> dict:
+        """What every box of the AI is told about the tests and the other conversations, so that the Appliances box and the Teach boxes know the
+        same things: the test that is running or announced, the latest result of each suggestion, and what was said elsewhere about the same
+        appliances. Small and bounded."""
+        now, out = _now(), {}
+        rows = [r for r in self._ao_rows or [] if r.get("source") == "meter" and r.get("found") and r.get("state") != "removed"]
+        running, results = [], []
+        test = self._boost
+        if test is not None and not test.final:
+            running.append({"appliance": test.name, "test": "running", "way": test.way or "its usual way", "started": self._clock(test.started),
+                            "now": {"waiting": "waiting for the right moment", "ready": "ready, waiting for the owner", "watching": "watching the meter",
+                                    "holding": "the step was seen, holding"}.get(test.state, test.state),
+                            "waiting_for": "it to be running" if test.start_state == "running" else "its pause",
+                            **({"owner_said_they": [{"did": m["kind"], "at": self._clock(m["at"])} for m in test.marks]} if test.marks else {})})
+        note = await self.hass.async_add_executor_job(self.store.note, NOTE_ANNOUNCED)
+        for item in (note or {}).get("items", []) if isinstance(note, dict) else []:
+            if item.get("state") == announce_mod.WAITING:
+                running.append({"appliance": item["name"], "test": "announced run", "watching_from": self._clock(item["from"]), "until": self._clock(item["to"])})
+        for r in rows:
+            t = r.get("tested")
+            if t and t.get("verdict"):
+                results.append({"appliance": r["name"], "tested": self._clock(t.get("at") or now), "verdict": t["verdict"], "reason": t.get("reason"),
+                                **({"way": t["way"]} if t.get("way") else {})})
+        if test is not None and test.state == boost_test.DONE and test.result and not any(x["appliance"] == test.name for x in results):
+            results.append({"appliance": test.name, "tested": self._clock(test.result.get("at") or now), "verdict": test.result["verdict"], "reason": test.result.get("reason")})
+        if running or results:
+            out["tests"] = {"running_or_announced": running, "latest_result_per_suggestion": results[:6]}
+        names = [r["name"] for r in rows] + ([test.name] if test is not None else [])
+        elsewhere = self.chats.others(thread, names)
+        if elsewhere:
+            out["said_elsewhere_about_the_same_appliances"] = [{**e, "at": self._clock(e["at"])} for e in elsewhere]
+        return out
+
+    async def _async_mark(self, text: str, said: dict) -> None:
+        """What the owner says about the test that is running ("I pulled the plug at 12:10", "I put it back in 10 s", "I heard the compressor
+        start"): the time they state is the best evidence there is. The running test reads the meter around it, on every phase, and the answer
+        says in one line what was seen (or that it will be looked at once the minute after has passed). No AI is used."""
+        test, now, lang = self._boost, _now(), self.hass.config.language
+        mark = test.mark(said["kind"], said["at"], now)
+        clock = self._clock(said["at"])
+        seen = mark.get("seen")
+        own = None if test.phase is None else test.phase + 1
+        direction = "up" if test._mark_sign(said["kind"]) > 0 else "down"
+        if not mark["done"]:
+            reply = marks_mod.say(lang, "noted", what=said["kind"], clock=clock)
+        elif seen is None:
+            reply = marks_mod.say(lang, "none", w=test.step_w, clock=clock)
+        elif own is not None and seen["phase"] != own:
+            reply = marks_mod.say(lang, "other", w=seen["w"], dir=direction, phase=seen["phase"], clock=self._clock(seen["at"]), expected=own, name=test.name)
+        else:
+            reply = marks_mod.say(lang, "own", w=seen["w"], dir=direction, phase=seen["phase"], clock=self._clock(seen["at"]),
+                                  extra=said["kind"] == "did" and test.state == boost_test.HOLDING, name=test.name)
+        if test.final:
+            await self._async_boost_save()
+        asked = ASK_ABOUT.match(text)                   # said in a tile's box: that conversation; said in another box: that one
+        thread = self.chats.about(asked.group(1), now) if asked else self._thread()
+        self.chats.add(thread, text, reply, now)
+        await self._save_chats()
+        self.ask_text = ""
+        self._ask_for = f"app:{asked.group(1)}" if asked else self.subject_key()
+        self.ask = {"state": "answer", "kind": "answer", "answer": reply, "name": "", "noted": []}
+        self._write_naming()
 
     async def _async_finished(self, text: str, req: dict) -> None:
         """"The washing machine just finished": match it to the unnamed run that ended then and name it while it is fresh (a

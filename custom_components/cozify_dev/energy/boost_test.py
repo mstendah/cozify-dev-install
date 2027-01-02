@@ -42,6 +42,9 @@ STAGE2_K = 1.35             # a second up-step: the phase rises to this many tim
 PEAK_HI = 2.5               # the phase never rises beyond this many times the load's own size, else something else came on
 YOUNG = 0.6                 # a pause younger than this part of the usual pause would not have ended by itself yet
 MAX_READINGS = 1500
+MARK_S = 75.0               # the owner says when they did it: the meter is read from a little before that time to this long after it
+MARK_BASE_S = 150.0         # ... against the quiet before it
+MARK_PRE_S = 30.0
 
 WAITING, READY, WATCHING, HOLDING = "waiting", "ready", "watching", "holding"
 DONE, CANCELLED = "done", "cancelled"
@@ -138,6 +141,7 @@ class Session:
     unsteady_seen: bool = False                           # it was, at some time during the wait
     stage2: bool = False
     way: str = ""               # the way the owner asked to test it ("unplug", ...): empty = the way of its kind
+    marks: list = field(default_factory=list)      # what the owner said they did, and when: {"kind", "at", "done", "seen"}
 
     @classmethod
     def start(cls, key: str, name: str, kind: str, phase: int | None, step_w: float, on_min: float, period_min: float,
@@ -183,6 +187,68 @@ class Session:
             self._watch(ts)
         elif self.state == HOLDING:
             self._hold(ts)
+        self._eval_marks(ts)
+
+    # ---- what the owner says they did, and when ----------------------------------------------------------------------
+    def mark(self, kind: str, at: float, ts: float) -> dict:
+        """The owner says they did it (did), put it back (back) or noticed the appliance do something (heard) at this time. The time they
+        state is the best evidence there is: the meter is read around it, on every phase, not only where the suggestion sits. Returns the mark."""
+        m = {"kind": kind, "at": at, "done": False, "seen": None}
+        if not self.final:
+            self.marks = (self.marks + [m])[-6:]
+            self._eval_marks(ts)
+        return m
+
+    def _mark_sign(self, kind: str) -> float:
+        own = -1.0 if self.effect == "down" else 1.0
+        return -own if kind == "back" else 1.0 if kind == "heard" else own
+
+    def _find_step(self, at: float, sign: float) -> dict | None:
+        """A step of about the load's size that starts within a minute of this time on any phase: {"phase" (1-based), "w", "at", "base", "limit"}."""
+        rows = list(self.series)
+        quiet = [p for t, p in rows if at - MARK_BASE_S <= t <= at - 15.0]
+        win = [(t, p) for t, p in rows if at - MARK_PRE_S <= t <= at + MARK_S]
+        if len(quiet) < 3 or not win:
+            return None
+        n = max(len(p) for _, p in rows[-60:])
+        base, found = [], []
+        for i in range(n):
+            vals = [p[i] if i < len(p) else 0.0 for p in quiet]
+            level = statistics.median(vals)
+            base.append(level)
+            spread = max(statistics.pstdev(vals), 1.4826 * statistics.median(abs(v - level) for v in vals))
+            limit = max(FLOOR_W, SPREAD_K * spread, HALF * self.step_w)
+            run = []
+            for t, p in win:
+                d = sign * ((p[i] if i < len(p) else 0.0) - level)
+                run = run + [(t, d)] if d >= limit else []
+                if len(run) >= CONFIRM:
+                    found.append({"phase": i + 1, "w": round(statistics.median(x for _, x in run)), "at": run[0][0], "limit": limit})
+                    break
+        if not found:
+            return None
+        own = None if self.phase is None else self.phase + 1
+        best = max(found, key=lambda c: (c["w"] * (1.25 if c["phase"] == own else 1.0)))        # the biggest step; on the phase looked at it wins a near tie
+        return {**best, "base": base}
+
+    def _eval_marks(self, ts: float) -> None:
+        for m in self.marks:
+            if m["done"] or ts < m["at"] + MARK_S:
+                continue
+            m["done"] = True
+            m["seen"] = got = self._find_step(m["at"], self._mark_sign(m["kind"]))
+            if m["kind"] != "did" or self.state not in (WAITING, READY):
+                continue                                   # a put-back or a noticed start is evidence to say, the test goes on as it is
+            own = None if self.phase is None else self.phase + 1
+            if got is None:
+                self._finish(ts, UNCLEAR, "no_step")
+            elif own is not None and got["phase"] != own:
+                self._finish(ts, UNCLEAR, "other_phase", other=got["phase"])
+                self.result.update(other_w=got["w"], other_at=got["at"])
+            else:                                          # the step is where it was looked for: the test counts from the moment they did it
+                self.base, self.limit = list(got["base"]), got["limit"]
+                self.tap_at, self.on_at, self.seen_w = m["at"], got["at"], float(got["w"])
+                self.state, self.hold_until, self._low_since, self._peak_w = HOLDING, m["at"] + self.minutes * 60.0, None, float(got["w"])
 
     # ---- waiting / ready --------------------------------------------------------------------------------------------
     def _update_ready(self, ts: float) -> None:
@@ -418,6 +484,7 @@ class Session:
     # ---- what the page shows ----------------------------------------------------------------------------------------
     def view(self, ts: float) -> dict:
         out = {"state": self.state, "key": self.key, "name": self.name, "kind": self.kind, "way": self.way, "start": self.start_state, "minutes": self.minutes,
+               **({"marks": [{"kind": m["kind"], "at": m["at"], "seen": None if not m["seen"] else {k: m["seen"][k] for k in ("phase", "w", "at")}} for m in self.marks]} if self.marks else {}),
                "wait_min": round(self.on_min) if self.on_min else None,
                "phase": None if self.phase is None else self.phase + 1}
         if self.state == WAITING and self.unsteady:

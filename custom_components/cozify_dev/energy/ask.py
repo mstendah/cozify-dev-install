@@ -176,6 +176,8 @@ def _instructions(sentence: str, appliances: list[str], event: dict | None, now,
         "plainly in `answer`, and fill `fault`. The owner may "
         "then send a report to the maker; it is theirs to read, change and send.\n"
         f"- {PHASE_HINT} When the owner asks which phase, say it.\n"
+        "- Use `tests` and `said_elsewhere_about_the_same_appliances` when given: never propose a test that runs or was done, "
+        "never say there is no measurement of an appliance that has a test result.\n"
         "HOW TO ANSWER\n"
         "- Write `answer` and `remember` in the language of the owner's message (Swedish message, Swedish answer), even when "
         "the earlier turns, names and this text are in another language.\n"
