@@ -16,6 +16,8 @@
  * with the websocket command cozify_dev/hub_dashboard, so renaming entities,
  * devices or areas does not break the dashboard.
  */
+const { registryChanged, modeChanged, modesOf, usedBy } = await import(`./registry_watch.js${new URL(import.meta.url).search}`);
+
 const TYPE = "cozify-dev-hub";
 const DOMAIN = "cozify_dev";
 const WS = `${DOMAIN}/hub_dashboard`;
@@ -1046,7 +1048,17 @@ function tabIcons(views) {
   else views.forEach((v) => { if (isSettings(v)) v.icon = TAB_ICONS.settings; });
 }
 
+// What the page generated last depends on (see registry_watch.js): its entities, the devices and the rooms they are in.
+// Before the first page is made only this integration's own entities count.
+let watched = { platforms: [DOMAIN], entities: new Set(), devices: new Set(), areaIds: new Set(), areaNames: new Set(), modes: {} };
+
 class CozifyHubDashboardStrategy extends HTMLElement {
+  // Home Assistant asks on every update of hass: a change of another integration's device (a router's via_device_id) must not
+  // redraw the page, and neither must a software version. Only what this page uses does.
+  static shouldRegenerate(config, oldHass, newHass) {
+    return registryChanged(oldHass, newHass, watched) || modeChanged(newHass, watched.modes);
+  }
+
   static async generate(config, hass) {
     const l = lang(hass);
     let hubs = [];
@@ -1065,6 +1077,16 @@ class CozifyHubDashboardStrategy extends HTMLElement {
     }
     try { window.sessionStorage.removeItem("cozify-hub-starting"); } catch (err) { /* nothing to clear */ }
     const h = normalise(hubs.find((x) => x.entry_id === config.entry_id) || hubs[0], hass, l);
+    const previousModes = watched.modes;
+    watched = usedBy(hass, {
+      platforms: [DOMAIN],
+      entities: [...Object.values(h.hub || {}), ...(h.rules || []), ...(h.scenes || []), ...Object.values(h.direct_power || {}),
+        ...h.devices.flatMap((d) => Object.values(d.entities || {}))],
+      devices: h.devices.map((d) => d.device_id),
+      areaNames: h.devices.map((d) => d.area),
+    });
+    // view only / control allowed changes the page (the switch reloads the integration): a real change of the switch redraws
+    watched.modes = modesOf(hass, [(h.hub || {}).read_only], previousModes);
     const lux = config.luxury !== false && await defined("button-card", 1500);
     const views = [homeView(h, l, lux, hass, config.advanced), sensorsView(h, l, lux)];
     if (config.advanced) views.push(rulesView(h, l, lux, hass), techView(h, l, lux), diagnosticsView(h, l, lux, problemReport));

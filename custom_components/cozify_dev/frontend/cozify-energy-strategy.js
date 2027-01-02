@@ -22,6 +22,7 @@
  */
 // Loaded with this file's own "?v=<version>", so that a browser never keeps an old copy of it.
 const { GAUGE_H, heroBox, HERO_INNER, makeLuxGauge, priceInfo, PRICE_JS, fuseKw } = await import(`./gauge_view.js${new URL(import.meta.url).search}`);
+const { registryChanged, modeChanged, modesOf, usedBy, SETTLE_MS } = await import(`./registry_watch.js${new URL(import.meta.url).search}`);
 
 const TYPE = "cozify-dev-energy";
 const DOMAIN = "cozify_dev";
@@ -1507,9 +1508,52 @@ class CozifyStartingCard extends HTMLElement {
 }
 if (!customElements.get(`${TYPE}-starting-card`)) customElements.define(`${TYPE}-starting-card`, CozifyStartingCard);
 
+// What the page made last depends on (see registry_watch.js), so that a device of another integration that moves (a router's
+// via_device_id) does not make the page again, and a real change does:
+//  - the registry: this integration's own entities (a new or removed appliance), the entities the page lists (the appliances, the
+//    meter's sensors, the switches) and the devices and rooms they are in; the rooms of the home all count (a room word in a name);
+//  - the state of the appliances and the meter's sensors only where the page used it: gone or back (an appliance that is no longer
+//    found is left out), its name, source, category and unit (not its value: that changes every second);
+//  - the switches (learning on/off, shown in the dashboard), with the second page five seconds after a change;
+//  - a request of a card after it saved a setting that is read only when the page is made (household, AI): window.__cozifyDevEnergyRegen().
+let watched = { platforms: [DOMAIN], entities: new Set(), devices: new Set(), areaIds: new Set(), areaNames: new Set(), modes: {}, states: new Set(), areaCount: 0 };
+const REGEN = { now: false, settleAt: 0 };
+window.__cozifyDevEnergyRegen = () => { REGEN.now = true; };
+const STATE_FIELDS = ["friendly_name", "appliance", "source", "category", "unit_of_measurement", "price_low", "price_high"];
+const gone = (st) => !st || st.state === "unavailable" || st.state === "unknown";
+function statesChanged(oldHass, newHass, ids) {
+  try {
+    const o = oldHass.states, n = newHass.states;
+    if (!o || !n || o === n) return false;
+    for (const id of ids) {
+      const a = o[id], b = n[id];
+      if (a === b) continue;
+      if (gone(a) !== gone(b)) return true;
+      if (a && b && STATE_FIELDS.some((f) => (a.attributes || {})[f] !== (b.attributes || {})[f])) return true;
+    }
+  } catch (err) { /* a check that fails never makes the page again */ }
+  return false;
+}
+
 class CozifyEnergyDashboardStrategy extends HTMLElement {
+  // Home Assistant asks on every update of hass whether the page must be made again.
+  static shouldRegenerate(config, oldHass, newHass) {
+    if (REGEN.now) { REGEN.now = false; REGEN.settleAt = Date.now() + SETTLE_MS; return true; }       // a card saved a setting: once now, once more when the integration is loaded again
+    if (REGEN.settleAt && Date.now() >= REGEN.settleAt) { REGEN.settleAt = 0; return true; }
+    if (registryChanged(oldHass, newHass, watched) || modeChanged(newHass, watched.modes)) return true;
+    try {
+      if (oldHass && newHass && oldHass !== newHass) {
+        if (oldHass.config && newHass.config && oldHass.config.state !== newHass.config.state) return true;      // Home Assistant has started
+        if (oldHass.areas !== newHass.areas && newHass.areas && Object.keys(newHass.areas).length !== watched.areaCount) return true;     // a room added or removed
+        return statesChanged(oldHass, newHass, watched.states);
+      }
+    } catch (err) { /* nothing to compare */ }
+    return false;
+  }
+
   static async generate(config, hass) {
     const l = lang(hass);
+    watched = { platforms: [DOMAIN], entities: new Set(), devices: new Set(), areaIds: new Set(), areaNames: new Set(), modes: watched.modes || {}, states: new Set(), areaCount: 0 };
     DEC = decimalMark(hass, l);
     let meters = [], starting = !!hass.config && !!hass.config.state && hass.config.state !== "RUNNING";
     try {
@@ -1535,6 +1579,25 @@ class CozifyEnergyDashboardStrategy extends HTMLElement {
       : await Promise.all([defined("button-card", 1500), defined("sankey-chart", 1500), defined("apexcharts-card", 1500)]);
     const cfg = { max_kw: Number(config.max_kw) > 0 ? Number(config.max_kw) : 11, price_medium: Number(config.price_medium) > 0 ? Number(config.price_medium) : 10, price_high: Number(config.price_high) > 0 ? Number(config.price_high) : 50 };
     const lux = hasButton;
+    {
+      const ents = [], sw = [], stateIds = [];
+      HIDDEN.forEach((h) => Object.values(h.entities || {}).forEach((id) => { ents.push(id); sw.push(id); }));
+      meters.forEach((m) => {
+        Object.values(m.entities || {}).forEach((id) => { ents.push(id); if (String(id).startsWith("switch.")) sw.push(id); });
+        (m.appliances || []).forEach((id) => { ents.push(id); stateIds.push(id); });
+        const mt = m.meter || {};
+        [...(mt.power || []), mt.total, mt.price, mt.price_limits, mt.cost_today].filter(Boolean).forEach((id) => { ents.push(id); stateIds.push(id); });
+      });
+      // the entities that say which appliance a name is (tileName): the page looks them up in the states
+      Object.keys(hass.states || {}).forEach((k) => { if (k.startsWith("binary_sensor.") && hass.states[k].attributes && hass.states[k].attributes.appliance) { ents.push(k); stateIds.push(k); } });
+      const previous = watched.modes;
+      watched = usedBy(hass, { platforms: [DOMAIN], entities: ents });
+      watched.modes = modesOf(hass, sw, previous);
+      watched.states = new Set(stateIds);
+      const areas = hass.areas || {};
+      Object.keys(areas).forEach((id) => { watched.areaIds.add(id); if (areas[id] && areas[id].name) watched.areaNames.add(areas[id].name); });
+      watched.areaCount = Object.keys(areas).length;
+    }
     const build = (m) => {
       const e = m.entities || {};
       const views = [];
@@ -2265,7 +2328,7 @@ class CozifyHouseholdCard extends HTMLElement {
     try {
       await this._hass.callWS({ type: HH_SAVE, entry_id: this._config.entry_id, section: "household",
         values: { heating: s.heating, have: [...s.have], models } });
-      s.msg = T(l, "hh_saved");
+      s.msg = T(l, "hh_saved"); if (window.__cozifyDevEnergyRegen) window.__cozifyDevEnergyRegen();
     } catch (err) { s.msg = err?.code === "unauthorized" ? T(l, "hh_error") : T(l, "hh_failed"); }
     this._render();
   }
@@ -2386,7 +2449,7 @@ class CozifyAiCard extends HTMLElement {
         values: { entity: s.on ? s.entity : "", decide: s.on && s.decide, ask: s.on && s.ask, ...(s.on && s.ask && s.homeAns !== undefined ? { home: s.homeAns } : {}),
           chat: s.on && s.chat !== s.entity ? s.chat : "", quick: s.on && s.quick !== s.entity ? s.quick : "" } });
       if (!s.on) { s.decide = false; s.ask = false; s.home = "off"; s.chat = ""; s.quick = ""; }
-      s.msg = T(l, "ai_saved");
+      s.msg = T(l, "ai_saved"); if (window.__cozifyDevEnergyRegen) window.__cozifyDevEnergyRegen();
     } catch (err) { s.msg = err?.code === "unauthorized" ? T(l, "ai_error") : T(l, "ai_failed"); }
     this._render();
   }
@@ -2469,6 +2532,7 @@ class CozifyAiHelpCard extends HTMLElement {
       await this._hass.callWS({ type: HH_SAVE, entry_id: this._c.entry_id, section: "ai",
         values: { entity, decide: true, ask: true, chat: a.chat && a.chat !== entity ? a.chat : "", quick: a.quick && a.quick !== entity ? a.quick : "" } });
       // the integration reloads for a moment; the box appears by itself when its entities are back
+      if (window.__cozifyDevEnergyRegen) window.__cozifyDevEnergyRegen();
     } catch (err) { s.err = true; }
     s.busy = false; this._paint();
   }

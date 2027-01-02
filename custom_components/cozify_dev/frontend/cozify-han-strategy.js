@@ -18,6 +18,7 @@
 // Loaded with this file's own "?v=<version>", so that a browser never keeps an old copy of it.
 const { costView, PERIODS: COST_PERIODS } = await import(`./cost_view.js${new URL(import.meta.url).search}`);
 const { GAUGE_H, heroBox, HERO_INNER, makeLuxGauge, priceInfo, PRICE_JS, fuseKw } = await import(`./gauge_view.js${new URL(import.meta.url).search}`);
+const { registryChanged, registryObjectsChanged, modeChanged, modesOf, usedBy } = await import(`./registry_watch.js${new URL(import.meta.url).search}`);
 
 const TYPE = "cozify-dev-han";
 const DOMAIN = "cozify_dev";
@@ -1042,7 +1043,17 @@ function resetCostPeriod(hass, list) {
   } catch (err) { /* the page still works on the period that was left */ }
 }
 
+// What the page generated last depends on (see registry_watch.js): the entities of the meters it shows and the devices and rooms
+// they are in. Before the first page is made only this integration's own entities count.
+let watched = { platforms: [DOMAIN], entities: new Set(), devices: new Set(), areaIds: new Set(), areaNames: new Set(), modes: {} };
+
 class CozifyHanDashboardStrategy extends HTMLElement {
+  // Home Assistant asks on every update of hass: a change of another integration's device (a router's via_device_id) must not
+  // redraw the page. Only what this page uses does.
+  static shouldRegenerate(config, oldHass, newHass) {
+    return registryChanged(oldHass, newHass, watched) || modeChanged(newHass, watched.modes);
+  }
+
   static async generate(config, hass) {
     const l = lang(hass);
     let meters = [];
@@ -1057,6 +1068,10 @@ class CozifyHanDashboardStrategy extends HTMLElement {
       return { title: "Cozify HAN", views: [{ title: T(l, "overview"), cards: [{ type: "markdown", content: T(l, wait ? "starting" : "no_meter") }] }] };
     }
     try { window.sessionStorage.removeItem("cozify-han-starting"); } catch (err) { /* nothing to clear */ }
+    const previousModes = watched.modes;
+    watched = usedBy(hass, { platforms: [DOMAIN], entities: meters.flatMap((m) => Object.values(m.entities || {})) });
+    // the switches of the Settings tab change what the integration answers (the advanced pages, the live connection): a real change of one redraws
+    watched.modes = modesOf(hass, meters.flatMap((m) => Object.entries(m.entities || {}).filter(([k, id]) => k.startsWith("setting_") && String(id).startsWith("switch.")).map(([, id]) => id)), previousModes);
     // wait for the custom cards at once (they load in parallel), at most 1.5 s
     const [hasButton, hasApex, hasSankey] = config.luxury === false ? [false, false, false]
       : await Promise.all([defined("button-card", 1500), defined("apexcharts-card", 1500), defined("sankey-chart", 1500)]);
@@ -1489,6 +1504,11 @@ if (earlier && earlier !== CozifyHanDashboardStrategy) {
   earlier.generate = async (config, hass) => ((await showsHere(config, hass))
     ? CozifyHanDashboardStrategy.generate(config, hass) : theirs.generate(config, hass));
   earlier.getConfigElement = async () => (ownMeters ? document.createElement(editorTag) : theirs.getConfigElement());
+  // the same for the question "generate again?": this page's rule for a HAN that is here, the earlier integration's (or Home
+  // Assistant's own rule for a strategy without one) otherwise
+  const theirRule = earlier.shouldRegenerate ? earlier.shouldRegenerate.bind(earlier) : registryObjectsChanged;
+  earlier.shouldRegenerate = (config, oldHass, newHass) => (ownMeters
+    ? CozifyHanDashboardStrategy.shouldRegenerate(config, oldHass, newHass) : theirRule(config, oldHass, newHass));
 } else if (!earlier) {
   customElements.define(`ll-strategy-dashboard-${TYPE}`, CozifyHanDashboardStrategy);
   customElements.define(`${TYPE}-strategy-editor`, CozifyHanStrategyEditor);
