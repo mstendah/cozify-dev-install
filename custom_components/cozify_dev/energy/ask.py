@@ -60,7 +60,7 @@ def _structure(appliances: list[str], devices: list[str], *, can_look: bool = Fa
             "What to DO, only when asked to change something. rename, remove or change_type: correct an existing "
             "appliance. name_event: the owner says what the unnamed event on screen was. tell: which appliances ran "
             "and when (in the past). announce: the owner says an appliance WILL run, with a start (and an end or a length) "
-            "ahead of now: give its name, start and end; no remember for it. Also announce, with value starting 'test': the owner wants to try out one of the suggested appliances now (name; no start). add_appliance, stop_following or link_charger: about a measured device. remember: only a "
+            "ahead of now: give its name (a new one as said), start (now if not said) and end; no remember for it. Also announce, with value starting 'test': the owner wants to try out one of the suggested appliances now (name; no start). add_appliance, stop_following or link_charger: about a measured device. remember: only a "
             "lasting fact about the home and nothing else to do. several: more than one change is asked for. question: "
             "nothing to change, just the answer (also for statements and questions)."),
             "required": True, "selector": {"select": {"options": list(INTENTS_SMALL)}}},
@@ -353,7 +353,7 @@ def _clean_one(data: dict, appliances: list[str], has_event: bool, now, devices:
             minutes = None
         return {"kind": "test", "name": name, "way": way, **({"minutes": minutes} if minutes else {})} if name else None
     if intent == "announce":
-        got = announce.clean(data, appliances, now)
+        got = announce.clean(data, appliances, now) or announce.clean_new(data, appliances, now)      # an appliance the home does not know yet is watched too
         return {"kind": "announce", "announce": got} if got else None
     if intent == "name_event":
         name = re.sub(r"[<>`]", "", str(data.get("event_name") or "")).strip()[:40]

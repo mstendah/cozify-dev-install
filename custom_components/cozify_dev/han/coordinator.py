@@ -68,7 +68,8 @@ async def async_setup_han(hass: HomeAssistant, entry: ConfigEntry) -> HanData:
                     break
         except Exception as err:
             if attempt == 2:
-                _LOGGER.warning("Could not read the device information at start: %s", err)
+                # the type too: a timeout has no text, and the line would end after the colon
+                _LOGGER.warning("Could not read the device information at start: %s: %s", type(err).__name__, err)
             else:
                 await asyncio.sleep(2)
 

@@ -57,6 +57,25 @@ def clean(data: Any, appliances: list[str], now: datetime) -> dict | None:
     return {"name": name, "from": start.timestamp(), "to": end.timestamp()}
 
 
+def clean_new(data: Any, appliances: list[str], now: datetime) -> dict | None:
+    """Something the home does not know yet: a free name as the owner said it, a start (now when none is said) and a window of
+    two hours when no end is said. It is watched like any announced run; what is seen becomes a suggestion, never a name."""
+    if not isinstance(data, dict):
+        return None
+    known = {a.casefold() for a in appliances}
+    name = re.sub(r"[<>`]", "", str(data.get("name") or "")).strip()[:40]
+    if not name or name.casefold() in known:
+        return None
+    start, end = _local(data.get("start")), _local(data.get("end"))
+    if start is None:
+        start = now.replace(second=0, microsecond=0)
+    if end is None or end <= start:
+        end = start + DEFAULT_RUN
+    if start < now - timedelta(minutes=10) or start > now + MAX_AHEAD or end - start > MAX_WINDOW:
+        return None
+    return {"name": name, "from": start.timestamp(), "to": end.timestamp(), "new": True}
+
+
 def runs(events: list[dict]) -> list[list[dict]]:
     """Events (start, end, power_w) in time order; those closer than GAP_S are one run."""
     out: list[list[dict]] = []
@@ -91,13 +110,25 @@ def judge(window: dict, events: list[dict]) -> dict:
 WORDS = {
     "en": {"watch": "I will watch for it between {1} and {2} and tell you what I saw.", "seen": "{0} started at {1}, as you said. I have named it {0}.",
            "nothing": "I saw nothing that looked like {0} between {1} and {2}.",
-           "unclear": "I saw {3} runs that could be {0} between {1} and {2}, so I named none of them.", "title": "{0}"},
+           "unclear": "I saw {3} runs that could be {0} between {1} and {2}, so I named none of them.", "title": "{0}",
+           "watch_new": "I will watch for something new starting between {1} and {2}. If one load starts, it shows on Appliances as {0} ? for you to say Yes or Not this.",
+           "seen_new": "I saw one new load start at {1}. It is on Appliances as {0} ?: say Yes or Not this there.",
+           "nothing_new": "I saw nothing new start between {1} and {2}. Nothing was saved.",
+           "unclear_new": "I saw {3} different loads start between {1} and {2}, so I saved nothing."},
     "sv": {"watch": "Jag håller utkik mellan {1} och {2} och berättar vad jag såg.", "seen": "{0} startade {1}, som du sa. Jag har döpt den till {0}.",
            "nothing": "Jag såg inget som liknade {0} mellan {1} och {2}.",
-           "unclear": "Jag såg {3} körningar som kunde vara {0} mellan {1} och {2}, så jag döpte ingen av dem.", "title": "{0}"},
+           "unclear": "Jag såg {3} körningar som kunde vara {0} mellan {1} och {2}, så jag döpte ingen av dem.", "title": "{0}",
+           "watch_new": "Jag håller utkik efter något nytt som startar mellan {1} och {2}. Om en last startar syns den under Apparater som {0} ? så att du kan säga Ja eller Inte den här.",
+           "seen_new": "Jag såg en ny last starta {1}. Den finns under Apparater som {0} ?: säg Ja eller Inte den här där.",
+           "nothing_new": "Jag såg inget nytt starta mellan {1} och {2}. Inget sparades.",
+           "unclear_new": "Jag såg {3} olika laster starta mellan {1} och {2}, så jag sparade inget."},
     "fi": {"watch": "Seuraan sitä välillä {1}–{2} ja kerron, mitä näin.", "seen": "{0} käynnistyi klo {1}, kuten sanoit. Nimesin sen {0}:ksi.",
            "nothing": "En nähnyt mitään, mikä muistutti kohdetta {0}, välillä {1}–{2}.",
-           "unclear": "Näin {3} käyntiä, jotka voisivat olla {0}, välillä {1}–{2}, joten en nimennyt mitään.", "title": "{0}"},
+           "unclear": "Näin {3} käyntiä, jotka voisivat olla {0}, välillä {1}–{2}, joten en nimennyt mitään.", "title": "{0}",
+           "watch_new": "Seuraan, käynnistyykö jotain uutta välillä {1}–{2}. Jos jokin kuorma käynnistyy, se näkyy Laitteet-sivulla nimellä {0} ?, ja voit vastata Kyllä tai Ei tämä.",
+           "seen_new": "Näin yhden uuden kuorman käynnistyvän {1}. Se on Laitteet-sivulla nimellä {0} ?: vastaa siellä Kyllä tai Ei tämä.",
+           "nothing_new": "En nähnyt mitään uutta käynnistyvän välillä {1}–{2}. Mitään ei tallennettu.",
+           "unclear_new": "Näin {3} eri kuormaa käynnistyvän välillä {1}–{2}, joten en tallentanut mitään."},
 }
 
 

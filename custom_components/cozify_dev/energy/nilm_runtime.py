@@ -60,6 +60,7 @@ EVENT_DETECTED = f"{DOMAIN}_appliance_detected"
 CHARGING_STATES = {"charging", "on", "true"}
 NOTE_IDLE_WATCH = "idle_watch"
 NOTE_SMALL_CYCLES = "small_cycles"
+SUGGESTED = "suggested"           # a new appliance announced by name: one load was seen and waits for the owner's Yes
 NOTE_ANNOUNCED = "announced"      # the runs the owner announced and how each turned out (announce.py)
 SMALL_CYCLES_DAYS = 3
 SMALL_CYCLES_EVERY_S = 20 * 3600
@@ -292,6 +293,7 @@ class NilmRuntime:
         self._ao_saved: dict = {}                       # the saved always-on answers as last read (status only)
         self._boost_keep: dict | None = None            # the row of the test that is going on, kept until it ends
         self._small_cycles: list[dict] = []           # steady 15-100 W cycles found in the phase power (nilm/smallcycles.py)
+        self._new_sug: list[dict] = []               # new appliances announced by name whose one run waits for a Yes (from the note, read in the executor)
         self._ao_rows: list[dict] | None = None      # the always-on rows, made in the background: a state never reads the store
         self.thermal: dict[str, dict] = {}          # appliances seen in their own temperature: name -> state
         self.series: dict[str, dict] = store.load_series()   # kind of run -> the temperature that follows it
@@ -2356,6 +2358,7 @@ class NilmRuntime:
                                       home_name=self.hass.config.location_name or "", meter_area=self._meter_area())
         proposed += self._cooling_rows(measured)
         rows = always_on.merge(proposed, saved or {})
+        rows += [self._new_row(i) for i in self._new_sug]
         # the row of a test that is going on stays, whatever a search finds: its tile and panel are not taken away under the owner
         test, keep = self._boost, self._boost_keep
         if test is not None and not test.final and keep and keep.get("key") == test.key and not any(r.get("key") == test.key for r in rows):
@@ -2458,8 +2461,13 @@ class NilmRuntime:
         kept = await self.hass.async_add_executor_job(self.store.note, "day_one")
         self._floor_est = (((kept or {}).get("picture") or {}).get("always_on") or {}).get("watts")
         self._ao_saved = dict(saved or {})
+        await self._async_load_new_sug()
         self._ao_rows = self._make_always_on_rows(saved or {})
         await self._async_save_cooling_seen()
+
+    async def _async_load_new_sug(self) -> None:
+        note = await self.hass.async_add_executor_job(self.store.note, NOTE_ANNOUNCED) or {}
+        self._new_sug = [x for x in note.get("items") or [] if x.get("new") and x.get("state") == SUGGESTED and (x.get("ids") or x.get("found"))]
 
     def always_on_floor(self) -> float | None:
         """The one always-on level: the measured floor, or (only until it is known) the estimate from the recorded hours."""
@@ -2482,6 +2490,11 @@ class NilmRuntime:
         """The owner confirms, corrects or removes a row, or adds their own (own=True, a free-text name and optional watts)."""
         saved = dict(await self.hass.async_add_executor_job(self.store.note, "always_on") or {})
         key = str(key)[:80]
+        if key.startswith("new:"):                  # a new appliance announced by name: its own answer, not a booking
+            await self._async_new_answer(key, state)
+            await self._async_load_new_sug()
+            self._ao_rows = self._make_always_on_rows(saved)
+            return self.always_on_view()
         row = dict(saved.get(key) or {})
         if state in (always_on.CONFIRMED, always_on.REMOVED, always_on.PROPOSED):
             row["state"] = state
@@ -2503,7 +2516,7 @@ class NilmRuntime:
         """The owner confirms every proposed row of the list with one tap: the rows that are still only proposed become confirmed
         with their own estimate (what they typed for a row stays), and the booked sum is scaled to the measured floor as always."""
         saved = dict(await self.hass.async_add_executor_job(self.store.note, "always_on") or {})
-        for key in [str(k)[:80] for k in keys][:always_on.MAX_ROWS]:
+        for key in [str(k)[:80] for k in keys if not str(k).startswith("new:")][:always_on.MAX_ROWS]:
             row = dict(saved.get(key) or {})
             if row.get("state") in (None, always_on.PROPOSED):
                 row["state"] = always_on.CONFIRMED
@@ -3972,7 +3985,8 @@ class NilmRuntime:
         """Keep the announced run (one record) and say in one line what will happen. Undo takes it away again."""
         note = await self.hass.async_add_executor_job(self.store.note, NOTE_ANNOUNCED) or {"items": [], "n": 0}
         note["n"] = int(note.get("n", 0)) + 1
-        item = {"id": note["n"], "name": req["name"], "from": req["from"], "to": req["to"], "at": _now(), "state": announce_mod.WAITING}
+        item = {"id": note["n"], "name": req["name"], "from": req["from"], "to": req["to"], "at": _now(), "state": announce_mod.WAITING,
+                **({"new": True} if req.get("new") else {})}
         note["items"] = (note.get("items") or [])[-19:] + [item]
         await self.hass.async_add_executor_job(self.store.set_note, NOTE_ANNOUNCED, note)
         async def undo(i=item["id"]) -> None:
@@ -3980,7 +3994,7 @@ class NilmRuntime:
             cur["items"] = [x for x in cur.get("items") or [] if x["id"] != i or x.get("state") != announce_mod.WAITING]
             await self.hass.async_add_executor_job(self.store.set_note, NOTE_ANNOUNCED, cur)
         self._undo = [undo]
-        text = announce_mod.say(self.hass.config.language, "watch", item["name"], self._clock(item["from"]), self._clock(item["to"]))
+        text = announce_mod.say(self.hass.config.language, "watch_new" if item.get("new") else "watch", item["name"], self._clock(item["from"]), self._clock(item["to"]))
         return {"id": item["id"], "text": text}
 
     def _announce_events(self, item: dict) -> list[dict]:
@@ -3994,7 +4008,8 @@ class NilmRuntime:
                 continue
             got = self.store.get_cycle(r["id"])
             fits = None if not mine or not got else self._own_fit(item["name"], got[0]) is not None
-            out.append({"id": r["id"], "start": r["start"], "end": r["end"], "fits": fits,
+            steps = [abs(r["dp1"]), abs(r["dp2"]), abs(r["dp3"])]
+            out.append({"id": r["id"], "start": r["start"], "end": r["end"], "fits": fits, "phase": (steps.index(max(steps)) + 1) if len(self.meter.power or []) > 1 and max(steps) > 0 else None,
                         "power_w": r["mean_w"] or abs(r["dp1"]) + abs(r["dp2"]) + abs(r["dp3"])})
         return out
 
@@ -4008,14 +4023,18 @@ class NilmRuntime:
             verdict = announce_mod.judge(item, events)
             item.update(state=verdict["state"], judged=_now(), ids=verdict["ids"])
             lang, a, b = self.hass.config.language, self._clock(item["from"]), self._clock(item["to"])
-            if verdict["state"] == announce_mod.SEEN:
-                category = self.appliances().get(item["name"]) or guess_category(item["name"])
-                await self.hass.async_add_executor_job(self.store.allow, item["name"])
-                for cid in await self.hass.async_add_executor_job(self.store.still_new, verdict["ids"]):
-                    await self.hass.async_add_executor_job(self.engine.label, cid, item["name"], category)
-                logged = await self.hass.async_add_executor_job(self._log_teaching, "announced", item["name"], verdict["ids"])
-                item["teach"] = logged["id"] if logged else None
-                await self.async_appliances_changed()
+            if item.get("new"):
+                # something the home does not know: one load seen is only a suggestion (its tile on Appliances), never a name; nothing is saved otherwise
+                if verdict["state"] == announce_mod.SEEN:
+                    run = [e for e in events if e["id"] in verdict["ids"]]
+                    item["state"] = SUGGESTED
+                    item["found"] = {"at": verdict["start"], "end": verdict["end"], "w": round(max(e["power_w"] for e in run)),
+                                     "phase": max((e.get("phase") or 0 for e in run), default=0) or None}
+                    text = announce_mod.say(lang, "seen_new", item["name"], self._clock(verdict["start"]))
+                else:
+                    text = announce_mod.say(lang, verdict["state"] + "_new", item["name"], a, b, verdict["count"])
+            elif verdict["state"] == announce_mod.SEEN:
+                await self._async_name_run(item, verdict["ids"])
                 text = announce_mod.say(lang, "seen", item["name"], self._clock(verdict["start"]))
             else:
                 text = announce_mod.say(lang, verdict["state"], item["name"], a, b, verdict["count"])
@@ -4029,6 +4048,45 @@ class NilmRuntime:
                                                                             "data": {"tag": "cozify_announced"}}, blocking=False)
                 except Exception as err:  # noqa: BLE001 - a phone that is away must not matter
                     _LOGGER.debug("The announced-run result could not be sent: %s", err)
+        if any(i.get("new") for i in todo):             # a suggestion has appeared: its tile is made now, not with the next refresh
+            await self.async_refresh_always_on()
+
+    async def _async_name_run(self, item: dict, ids: list[int]) -> None:
+        """Name the events of an announced run with the announced name (the same for a known appliance, and for a suggestion the owner said Yes to)."""
+        category = self.appliances().get(item["name"]) or guess_category(item["name"])
+        await self.hass.async_add_executor_job(self.store.allow, item["name"])
+        for cid in await self.hass.async_add_executor_job(self.store.still_new, ids):
+            await self.hass.async_add_executor_job(self.engine.label, cid, item["name"], category)
+        logged = await self.hass.async_add_executor_job(self._log_teaching, "announced", item["name"], ids)
+        item["teach"] = logged["id"] if logged else None
+        await self.async_appliances_changed()
+
+    # --- a new appliance announced by name: its one run is a suggestion on Appliances until the owner says Yes -------------
+    @staticmethod
+    def _new_row(item: dict) -> dict:
+        f = item.get("found") or {}
+        return {"key": f"new:{item['id']}", "kind": "new", "name": item["name"], "label": "", "watts": 0, "low": None, "high": None, "state": "proposed", "source": "meter",
+                "new": True, "found": {"kind": "new", "sure": "possible", "phase": f.get("phase"), "seen": {"at": f.get("at"), "end": f.get("end"), "w": f.get("w"),
+                                                                                                         "phase": f.get("phase"), "minutes": round(max(0.0, (f.get("end") or 0) - (f.get("at") or 0)) / 60.0)}}}
+
+    async def _async_new_answer(self, key: str, state: str | None) -> None:
+        """Yes names the seen run with the announced name (and can be taken back); Not this drops the suggestion; Undo puts it back."""
+        note = await self.hass.async_add_executor_job(self.store.note, NOTE_ANNOUNCED) or {}
+        item = next((x for x in note.get("items") or [] if x.get("new") and f"new:{x['id']}" == key), None)
+        if item is None:
+            return
+        if state == always_on.CONFIRMED and item.get("state") == SUGGESTED:
+            item["state"] = "named"
+            await self._async_name_run(item, item.get("ids") or [])
+        elif state == always_on.REMOVED and item.get("state") == SUGGESTED:
+            item["state"] = "dismissed"
+        elif state == always_on.PROPOSED and item.get("state") in ("named", "dismissed"):
+            if item.get("state") == "named" and item.get("teach"):
+                await self.async_teaching_undo(item["teach"])
+            item["state"] = SUGGESTED
+        else:
+            return
+        await self.hass.async_add_executor_job(self.store.set_note, NOTE_ANNOUNCED, note)
 
     async def _async_finished(self, text: str, req: dict) -> None:
         """"The washing machine just finished": match it to the unnamed run that ended then and name it while it is fresh (a
