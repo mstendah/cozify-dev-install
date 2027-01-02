@@ -413,7 +413,7 @@ class Session:
         self.result = {"verdict": verdict, "reason": reason, "delay_s": delay,
                        "step_w": None if self.seen_w is None else round(self.seen_w),
                        "phase": None if self.phase is None else self.phase + 1, "other_phase": other,
-                       "held_min": None if held is None else round(held / 60.0), "at": ts}
+                       "held_min": None if held is None else round(held / 60.0), "at": ts, "way": self.way}
 
     # ---- what the page shows ----------------------------------------------------------------------------------------
     def view(self, ts: float) -> dict:
