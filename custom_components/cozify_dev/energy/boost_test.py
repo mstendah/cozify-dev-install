@@ -29,6 +29,7 @@ FLOOR_W = 12.0              # the smallest step that is ever believed
 SPREAD_K = 3.0              # a step is this many times the noise of the phase before the tap
 HALF = 0.5                  # ... and at least this part of the load's own size
 STEADY_S = 120.0            # the phase must have been steady this long (in the load's pause) before the owner acts
+UNSTEADY_S = 300.0          # how far back the wait looks to say the phase is too unsteady
 BASE_S = 120.0              # the quiet the step is measured against
 CONFIRM = 2                 # readings in a row beyond the limit
 WATCH_S = 120.0             # the step has to come within this long after the tap
@@ -133,6 +134,8 @@ class Session:
     _ready_age: float | None = None                       # how long the load had been in its state then
     _peak_w: float = 0.0
     _stage2: list = field(default_factory=list)
+    unsteady: bool = False                                # now: the phase is too unsteady to see a step of this size (it keeps waiting)
+    unsteady_seen: bool = False                           # it was, at some time during the wait
     stage2: bool = False
     way: str = ""               # the way the owner asked to test it ("unplug", ...): empty = the way of its kind
 
@@ -186,6 +189,7 @@ class Session:
         """Ready when the phase has been steady for STEADY_S and the load is in the state the test needs: in its pause (a down
         step of about its size came just before the steady time), or, for a load that must be on, after an up step."""
         tol = max(8.0, 0.35 * self.step_w)
+        self._check_unsteady(ts)
         win = self._col(ts - 3600.0)
         if len(win) < 3:
             self._set_wait()
@@ -213,6 +217,18 @@ class Session:
             self._ready_seen_at, self._ready_age = ts, self.pause_age_s
         else:
             self._set_wait()
+
+    def _check_unsteady(self, ts: float) -> None:
+        """While waiting: the phase swings by more than a step of this size can be told from (something big switching on and off on it).
+        The same measure as at the tap, so what is said here is what the tap would end with: the test keeps waiting, the owner is told why."""
+        recent = [self._w(p) for t, p in self.series if ts - UNSTEADY_S <= t <= ts]
+        if len(recent) < 4 or self.state not in (WAITING, READY):
+            self.unsteady = False
+            return
+        level = statistics.median(recent)
+        spread = max(statistics.pstdev(recent), 1.4826 * statistics.median(abs(v - level) for v in recent))
+        self.unsteady = max(FLOOR_W, SPREAD_K * spread, HALF * self.step_w) > 1.3 * self.step_w
+        self.unsteady_seen = self.unsteady_seen or self.unsteady
 
     def _set_wait(self) -> None:
         if self.state == READY:
@@ -386,7 +402,8 @@ class Session:
             self._finish(ts, NO_CHANGE if self.series and ts - self.series[-1][0] < 60.0 else UNCLEAR,
                          None if self.series and ts - self.series[-1][0] < 60.0 else "no_data")
         elif self.state in (WAITING, READY) and self.waited_too_long(ts):
-            self._finish(ts, UNCLEAR, "no_pause")
+            # the reason in plain words: the phase was too unsteady, or the load did not start in time (a test that waits for it to run), or no pause
+            self._finish(ts, UNCLEAR, "unsteady" if self.unsteady_seen else "no_start" if self.start_state == "running" else "no_pause")
         elif self.tap_at is not None and ts - self.tap_at > EXPIRE_S:
             self._finish(ts, UNCLEAR, "timeout")
 
@@ -403,6 +420,8 @@ class Session:
         out = {"state": self.state, "key": self.key, "name": self.name, "kind": self.kind, "way": self.way, "start": self.start_state, "minutes": self.minutes,
                "wait_min": round(self.on_min) if self.on_min else None,
                "phase": None if self.phase is None else self.phase + 1}
+        if self.state == WAITING and self.unsteady:
+            out["unsteady"] = True
         if self.state == WATCHING and self.tap_at is not None:
             out["watch_s"] = max(0, round(ts - self.tap_at))
         if self.state == HOLDING:
